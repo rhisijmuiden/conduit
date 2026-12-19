@@ -62,7 +62,7 @@ public sealed class SshSessionView : SessionViewBase
         CloseConnection();
 
         var conn = request.Connection;
-        var target = $"{conn.Address}:{conn.Port}";
+        var target = new string($"{conn.Address}:{conn.Port}".Where(c => !char.IsControl(c)).ToArray()); // no escape sequences from shared files
         terminal.WriteText($"\r\n\x1b[90m{Loc.Format("Ssh_ConnectingTo", target)}\x1b[0m\r\n");
 
         var cred = request.Credential;

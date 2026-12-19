@@ -317,7 +317,16 @@ public sealed partial class MainViewModel : ObservableObject
         if (!_dialogs.Confirm(Loc.Get("Import_Title"), Loc.Get("Import_Confirm"), Loc.Get("Import_Apply")))
             return;
 
-        var result = MasterExport.UpdateFromMaster(_document.Document, master);
+        MergeResult result;
+        try
+        {
+            result = MasterExport.UpdateFromMaster(_document.Document, master);
+        }
+        catch (InvalidOperationException)
+        {
+            _dialogs.Alert(Loc.Get("Import_Title"), Loc.Get("Import_ErrorOtherMaster"));
+            return;
+        }
         RebuildTree();
         Vault?.Reload();
         MarkDirty();

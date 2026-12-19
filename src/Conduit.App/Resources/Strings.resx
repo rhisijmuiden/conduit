@@ -338,4 +338,7 @@
   <data name="Vault_Title" xml:space="preserve"><value>Credential vault</value></data>
   <data name="Vault_UsedBy" xml:space="preserve"><value>Used by {0} folder(s) or host(s)</value></data>
   <data name="Vnc_NotAvailable" xml:space="preserve"><value>VNC sessions are not available in this version yet.</value></data>
+  <data name="Import_ErrorOtherMaster" xml:space="preserve">
+    <value>This file comes from a different master file and cannot update this one.</value>
+  </data>
 </root>

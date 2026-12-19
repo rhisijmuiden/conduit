@@ -338,4 +338,7 @@
   <data name="Vault_Title" xml:space="preserve"><value>Credentialkluis</value></data>
   <data name="Vault_UsedBy" xml:space="preserve"><value>Gebruikt door {0} map(pen) of host(s)</value></data>
   <data name="Vnc_NotAvailable" xml:space="preserve"><value>VNC-sessies zijn in deze versie nog niet beschikbaar.</value></data>
+  <data name="Import_ErrorOtherMaster" xml:space="preserve">
+    <value>Dit bestand komt van een ander masterbestand en kan dit bestand niet bijwerken.</value>
+  </data>
 </root>
