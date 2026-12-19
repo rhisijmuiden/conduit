@@ -85,8 +85,25 @@ public sealed class TerminalWebView : IDisposable
     /// <summary>Raw bytes from the remote side (xterm.js decodes UTF-8 across chunks itself).</summary>
     public void WriteBytes(ReadOnlySpan<byte> data)
     {
-        if (data.IsEmpty) return;
-        Post(new { t = "out", d = Convert.ToBase64String(data) });
+        if (data.IsEmpty || _disposed || _web.CoreWebView2 is null) return;
+        _web.CoreWebView2.PostWebMessageAsJson(OutputMessage(data));
+    }
+
+    /// <summary>
+    /// <c>{"t":"out","d":"&lt;base64&gt;"}</c> written in one string allocation (base64 needs no JSON escaping).
+    /// Hot path under heavy output; the reflection serializer of <see cref="Post"/> cost ~3x more per batch.
+    /// </summary>
+    internal static string OutputMessage(ReadOnlySpan<byte> data)
+    {
+        const string prefix = "{\"t\":\"out\",\"d\":\"";
+        const string suffix = "\"}";
+        var base64Length = checked((data.Length + 2) / 3 * 4);
+        return string.Create(prefix.Length + base64Length + suffix.Length, data, static (chars, bytes) =>
+        {
+            prefix.CopyTo(chars);
+            Convert.TryToBase64Chars(bytes, chars[prefix.Length..], out var written);
+            suffix.CopyTo(chars[(prefix.Length + written)..]);
+        });
     }
 
     /// <summary>Local text (status lines). May contain ANSI escapes.</summary>

@@ -69,11 +69,12 @@ public abstract class SessionViewBase : UserControl, ISessionView
         LastError = null;
         _connectCts?.Dispose();
         _connectCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        var token = _connectCts.Token;   // Dispose may null the source while we wait
         SetState(SessionState.Connecting);
         try
         {
-            await WhenLoadedAsync();
-            await ConnectCoreAsync(request, _connectCts.Token);
+            await WhenLoadedAsync(token);
+            await ConnectCoreAsync(request, token);
         }
         catch (OperationCanceledException)
         {
@@ -177,9 +178,10 @@ public abstract class SessionViewBase : UserControl, ISessionView
 
     /// <summary>
     /// The shell adds the view to the tree right before ConnectAsync; HwndHost children only get a window once
-    /// the element is loaded and laid out.
+    /// the element is loaded and laid out. Waits at most 10 s (then connects anyway; the host reports its own error
+    /// if it has no window); Disconnect / Dispose cancel the wait through <paramref name="ct"/>.
     /// </summary>
-    private async Task WhenLoadedAsync()
+    private async Task WhenLoadedAsync(CancellationToken ct)
     {
         if (!IsLoaded)
         {
@@ -188,8 +190,7 @@ public abstract class SessionViewBase : UserControl, ISessionView
             Loaded += OnLoaded;
             try
             {
-                // TODO(DevPiet): a view that never gets loaded waits up to 10 s and then connects anyway; Dispose does not cut this wait short.
-                await tcs.Task.WaitAsync(TimeSpan.FromSeconds(10));
+                await tcs.Task.WaitAsync(TimeSpan.FromSeconds(10), ct);
             }
             catch (TimeoutException)
             {
@@ -200,7 +201,7 @@ public abstract class SessionViewBase : UserControl, ISessionView
                 Loaded -= OnLoaded;
             }
         }
-        await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Loaded);
+        await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Loaded, ct);
     }
 
     private void OnLanguageChanged(object? sender, EventArgs e) => Render();

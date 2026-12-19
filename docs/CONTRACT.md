@@ -128,6 +128,7 @@ Public additions on top of the contract above (contract API exists as written).
 - `DocumentSettings { List<Guid> OpenHostIds; Guid? SelectedNodeId; }`.
 - `ConnectionDocument.MasterNodeIds` (`List<Guid>`): ids of folders/hosts known from the master at the last export/update. Used by `UpdateFromMaster` to tell "deleted in master" from "added locally".
 - `Conduit.Core.Model.DocumentQueries` (extension methods): `EnumerateFolders()` (excl. root), `EnumerateHosts()` (host + parent), `FindHost(id)`, `FindFolder(id)` (incl. root), `FindVaultCredential(id)`.
+- `DocumentQueries.CountCredentialUsage()` -> `Dictionary<Guid,int>`: nodes (folders incl. root, hosts) that use each vault slot through connection or gateway credentials, a node counts once (DevPiet; used by the vault page).
 - `ConnectionResolver.DefaultPort(Protocol)` and constants `DefaultRdpPort/DefaultSshPort/DefaultVncPort`. `Resolve`/`PathTo` throw `KeyNotFoundException` for unknown ids.
 
 ### Behaviour decisions
@@ -180,3 +181,14 @@ public interface ISessionFactory { ISessionView Create(SessionConnectRequest req
 **File lifecycle**: `Services/DocumentSession` owns the open `ConnectionDocument`, its path and the master password as a `char[]` (wiped on lock/close). Passwords come from `PasswordBox.SecurePassword` via `SecretText.ToChars`. Change master password re-saves the whole document with the new password (so unsaved edits are included) instead of `ConnectionFile.ChangePasswordAsync`. Master and export passwords need at least 10 characters (`UnlockViewModel.MinPasswordLength`).
 
 **Theme and text**: brushes are `{Name}Brush` / colours `{Name}Color` for every token in `brand/tokens.json`, plus derived `Hover`, `Pressed`, `{Rdp,Ssh,Vnc,Warning,Accent,Danger}Tint` (opaque), `Focus`, `Success`, `InputBg`, `Scrim`, `TitleBar`, `Danger`. Regenerate with `python3 src/Conduit.App/Themes/generate-themes.py` (prints WCAG checks). `Danger` is not in `tokens.json` yet (proposal: add it there). Fonts: `UiFont`, `MonoFont`. UI text: `{l:Loc Key}` in XAML, `Loc.Get/Format` in code; check with `python3 src/Conduit.App/Resources/check-strings.py`.
+
+## Performance notes by DevPiet
+Measured on the dev box (4 cores, .NET 10, Release) with a generated document of 5,000 hosts / 500 folders / 200 vault credentials.
+
+- **Lookups stay linear, no index**: the model is edited in place by the App, so an index would need invalidation on every edit. `FindHost` ~5 us, `Resolve` ~7 us, no allocations.
+- **Cloning** (`Serialization/Cloner`) is hand-written; **node comparison** in `UpdateFromMaster` uses `Serialization/ModelComparer`. Both must list every model property: `ClonerTests` / `ModelComparerTests` fill every public property through reflection and fail when one is missed. Adding a property to the model = add it to both.
+- **Plaintext buffers**: `ConnectionFile` serializes into `Storage/SensitiveBufferWriter` (pinned, wiped on growth and dispose, never from `ArrayPool`) and decrypts into a pinned array that is wiped. Production KDF unchanged (m=64 MiB, t=3, p=2: ~125 ms here); `SaveAsync`/`LoadAsync` run it on the thread pool.
+- **SSH output**: `Conduit.Core.Sessions.OutputCoalescer` batches reads for the UI thread: an idle terminal gets the first chunk at once, under load deliveries are >= 8 ms apart, a 256 KiB batch is sent at once and the reader waits while it is pending (backpressure). `FlushSoon()` before posting the "ended" line keeps the order. `TerminalWebView.WriteBytes` builds the `out` message in one string without the reflection serializer.
+- **SSH keyboard-interactive**: hidden prompts that look like a password prompt (password / wachtwoord / passwort / ...) get the stored password; every other prompt (OTP, MFA, second factor after a key) is asked with `PasswordPromptWindow` ("The server asks: ..."). Keyboard-interactive is now offered also when no password is stored. Agent forwarding: not supported by SSH.NET, `SshOptions.AgentForwarding` is ignored.
+- **Updates**: `AllowVersionDowngrade` only when the channel is Production and the installed package was built for another channel (`VelopackLocator.Current.Channel`), i.e. right after switching back from Test.
+- **Tree**: every TreeView level uses a `VirtualizingStackPanel` (recycling, pixel scrolling). Connected dots are recomputed with one pass over the sessions and one over the tree.

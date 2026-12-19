@@ -239,6 +239,7 @@
   <data name="Ssh_KeyInvalid" xml:space="preserve"><value>The private key could not be read: {0}</value></data>
   <data name="Ssh_NoUsername" xml:space="preserve"><value>No username is set for this host. Choose a credential in its properties.</value></data>
   <data name="Ssh_PressEnter" xml:space="preserve"><value>Press Enter to reconnect.</value></data>
+  <data name="Ssh_ServerAsks" xml:space="preserve"><value>The server asks: {0}</value></data>
   <data name="Ssh_TerminalFailed" xml:space="preserve"><value>The terminal could not be started: {0}</value></data>
   <data name="Ssh_Timeout" xml:space="preserve"><value>The server did not respond in time.</value></data>
   <data name="Ssh_WebViewMissing" xml:space="preserve"><value>SSH terminals need the Microsoft Edge WebView2 Runtime. Install it and try again.</value></data>

@@ -239,6 +239,7 @@
   <data name="Ssh_KeyInvalid" xml:space="preserve"><value>De private key kon niet worden gelezen: {0}</value></data>
   <data name="Ssh_NoUsername" xml:space="preserve"><value>Er is geen gebruikersnaam ingesteld voor deze host. Kies een credential bij de eigenschappen.</value></data>
   <data name="Ssh_PressEnter" xml:space="preserve"><value>Druk op Enter om opnieuw te verbinden.</value></data>
+  <data name="Ssh_ServerAsks" xml:space="preserve"><value>De server vraagt: {0}</value></data>
   <data name="Ssh_TerminalFailed" xml:space="preserve"><value>De terminal kon niet worden gestart: {0}</value></data>
   <data name="Ssh_Timeout" xml:space="preserve"><value>De server reageerde niet op tijd.</value></data>
   <data name="Ssh_WebViewMissing" xml:space="preserve"><value>SSH-terminals hebben de Microsoft Edge WebView2 Runtime nodig. Installeer deze en probeer het opnieuw.</value></data>

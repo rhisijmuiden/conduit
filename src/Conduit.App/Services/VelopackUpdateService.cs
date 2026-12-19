@@ -1,6 +1,7 @@
 using System.Reflection;
 using Conduit.Core.Updates;
 using Velopack;
+using Velopack.Locators;
 using Velopack.Sources;
 using CoreUpdateInfo = Conduit.Core.Updates.UpdateInfo;
 
@@ -22,6 +23,7 @@ public sealed class VelopackUpdateService : IUpdateService, IUpdateInstallState
     public const string RepositoryUrl = "https://github.com/rhisijmuiden/conduit";
 
     private readonly Func<string?> _accessToken;
+    private readonly string? _installedChannel;
     private Velopack.UpdateInfo? _pending;
     private UpdateChannel _pendingChannel;
 
@@ -33,7 +35,18 @@ public sealed class VelopackUpdateService : IUpdateService, IUpdateInstallState
         var manager = CreateManager();
         IsInstalled = manager.IsInstalled;
         CurrentVersion = manager.CurrentVersion?.ToString() ?? AssemblyVersion();
+        // Channel the installed package was built for ("prod" / "test"); null outside a Velopack install.
+        _installedChannel = IsInstalled && VelopackLocator.IsCurrentSet ? VelopackLocator.Current.Channel : null;
     }
+
+    /// <summary>
+    /// A lower version is only accepted right after switching from Test back to Production, i.e. while the installed
+    /// package still comes from the test channel. Once a production build is installed, Production never downgrades.
+    /// </summary>
+    internal static bool AllowDowngrade(UpdateChannel channel, string? installedChannel) =>
+        channel == UpdateChannel.Production
+        && installedChannel is not null
+        && !string.Equals(installedChannel, ChannelName(UpdateChannel.Production), StringComparison.OrdinalIgnoreCase);
 
     public string CurrentVersion { get; }
 
@@ -86,8 +99,7 @@ public sealed class VelopackUpdateService : IUpdateService, IUpdateInstallState
         {
             ExplicitChannel = ChannelName(Channel),
             // Going back from Test to Production usually means a lower version number.
-            // TODO(DevPiet): only allow the downgrade right after a channel switch instead of always on Production.
-            AllowVersionDowngrade = Channel == UpdateChannel.Production,
+            AllowVersionDowngrade = AllowDowngrade(Channel, _installedChannel),
         };
         return new UpdateManager(source, options);
     }

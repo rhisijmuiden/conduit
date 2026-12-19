@@ -101,11 +101,20 @@ public sealed partial class TreeNodeViewModel : ObservableObject
         Name = name;
     }
 
+    /// <summary>This node and everything below it, pre-order (explicit stack: a nested yield costs O(depth) per node).</summary>
     public IEnumerable<TreeNodeViewModel> SelfAndDescendants()
     {
         yield return this;
-        foreach (var child in Children)
-            foreach (var n in child.SelfAndDescendants())
-                yield return n;
+        var stack = new Stack<(TreeNodeViewModel Node, int Next)>();
+        stack.Push((this, 0));
+        while (stack.Count > 0)
+        {
+            var (node, next) = stack.Pop();
+            if (next >= node.Children.Count) continue;
+            stack.Push((node, next + 1));
+            var child = node.Children[next];
+            yield return child;
+            stack.Push((child, 0));
+        }
     }
 }

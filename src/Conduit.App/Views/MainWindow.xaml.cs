@@ -238,16 +238,20 @@ public partial class MainWindow : Window
         }, System.Windows.Threading.DispatcherPriority.Input);
     }
 
-    private static TreeViewItem? FindContainer(ItemsControl parent, object item)
+    /// <summary>Follows the node's parent chain (O(depth)) instead of probing every realized container.</summary>
+    private static TreeViewItem? FindContainer(TreeView tree, TreeNodeViewModel node)
     {
-        if (parent.ItemContainerGenerator.ContainerFromItem(item) is TreeViewItem direct) return direct;
-        foreach (var child in parent.Items)
+        var chain = new Stack<TreeNodeViewModel>();
+        for (var n = node; n is not null; n = n.Parent) chain.Push(n);
+        ItemsControl parent = tree;
+        TreeViewItem? container = null;
+        while (chain.Count > 0)
         {
-            if (parent.ItemContainerGenerator.ContainerFromItem(child) is TreeViewItem container &&
-                FindContainer(container, item) is { } found)
-                return found;
+            container = parent.ItemContainerGenerator.ContainerFromItem(chain.Pop()) as TreeViewItem;
+            if (container is null) return null;   // not realized (collapsed or virtualized away)
+            parent = container;
         }
-        return null;
+        return container;
     }
 
     // ---------------- tabs ----------------

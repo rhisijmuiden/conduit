@@ -5,7 +5,9 @@ using System.Windows;
 using System.Windows.Media;
 using Conduit.App.Localization;
 using Conduit.App.Services;
+using Conduit.App.Views.Dialogs;
 using Conduit.Core.Model;
+using Conduit.Core.Sessions;
 using Microsoft.Web.WebView2.Core;
 using Renci.SshNet;
 using Renci.SshNet.Common;
@@ -28,6 +30,13 @@ public sealed class SshSessionView : SessionViewBase
     private ShellStream? _shell;
     private List<IDisposable> _authResources = [];
     private CancellationTokenSource? _readCts;
+    private OutputCoalescer? _output;
+
+    /// <summary>Minimum time between two terminal writes while output keeps coming (one frame at 120 Hz).</summary>
+    private static readonly TimeSpan OutputInterval = TimeSpan.FromMilliseconds(8);
+
+    /// <summary>Largest batch per web message (~350 KB of base64); the reader waits while this much is pending.</summary>
+    private const int MaxPendingOutput = 256 * 1024;
 
     public SshSessionView(SessionConnectRequest request, IHostKeyStore hostKeys) : base(request, "Icon.Terminal")
     {
@@ -79,7 +88,11 @@ public sealed class SshSessionView : SessionViewBase
 
         var client = new SshClient(info) { KeepAliveInterval = TimeSpan.FromSeconds(30) };
         client.HostKeyReceived += (_, e) => e.CanTrust = VerifyHostKey(conn.Address, conn.Port, e);
-        client.ErrorOccurred += (_, e) => Dispatcher.BeginInvoke(() => OnConnectionLost(e.Exception));
+        client.ErrorOccurred += (_, e) =>
+        {
+            _output?.FlushSoon();
+            Dispatcher.BeginInvoke(() => OnConnectionLost(e.Exception));
+        };
         _client = client;
 
         try
@@ -103,7 +116,8 @@ public sealed class SshSessionView : SessionViewBase
         }
 
         _readCts = new CancellationTokenSource();
-        _ = ReadLoopAsync(_shell, _readCts.Token);
+        _output = new OutputCoalescer(a => Dispatcher.BeginInvoke(a), data => _terminal?.WriteBytes(data), OutputInterval, MaxPendingOutput);
+        _ = ReadLoopAsync(_shell, _output, _readCts.Token);
         SetState(SessionState.Connected);
         terminal.Focus();
     }
@@ -170,7 +184,12 @@ public sealed class SshSessionView : SessionViewBase
         }
     }
 
-    private async Task ReadLoopAsync(ShellStream shell, CancellationToken ct)
+    /// <summary>
+    /// Reads the shell on a pool thread. Output goes through <see cref="OutputCoalescer"/>: one UI dispatch and one web
+    /// message per batch (at most every <see cref="OutputInterval"/> under load) instead of one per read, and the read
+    /// waits while <see cref="MaxPendingOutput"/> bytes are still waiting for the UI.
+    /// </summary>
+    private async Task ReadLoopAsync(ShellStream shell, OutputCoalescer output, CancellationToken ct)
     {
         var buffer = new byte[16 * 1024];
         try
@@ -179,9 +198,7 @@ public sealed class SshSessionView : SessionViewBase
             {
                 var n = await shell.ReadAsync(buffer, ct).ConfigureAwait(false);
                 if (n <= 0) break;
-                // TODO(DevPiet): one UI dispatch + web message per chunk; coalesce under heavy output (e.g. cat of a big file).
-                var chunk = buffer.AsSpan(0, n).ToArray();
-                _ = Dispatcher.BeginInvoke(() => _terminal?.WriteBytes(chunk));
+                await output.AppendAsync(buffer.AsSpan(0, n), ct).ConfigureAwait(false);
             }
         }
         catch (OperationCanceledException)
@@ -192,7 +209,9 @@ public sealed class SshSessionView : SessionViewBase
         {
             // Treated as end of session below.
         }
-        if (!ct.IsCancellationRequested) _ = Dispatcher.BeginInvoke(() => OnConnectionLost(null));
+        if (ct.IsCancellationRequested) return;
+        output.FlushSoon();   // the last output must reach the terminal before the "ended" line
+        _ = Dispatcher.BeginInvoke(() => OnConnectionLost(null));
     }
 
     /// <summary>Remote closed the shell or the connection dropped. UI thread.</summary>
@@ -245,7 +264,7 @@ public sealed class SshSessionView : SessionViewBase
         });
     }
 
-    /// <summary>Private key first when present, then password and keyboard-interactive with the same password.</summary>
+    /// <summary>Private key first when present, then password, then keyboard-interactive.</summary>
     private AuthenticationMethod[] BuildAuthMethods(Credential cred)
     {
         DisposeAuthResources();
@@ -261,28 +280,61 @@ public sealed class SshSessionView : SessionViewBase
             methods.Add(new PrivateKeyAuthenticationMethod(user, keyFile));
         }
 
-        if (!string.IsNullOrEmpty(cred.Password))
+        var password = string.IsNullOrEmpty(cred.Password) ? null : cred.Password;
+        if (password is not null)
         {
-            var password = cred.Password;
             var pw = new PasswordAuthenticationMethod(user, password);
             _authResources.Add(pw);
             methods.Add(pw);
-
-            var kbd = new KeyboardInteractiveAuthenticationMethod(user);
-            kbd.AuthenticationPrompt += (_, e) =>
-            {
-                // Only answer hidden prompts ("Password:"); visible ones (e.g. OTP) are not supported yet.
-                // TODO(DevPiet): forward other prompts to a dialog (MFA / OTP).
-                foreach (var p in e.Prompts)
-                    if (!p.IsEchoed) p.Response = password;
-            };
-            _authResources.Add(kbd);
-            methods.Add(kbd);
         }
 
-        if (methods.Count == 0) methods.Add(new NoneAuthenticationMethod(user));
-        // TODO(DevPiet): SshOptions.AgentForwarding is not supported by SSH.NET; ignored.
+        // Keyboard-interactive: password prompts get the stored password; anything else (MFA / OTP codes, a second
+        // factor after the key, a password prompt when none is stored) is asked in a dialog.
+        var kbd = new KeyboardInteractiveAuthenticationMethod(user);
+        kbd.AuthenticationPrompt += (_, e) =>
+        {
+            foreach (var p in e.Prompts)
+                p.Response = !p.IsEchoed && password is not null && IsPasswordPrompt(p.Request)
+                    ? password
+                    : AskServerPrompt(e.Instruction, p.Request) ?? string.Empty;   // empty = cancelled, sign-in fails
+        };
+        _authResources.Add(kbd);
+        methods.Add(kbd);
+
+        // Agent forwarding (SshOptions.AgentForwarding) is not supported by SSH.NET 2026.0.1; the option is ignored.
         return [.. methods];
+    }
+
+    /// <summary>"Password:", "user@host's password:", "Wachtwoord:" ... but not "Verification code:" or "Passcode:".</summary>
+    internal static bool IsPasswordPrompt(string request) =>
+        PasswordWords.Any(w => request.Contains(w, StringComparison.OrdinalIgnoreCase));
+
+    private static readonly string[] PasswordWords =
+        ["password", "wachtwoord", "passwort", "mot de passe", "contraseña", "senha", "parola", "hasło"];
+
+    /// <summary>Called on an SSH.NET thread: asks the user for one keyboard-interactive answer. Null = cancelled.</summary>
+    private string? AskServerPrompt(string? instruction, string request)
+    {
+        return Dispatcher.Invoke(() =>
+        {
+            if (IsDisposed) return null;
+            var question = string.IsNullOrWhiteSpace(request) ? string.Empty : request.Trim();
+            var message = string.IsNullOrWhiteSpace(instruction)
+                ? Loc.Format("Ssh_ServerAsks", question)
+                : $"{instruction.Trim()}\n\n{Loc.Format("Ssh_ServerAsks", question)}";
+            var owner = Application.Current?.MainWindow is { IsLoaded: true } w ? w : null;
+            var dialog = new PasswordPromptWindow(Loc.Format("Prompt_ConnectionTitle", Title), message) { Owner = owner };
+            if (dialog.ShowDialog() != true || dialog.Password is not { } chars) return null;
+            try
+            {
+                // SSH.NET takes the answer as a string.
+                return new string(chars);
+            }
+            finally
+            {
+                SecretText.Clear(chars);
+            }
+        });
     }
 
     private void CloseConnection()
@@ -290,6 +342,8 @@ public sealed class SshSessionView : SessionViewBase
         _readCts?.Cancel();
         _readCts?.Dispose();
         _readCts = null;
+        _output?.Dispose();
+        _output = null;
 
         var shell = _shell;
         var client = _client;

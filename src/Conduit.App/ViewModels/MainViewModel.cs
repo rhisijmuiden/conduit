@@ -33,7 +33,6 @@ public sealed partial class MainViewModel : ObservableObject
 
         Unlock = new UnlockViewModel(OnUnlockedAsync);
         Settings = new SettingsViewModel(settings, updates, OnPreferencesChanged);
-        Unlock.SetRecent(settings.Current.RecentFiles.Where(File.Exists));
         RefreshRecent();
 
         var last = settings.Current.LastFile;
@@ -556,10 +555,16 @@ public sealed partial class MainViewModel : ObservableObject
         ActivateSession(Sessions[(i + delta + Sessions.Count) % Sessions.Count]);
     }
 
+    /// <summary>Runs on every session state change: one pass over the sessions, one over the tree.</summary>
     private void UpdateConnectedFlags()
     {
-        foreach (var node in AllNodes().Where(n => n.IsHost))
-            node.IsConnected = Sessions.Any(s => s.HostId == node.Id && s.State is SessionState.Connected or SessionState.Connecting);
+        var connected = new HashSet<Guid>();
+        foreach (var s in Sessions)
+            if (s.State is SessionState.Connected or SessionState.Connecting)
+                connected.Add(s.HostId);
+        foreach (var node in AllNodes())
+            if (node.IsHost)
+                node.IsConnected = connected.Contains(node.Id);
     }
 
     // ---------------- shell ----------------
@@ -764,6 +769,19 @@ public sealed partial class MainViewModel : ObservableObject
         RecentFiles.Clear();
         foreach (var f in _settings.Current.RecentFiles) RecentFiles.Add(f);
         OnPropertyChanged(nameof(HasRecentFiles));
-        Unlock.SetRecent(_settings.Current.RecentFiles.Where(File.Exists));
+        _ = RefreshWelcomeRecentAsync(_settings.Current.RecentFiles.ToList());
+    }
+
+    private int _recentCheck;
+
+    /// <summary>
+    /// The welcome page only lists recent files that still exist. File.Exists on a share that is offline can block
+    /// for many seconds, so the check runs on the thread pool; the newest call wins.
+    /// </summary>
+    private async Task RefreshWelcomeRecentAsync(List<string> files)
+    {
+        var version = ++_recentCheck;
+        var existing = await Task.Run(() => files.Where(File.Exists).ToList());
+        if (version == _recentCheck) Unlock.SetRecent(existing);
     }
 }

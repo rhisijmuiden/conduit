@@ -44,8 +44,9 @@ public sealed partial class VaultViewModel : ObservableObject
     {
         var selectedId = Selected?.Model.Id;
         Items.Clear();
+        var usage = _doc.CountCredentialUsage();   // one tree walk for the whole vault
         foreach (var c in _doc.Vault.OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase))
-            Items.Add(new CredentialItemViewModel(c, CountUsage(c.Id), _markDirty));
+            Items.Add(new CredentialItemViewModel(c, usage.GetValueOrDefault(c.Id), _markDirty));
         Selected = Items.FirstOrDefault(i => i.Model.Id == selectedId) ?? Items.FirstOrDefault();
         OnPropertyChanged(nameof(IsEmpty));
     }
@@ -79,17 +80,6 @@ public sealed partial class VaultViewModel : ObservableObject
         Selected = Items.FirstOrDefault();
         _markDirty();
         OnPropertyChanged(nameof(IsEmpty));
-    }
-
-    /// <summary>Folders and hosts that point at this credential (connection or gateway).</summary>
-    private int CountUsage(Guid id)
-    {
-        static bool Uses(CredentialRef r, Guid id) => r.Mode == CredentialMode.Vault && r.VaultId == id;
-        var folders = _doc.EnumerateFolders().Prepend(_doc.Root)
-            .Count(f => Uses(f.Credentials, id) || Uses(f.Gateway.Credentials, id));
-        var hosts = _doc.EnumerateHosts()
-            .Count(x => Uses(x.Host.Credentials, id) || Uses(x.Host.Gateway.Credentials, id));
-        return folders + hosts;
     }
 }
 
