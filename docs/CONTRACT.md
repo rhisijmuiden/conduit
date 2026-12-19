@@ -138,3 +138,29 @@ Public additions on top of the contract above (contract API exists as written).
 - **Save**: new salt + nonce every save; writes `<path>.tmp`, then `File.Replace(tmp, path, path.bak)` (or `File.Move` for a new file). Load always uses the header's KDF params.
 - **Export**: new `DocumentId`; `MasterDocumentId = source.MasterDocumentId ?? source.DocumentId`; `Settings` reset. Domain is dropped together with Username unless `IncludeUsernames`. Inline credentials on hosts **and folders** (connection and gateway) become vault slots named `"<node> credential"` / `"<node> gateway credential"`, with a **deterministic id** derived from the node id, so a re-export keeps the same slot and the colleague's secret survives `UpdateFromMaster`. `IncludeGateways=false` resets every gateway to `Inherit` (= Off). With `FolderIds`, the selected folders keep their subtree, ancestors are kept as empty containers (their credential/gateway settings stay, so inheritance works), root hosts are dropped unless the root id is selected, and unused vault slots are dropped.
 - **UpdateFromMaster**: throws `InvalidOperationException` if `local.MasterDocumentId` points to another master. The folder tree is taken from the master; local changes to master nodes are overwritten. Local-only nodes are kept under their old parent (root if that parent is gone). Counts are folders + hosts. Vault: matched slots keep local secrets/username, name follows master; new master slots are added empty (username kept if the master has one); local-only slots stay.
+
+## App notes by DesignPiet
+Seams in `src/Conduit.App` that the next Piet plugs into. Shell code only talks to these.
+
+**Sessions** (`Views/Sessions/ISessionView.cs`)
+```csharp
+public enum SessionState { Idle, Connecting, Connected, Disconnected, Failed }
+public sealed record SessionConnectRequest(ResolvedConnection Connection, Credential? Credential, Credential? GatewayCredential);
+public interface ISessionView : IDisposable {
+  string Title { get; } Protocol Protocol { get; } SessionState State { get; } string? LastError { get; }
+  FrameworkElement View { get; }                       // placed in the tab content area
+  event EventHandler? StateChanged;                    // raise on the UI thread
+  Task ConnectAsync(SessionConnectRequest request, CancellationToken ct = default);
+  void Disconnect();
+}
+public interface ISessionFactory { ISessionView Create(SessionConnectRequest request); }
+```
+- The shell resolves credentials before `Create`: `MustPrompt` is answered by a prompt dialog (optionally saved into the empty vault slot), gateway credentials are prompted separately unless `UseConnectionCredentials`. Hosts never prompt and never persist credentials.
+- Every open session's `View` stays in the visual tree; inactive tabs are only `Collapsed`, so ActiveX / `WindowsFormsHost` hosts are not re-created on tab switch. `Dispose` is called once after the tab closes.
+- `PlaceholderSessionFactory` returns a preview view per protocol; replace it in `App.xaml.cs` (`TODO(JuniorPiet)` markers).
+
+**Updates**: `App.xaml.cs` creates `FakeUpdateService` (`IUpdateService`, always up to date). Replace with the Velopack implementation; the Info dialog and Settings page already drive `Channel`, `CheckAsync` and `DownloadAndRestartAsync`. The channel is stored in `%AppData%\Conduit\settings.json` (preferences only, no secrets).
+
+**File lifecycle**: `Services/DocumentSession` owns the open `ConnectionDocument`, its path and the master password as a `char[]` (wiped on lock/close). Passwords come from `PasswordBox.SecurePassword` via `SecretText.ToChars`. Change master password re-saves the whole document with the new password (so unsaved edits are included) instead of `ConnectionFile.ChangePasswordAsync`. Master and export passwords need at least 10 characters (`UnlockViewModel.MinPasswordLength`).
+
+**Theme and text**: brushes are `{Name}Brush` / colours `{Name}Color` for every token in `brand/tokens.json`, plus derived `Hover`, `Pressed`, `{Rdp,Ssh,Vnc,Warning,Accent,Danger}Tint` (opaque), `Focus`, `Success`, `InputBg`, `Scrim`, `TitleBar`, `Danger`. Regenerate with `python3 src/Conduit.App/Themes/generate-themes.py` (prints WCAG checks). `Danger` is not in `tokens.json` yet (proposal: add it there). Fonts: `UiFont`, `MonoFont`. UI text: `{l:Loc Key}` in XAML, `Loc.Get/Format` in code; check with `python3 src/Conduit.App/Resources/check-strings.py`.

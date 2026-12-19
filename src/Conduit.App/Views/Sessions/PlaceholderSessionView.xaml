@@ -1,0 +1,29 @@
+<UserControl x:Class="Conduit.App.Views.Sessions.PlaceholderSessionView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Conduit.App.Controls"
+             xmlns:l="clr-namespace:Conduit.App.Localization"
+             Focusable="True" FocusVisualStyle="{x:Null}">
+    <Grid x:Name="Root" Background="{DynamicResource BgBrush}">
+        <!-- Terminal look for SSH -->
+        <Border x:Name="Terminal" Background="{DynamicResource TerminalBrush}" Visibility="Collapsed" Padding="20,16">
+            <StackPanel>
+                <TextBlock x:Name="TerminalLine1" FontFamily="{StaticResource MonoFont}" FontSize="13" Foreground="{DynamicResource TerminalTextBrush}" />
+                <TextBlock x:Name="TerminalLine2" FontFamily="{StaticResource MonoFont}" FontSize="13" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,0" />
+            </StackPanel>
+        </Border>
+        <!-- Canvas look for RDP / VNC -->
+        <StackPanel x:Name="Canvas" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420">
+            <Border Width="56" Height="56" CornerRadius="16" Background="{DynamicResource SurfaceBrush}"
+                    BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" HorizontalAlignment="Center">
+                <c:Icon x:Name="ProtocolIcon" Width="24" Height="24" Foreground="{DynamicResource MutedBrush}" />
+            </Border>
+            <TextBlock x:Name="Headline" Style="{StaticResource SubtitleText}" HorizontalAlignment="Center" Margin="0,16,0,0"
+                       TextAlignment="Center" TextWrapping="Wrap" />
+            <TextBlock x:Name="Detail" Style="{StaticResource MutedText}" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,6,0,0" />
+            <ProgressBar x:Name="Busy" IsIndeterminate="True" Width="160" Height="3" Margin="0,18,0,0" />
+            <TextBlock Text="{l:Loc Session_PreviewNote}" Style="{StaticResource MutedText}" HorizontalAlignment="Center"
+                       TextAlignment="Center" Margin="0,24,0,0" />
+        </StackPanel>
+    </Grid>
+</UserControl>

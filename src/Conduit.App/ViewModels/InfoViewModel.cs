@@ -1,0 +1,122 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Conduit.App.Localization;
+using Conduit.App.Services;
+using Conduit.Core.Updates;
+
+namespace Conduit.App.ViewModels;
+
+/// <summary>Info and updates dialog: version, channel switch, check and install updates.</summary>
+public sealed partial class InfoViewModel : ObservableObject
+{
+    private readonly IUpdateService _updates;
+    private readonly AppSettingsService _settings;
+    private CancellationTokenSource? _cts;
+
+    public InfoViewModel(IUpdateService updates, AppSettingsService settings)
+    {
+        _updates = updates;
+        _settings = settings;
+        _initializing = true;
+        Channel = updates.Channel;
+        StatusText = Loc.Get("Info_StatusNotChecked");
+        _initializing = false;
+    }
+
+    private readonly bool _initializing;
+
+    public string CurrentVersion => _updates.CurrentVersion;
+
+    [ObservableProperty]
+    private UpdateChannel _channel;
+
+    [ObservableProperty]
+    private string _statusText = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUpdate))]
+    [NotifyCanExecuteChangedFor(nameof(UpdateNowCommand))]
+    private UpdateInfo? _available;
+
+    public bool HasUpdate => Available is not null;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(CheckCommand), nameof(UpdateNowCommand))]
+    private bool _isBusy;
+
+    [ObservableProperty]
+    private bool _isDownloading;
+
+    [ObservableProperty]
+    private int _progress;
+
+    partial void OnChannelChanged(UpdateChannel value)
+    {
+        if (_initializing) return;
+        _updates.Channel = value;
+        _settings.Current.Channel = value;
+        _settings.Save();
+        Available = null;
+        StatusText = Loc.Get("Info_StatusNotChecked");
+    }
+
+    private bool CanCheck() => !IsBusy;
+
+    [RelayCommand(CanExecute = nameof(CanCheck))]
+    private async Task CheckAsync()
+    {
+        IsBusy = true;
+        StatusText = Loc.Get("Info_StatusChecking");
+        _cts = new CancellationTokenSource();
+        try
+        {
+            Available = await _updates.CheckAsync(_cts.Token);
+            StatusText = Available is null
+                ? Loc.Get("Info_StatusUpToDate")
+                : Loc.Format("Info_StatusAvailable", Available.Version);
+        }
+        catch (OperationCanceledException)
+        {
+            StatusText = Loc.Get("Info_StatusNotChecked");
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            StatusText = Loc.Format("Info_StatusFailed", ex.Message);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private bool CanUpdate() => !IsBusy && Available is not null;
+
+    [RelayCommand(CanExecute = nameof(CanUpdate))]
+    private async Task UpdateNowAsync()
+    {
+        if (Available is null) return;
+        IsBusy = true;
+        IsDownloading = true;
+        StatusText = Loc.Get("Info_StatusDownloading");
+        _cts = new CancellationTokenSource();
+        try
+        {
+            await _updates.DownloadAndRestartAsync(Available, new Progress<int>(p => Progress = p), _cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            StatusText = Loc.Get("Info_StatusNotChecked");
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            StatusText = Loc.Format("Info_StatusFailed", ex.Message);
+        }
+        finally
+        {
+            IsBusy = false;
+            IsDownloading = false;
+        }
+    }
+
+    public void Cancel() => _cts?.Cancel();
+}

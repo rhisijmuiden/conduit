@@ -1,0 +1,314 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="ChangePassword_Apply" xml:space="preserve"><value>Change password</value></data>
+  <data name="ChangePassword_Body" xml:space="preserve"><value>The file is encrypted again with the new password. Changes you have not saved are saved too.</value></data>
+  <data name="ChangePassword_Current" xml:space="preserve"><value>Current master password</value></data>
+  <data name="ChangePassword_Done" xml:space="preserve"><value>The master password has been changed.</value></data>
+  <data name="ChangePassword_Title" xml:space="preserve"><value>Change master password</value></data>
+  <data name="ChangePassword_WrongCurrent" xml:space="preserve"><value>The current master password is not correct. Nothing was changed.</value></data>
+  <data name="Channel_Production" xml:space="preserve"><value>Production</value></data>
+  <data name="Channel_Test" xml:space="preserve"><value>Test</value></data>
+  <data name="Common_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Common_Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Common_Continue" xml:space="preserve"><value>Continue</value></data>
+  <data name="Common_Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Common_Ok" xml:space="preserve"><value>OK</value></data>
+  <data name="Common_Password" xml:space="preserve"><value>Password</value></data>
+  <data name="Common_Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Connect_Failed" xml:space="preserve"><value>Could not connect to {0}: {1}</value></data>
+  <data name="Connect_NoAddress" xml:space="preserve"><value>"{0}" has no address. Add one in its properties.</value></data>
+  <data name="Connect_Title" xml:space="preserve"><value>Connect</value></data>
+  <data name="Delete_FolderMessage" xml:space="preserve"><value>Delete folder "{0}" with its {1} host(s)? You can undo this by not saving the file.</value></data>
+  <data name="Delete_HostMessage" xml:space="preserve"><value>Delete host "{0}"?</value></data>
+  <data name="Delete_Title" xml:space="preserve"><value>Delete</value></data>
+  <data name="Dialog_FileFilter" xml:space="preserve"><value>Conduit connection files (*.cdx)|*.cdx|All files (*.*)|*.*</value></data>
+  <data name="Dialog_ImportTitle" xml:space="preserve"><value>Choose the master file</value></data>
+  <data name="Dialog_NewTitle" xml:space="preserve"><value>Choose where to create the new connection file</value></data>
+  <data name="Dialog_OpenTitle" xml:space="preserve"><value>Open connection file</value></data>
+  <data name="Dialog_SaveAsTitle" xml:space="preserve"><value>Save connection file as</value></data>
+  <data name="Dialog_SaveTitle" xml:space="preserve"><value>Save connection file</value></data>
+  <data name="Empty_Body" xml:space="preserve"><value>Double-click a host in the list, or press Ctrl+K and type its name. Sessions open as tabs, RDP, SSH and VNC side by side.</value></data>
+  <data name="Empty_QuickConnect" xml:space="preserve"><value>Find a host</value></data>
+  <data name="Empty_Title" xml:space="preserve"><value>No open sessions</value></data>
+  <data name="Export_DefaultName" xml:space="preserve"><value>{0} master.cdx</value></data>
+  <data name="Export_Done" xml:space="preserve"><value>Exported to {0}. Send the file and the export password separately.</value></data>
+  <data name="Export_EmptySlots" xml:space="preserve"><value>Credentials as empty slots</value></data>
+  <data name="Export_ErrorPassword" xml:space="preserve"><value>Choose an export password of at least {0} characters.</value></data>
+  <data name="Export_Export" xml:space="preserve"><value>Export</value></data>
+  <data name="Export_FoldersHeading" xml:space="preserve"><value>Folders</value></data>
+  <data name="Export_FoldersHint" xml:space="preserve"><value>Select the folders to share. All are selected by default.</value></data>
+  <data name="Export_FoldersHosts" xml:space="preserve"><value>Folders and hosts</value></data>
+  <data name="Export_Gateways" xml:space="preserve"><value>RD Gateway settings</value></data>
+  <data name="Export_IncludeHeading" xml:space="preserve"><value>Include</value></data>
+  <data name="Export_Intro" xml:space="preserve"><value>Make a master file for colleagues. It holds your folders, hosts and gateway settings. Credentials become named empty slots that each colleague fills in once.</value></data>
+  <data name="Export_NeverExported" xml:space="preserve"><value>Never exported</value></data>
+  <data name="Export_NoSlots" xml:space="preserve"><value>No credentials needed for this selection.</value></data>
+  <data name="Export_Notes" xml:space="preserve"><value>Notes</value></data>
+  <data name="Export_PasswordHeading" xml:space="preserve"><value>Export password</value></data>
+  <data name="Export_PasswordHint" xml:space="preserve"><value>Protects the master file. Share it with your colleague separately, not in the same mail or chat.</value></data>
+  <data name="Export_SaveTitle" xml:space="preserve"><value>Save master file</value></data>
+  <data name="Export_Secrets" xml:space="preserve"><value>Passwords and SSH keys</value></data>
+  <data name="Export_SlotEmpty" xml:space="preserve"><value>No username</value></data>
+  <data name="Export_SlotsHeading" xml:space="preserve"><value>Your colleague fills in</value></data>
+  <data name="Export_SlotsHint" xml:space="preserve"><value>These credentials arrive empty.</value></data>
+  <data name="Export_Summary" xml:space="preserve"><value>{0} folders, {1} hosts, {2} empty credentials</value></data>
+  <data name="Export_Title" xml:space="preserve"><value>Export without credentials</value></data>
+  <data name="Export_Usernames" xml:space="preserve"><value>Usernames in the slots</value></data>
+  <data name="File_DefaultName" xml:space="preserve"><value>Connections.cdx</value></data>
+  <data name="File_NotFound" xml:space="preserve"><value>{0} no longer exists. It has been removed from recent files.</value></data>
+  <data name="File_NotFoundTitle" xml:space="preserve"><value>File not found</value></data>
+  <data name="File_SaveFailed" xml:space="preserve"><value>The file could not be written: {0}</value></data>
+  <data name="File_SaveFailedTitle" xml:space="preserve"><value>Could not save</value></data>
+  <data name="File_Saved" xml:space="preserve"><value>Saved</value></data>
+  <data name="File_Saving" xml:space="preserve"><value>Saving…</value></data>
+  <data name="File_Unsaved" xml:space="preserve"><value>Unsaved changes</value></data>
+  <data name="Import_Apply" xml:space="preserve"><value>Update</value></data>
+  <data name="Import_Confirm" xml:space="preserve"><value>Folders and hosts are added, updated or removed to match the master file. Your own credentials stay as they are.</value></data>
+  <data name="Import_PasswordMessage" xml:space="preserve"><value>Enter the export password of {0}. Your colleague shares it separately.</value></data>
+  <data name="Import_PasswordTitle" xml:space="preserve"><value>Master file password</value></data>
+  <data name="Import_Result" xml:space="preserve"><value>{0} added, {1} updated, {2} removed. {3} new credential(s) to fill in on the Credential vault page.</value></data>
+  <data name="Import_Title" xml:space="preserve"><value>Update from master file</value></data>
+  <data name="Info_About" xml:space="preserve"><value>Remote connection manager for RDP, SSH and VNC, with RD Gateway support and shareable master files.</value></data>
+  <data name="Info_ChannelHint" xml:space="preserve"><value>Switching channel takes effect at the next update check.</value></data>
+  <data name="Info_Check" xml:space="preserve"><value>Check for updates</value></data>
+  <data name="Info_Progress" xml:space="preserve"><value>Download progress</value></data>
+  <data name="Info_StatusAvailable" xml:space="preserve"><value>Version {0} is available.</value></data>
+  <data name="Info_StatusChecking" xml:space="preserve"><value>Checking for updates…</value></data>
+  <data name="Info_StatusDownloading" xml:space="preserve"><value>Downloading the update. Conduit restarts when it is ready.</value></data>
+  <data name="Info_StatusFailed" xml:space="preserve"><value>Update check failed: {0}</value></data>
+  <data name="Info_StatusNotChecked" xml:space="preserve"><value>Not checked yet.</value></data>
+  <data name="Info_StatusUpToDate" xml:space="preserve"><value>You have the latest version.</value></data>
+  <data name="Info_Title" xml:space="preserve"><value>Info and updates</value></data>
+  <data name="Info_UpdateNow" xml:space="preserve"><value>Update now</value></data>
+  <data name="Info_Version" xml:space="preserve"><value>Version</value></data>
+  <data name="Lock_ClosesSessions" xml:space="preserve"><value>Locking saves the file and closes {0} open session(s).</value></data>
+  <data name="Lock_Confirm" xml:space="preserve"><value>Lock and close sessions</value></data>
+  <data name="Lock_Title" xml:space="preserve"><value>Lock file</value></data>
+  <data name="Menu_ChangePassword" xml:space="preserve"><value>Change master password…</value></data>
+  <data name="Menu_Export" xml:space="preserve"><value>Export without credentials…</value></data>
+  <data name="Menu_File" xml:space="preserve"><value>_File</value></data>
+  <data name="Menu_FileName" xml:space="preserve"><value>File menu</value></data>
+  <data name="Menu_Import" xml:space="preserve"><value>Import / update from master file…</value></data>
+  <data name="Menu_Lock" xml:space="preserve"><value>Lock file</value></data>
+  <data name="Menu_NewFile" xml:space="preserve"><value>New connection file</value></data>
+  <data name="Menu_Open" xml:space="preserve"><value>Open…</value></data>
+  <data name="Menu_Recent" xml:space="preserve"><value>Recent files</value></data>
+  <data name="Menu_Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Menu_SaveAs" xml:space="preserve"><value>Save as…</value></data>
+  <data name="Nav_Info" xml:space="preserve"><value>Info and updates</value></data>
+  <data name="Nav_Settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="Nav_Vault" xml:space="preserve"><value>Credential vault</value></data>
+  <data name="Prompt_ConnectionTitle" xml:space="preserve"><value>Sign in to {0}</value></data>
+  <data name="Prompt_GatewayTitle" xml:space="preserve"><value>Sign in to gateway {0}</value></data>
+  <data name="Prompt_Message" xml:space="preserve"><value>Enter the account for this connection. It is used for this session only.</value></data>
+  <data name="Prompt_SaveToVault" xml:space="preserve"><value>Save in the vault as "{0}"</value></data>
+  <data name="Prompt_SlotMessage" xml:space="preserve"><value>Credential "{0}" has no password yet. Enter it to connect.</value></data>
+  <data name="Props_AccessBody" xml:space="preserve"><value>Once Conduit runs with a connection server, you give Entra ID groups access to this folder here. In a standalone file everything is yours.</value></data>
+  <data name="Props_AccessHeading" xml:space="preserve"><value>Access</value></data>
+  <data name="Props_AccessPlanned" xml:space="preserve"><value>With the connection server</value></data>
+  <data name="Props_AddressPlaceholder" xml:space="preserve"><value>host name or IP address</value></data>
+  <data name="Props_AdminSession" xml:space="preserve"><value>Connect to the admin (console) session</value></data>
+  <data name="Props_AgentForwarding" xml:space="preserve"><value>Forward the SSH agent</value></data>
+  <data name="Props_Auto" xml:space="preserve"><value>auto</value></data>
+  <data name="Props_Clipboard" xml:space="preserve"><value>Clipboard</value></data>
+  <data name="Props_CreateHost" xml:space="preserve"><value>Create host</value></data>
+  <data name="Props_CredAsk" xml:space="preserve"><value>Always ask</value></data>
+  <data name="Props_CredAskHint" xml:space="preserve"><value>Enter it at every connect</value></data>
+  <data name="Props_CredCustom" xml:space="preserve"><value>Custom</value></data>
+  <data name="Props_CredCustomHint" xml:space="preserve"><value>Only for this host</value></data>
+  <data name="Props_CredHeading" xml:space="preserve"><value>Credentials</value></data>
+  <data name="Props_CredHint" xml:space="preserve"><value>Which account is used to sign in.</value></data>
+  <data name="Props_CredInherit" xml:space="preserve"><value>Inherit</value></data>
+  <data name="Props_CredInheritHint" xml:space="preserve"><value>Use the parent folder's setting</value></data>
+  <data name="Props_CredVault" xml:space="preserve"><value>From the vault</value></data>
+  <data name="Props_CredVaultHint" xml:space="preserve"><value>Pick a named credential</value></data>
+  <data name="Props_DisplayHeading" xml:space="preserve"><value>Screen size</value></data>
+  <data name="Props_DisplayHint" xml:space="preserve"><value>Leave empty to fit the tab.</value></data>
+  <data name="Props_Drives" xml:space="preserve"><value>Local drives</value></data>
+  <data name="Props_ErrorAddress" xml:space="preserve"><value>Enter the host name or IP address.</value></data>
+  <data name="Props_ErrorGatewayHost" xml:space="preserve"><value>Enter the gateway server.</value></data>
+  <data name="Props_ErrorName" xml:space="preserve"><value>Enter a name.</value></data>
+  <data name="Props_ErrorNumber" xml:space="preserve"><value>Use whole numbers for sizes.</value></data>
+  <data name="Props_ErrorPort" xml:space="preserve"><value>Use a port between 1 and 65535.</value></data>
+  <data name="Props_ErrorVault" xml:space="preserve"><value>Pick a credential from the vault.</value></data>
+  <data name="Props_FieldAddress" xml:space="preserve"><value>Address</value></data>
+  <data name="Props_FieldName" xml:space="preserve"><value>Name</value></data>
+  <data name="Props_FieldNotes" xml:space="preserve"><value>Notes</value></data>
+  <data name="Props_FieldPort" xml:space="preserve"><value>Port</value></data>
+  <data name="Props_FieldProtocol" xml:space="preserve"><value>Protocol</value></data>
+  <data name="Props_FontSize" xml:space="preserve"><value>Size</value></data>
+  <data name="Props_FullScreen" xml:space="preserve"><value>Open full screen</value></data>
+  <data name="Props_GatewayBypass" xml:space="preserve"><value>Bypass the gateway for local addresses</value></data>
+  <data name="Props_GatewayCredAsk" xml:space="preserve"><value>Ask at connect</value></data>
+  <data name="Props_GatewayCredInherit" xml:space="preserve"><value>Inherit from parent folder</value></data>
+  <data name="Props_GatewayCredentials" xml:space="preserve"><value>Gateway credentials</value></data>
+  <data name="Props_GatewayHeading" xml:space="preserve"><value>RD Gateway</value></data>
+  <data name="Props_GatewayHint" xml:space="preserve"><value>Route RDP connections through a Remote Desktop Gateway. Hosts below inherit this.</value></data>
+  <data name="Props_GatewayInherit" xml:space="preserve"><value>Inherit</value></data>
+  <data name="Props_GatewayOff" xml:space="preserve"><value>Off</value></data>
+  <data name="Props_GatewayOn" xml:space="preserve"><value>On</value></data>
+  <data name="Props_GatewayPort" xml:space="preserve"><value>Gateway port</value></data>
+  <data name="Props_GatewayRdpOnly" xml:space="preserve"><value>A gateway applies to RDP hosts only.</value></data>
+  <data name="Props_GatewaySameCredentials" xml:space="preserve"><value>Use the same credentials as the connection</value></data>
+  <data name="Props_GatewayServer" xml:space="preserve"><value>Gateway server</value></data>
+  <data name="Props_GatewayServerPlaceholder" xml:space="preserve"><value>rdgw.example.com</value></data>
+  <data name="Props_Height" xml:space="preserve"><value>Height</value></data>
+  <data name="Props_InheritAsk" xml:space="preserve"><value>Asked at connect</value></data>
+  <data name="Props_InheritColCredential" xml:space="preserve"><value>Credential</value></data>
+  <data name="Props_InheritColGateway" xml:space="preserve"><value>Gateway</value></data>
+  <data name="Props_InheritColHost" xml:space="preserve"><value>Host</value></data>
+  <data name="Props_InheritCustom" xml:space="preserve"><value>Custom</value></data>
+  <data name="Props_InheritDirect" xml:space="preserve"><value>Direct</value></data>
+  <data name="Props_InheritEmptySlot" xml:space="preserve"><value>{0} (still empty)</value></data>
+  <data name="Props_InheritFromFolder" xml:space="preserve"><value>from folder {0}</value></data>
+  <data name="Props_InheritHeading" xml:space="preserve"><value>What does each host inherit?</value></data>
+  <data name="Props_InheritHint" xml:space="preserve"><value>Preview including the changes in this window.</value></data>
+  <data name="Props_InheritMore" xml:space="preserve"><value>and {0} more</value></data>
+  <data name="Props_InheritNoHosts" xml:space="preserve"><value>This folder has no hosts yet.</value></data>
+  <data name="Props_InheritOnHost" xml:space="preserve"><value>set on the host</value></data>
+  <data name="Props_KeepPassword" xml:space="preserve"><value>Leave empty to keep the stored password.</value></data>
+  <data name="Props_NoOptions" xml:space="preserve"><value>No options for this protocol yet.</value></data>
+  <data name="Props_PortDefault" xml:space="preserve"><value>default {0}</value></data>
+  <data name="Props_Printers" xml:space="preserve"><value>Printers</value></data>
+  <data name="Props_ResourcesHeading" xml:space="preserve"><value>Local resources</value></data>
+  <data name="Props_ResourcesHint" xml:space="preserve"><value>What this computer shares with the remote session.</value></data>
+  <data name="Props_SectionAccess" xml:space="preserve"><value>Access</value></data>
+  <data name="Props_SectionCredentials" xml:space="preserve"><value>Credentials and gateway</value></data>
+  <data name="Props_SectionDisplay" xml:space="preserve"><value>Display</value></data>
+  <data name="Props_SectionGeneral" xml:space="preserve"><value>General</value></data>
+  <data name="Props_SectionResources" xml:space="preserve"><value>Local resources</value></data>
+  <data name="Props_Sections" xml:space="preserve"><value>Sections</value></data>
+  <data name="Props_TerminalFont" xml:space="preserve"><value>Font</value></data>
+  <data name="Props_TerminalHeading" xml:space="preserve"><value>Terminal</value></data>
+  <data name="Props_TerminalHint" xml:space="preserve"><value>Font for this host's terminal.</value></data>
+  <data name="Props_TitleFolder" xml:space="preserve"><value>Folder properties</value></data>
+  <data name="Props_TitleHost" xml:space="preserve"><value>Host properties</value></data>
+  <data name="Props_TitleNewHost" xml:space="preserve"><value>New host</value></data>
+  <data name="Props_VaultCredential" xml:space="preserve"><value>Credential</value></data>
+  <data name="Props_VaultEmpty" xml:space="preserve"><value>The vault is empty. Add credentials on the Credential vault page first.</value></data>
+  <data name="Props_Width" xml:space="preserve"><value>Width</value></data>
+  <data name="Quick_Name" xml:space="preserve"><value>Quick connect</value></data>
+  <data name="Quick_NoResults" xml:space="preserve"><value>No host matches this name or address.</value></data>
+  <data name="Quick_Placeholder" xml:space="preserve"><value>Find a host and connect</value></data>
+  <data name="Quick_Results" xml:space="preserve"><value>Matching hosts</value></data>
+  <data name="Session_ConnectedTo" xml:space="preserve"><value>Connected to {0}</value></data>
+  <data name="Session_ConnectingTo" xml:space="preserve"><value>Connecting to {0}…</value></data>
+  <data name="Session_Disconnected" xml:space="preserve"><value>Session ended</value></data>
+  <data name="Session_FailedTo" xml:space="preserve"><value>Could not connect to {0}</value></data>
+  <data name="Session_PreviewNote" xml:space="preserve"><value>Preview session. The live connection for this protocol arrives in the next build.</value></data>
+  <data name="Settings_Body" xml:space="preserve"><value>These apply to this computer, not to the connection file.</value></data>
+  <data name="Settings_Channel" xml:space="preserve"><value>Update channel</value></data>
+  <data name="Settings_ChannelHint" xml:space="preserve"><value>Production gets tested releases. Test gets new builds first.</value></data>
+  <data name="Settings_FileLocation" xml:space="preserve"><value>Settings file</value></data>
+  <data name="Settings_FileLocationHint" xml:space="preserve"><value>Holds preferences only. Credentials are stored in your encrypted connection file.</value></data>
+  <data name="Settings_Language" xml:space="preserve"><value>Language</value></data>
+  <data name="Settings_LanguageDutch" xml:space="preserve"><value>Nederlands</value></data>
+  <data name="Settings_LanguageEnglish" xml:space="preserve"><value>English</value></data>
+  <data name="Settings_LanguageHint" xml:space="preserve"><value>Changes right away, no restart needed.</value></data>
+  <data name="Settings_Reopen" xml:space="preserve"><value>Reopen the last file at start</value></data>
+  <data name="Settings_ReopenHint" xml:space="preserve"><value>Conduit still asks for the master password.</value></data>
+  <data name="Settings_Theme" xml:space="preserve"><value>Theme</value></data>
+  <data name="Settings_ThemeDark" xml:space="preserve"><value>Dark</value></data>
+  <data name="Settings_ThemeHint" xml:space="preserve"><value>Also switchable from the title bar.</value></data>
+  <data name="Settings_ThemeLight" xml:space="preserve"><value>Light</value></data>
+  <data name="Settings_Title" xml:space="preserve"><value>Settings</value></data>
+  <data name="Shortcut_QuickConnect" xml:space="preserve"><value>Ctrl K</value></data>
+  <data name="Status_Connected" xml:space="preserve"><value>Connected</value></data>
+  <data name="Status_Connecting" xml:space="preserve"><value>Connecting…</value></data>
+  <data name="Status_CredentialAsked" xml:space="preserve"><value>Credential entered at connect</value></data>
+  <data name="Status_CredentialFromFolder" xml:space="preserve"><value>Credential inherited from folder: {0}</value></data>
+  <data name="Status_CredentialOnHost" xml:space="preserve"><value>Credential set on this host</value></data>
+  <data name="Status_Disconnected" xml:space="preserve"><value>Disconnected</value></data>
+  <data name="Status_DocumentSummary" xml:space="preserve"><value>{0} folders, {1} hosts</value></data>
+  <data name="Status_Failed" xml:space="preserve"><value>Connection failed</value></data>
+  <data name="Status_Idle" xml:space="preserve"><value>Not connected</value></data>
+  <data name="Status_NoAccount" xml:space="preserve"><value>No account</value></data>
+  <data name="Status_RouteDirect" xml:space="preserve"><value>Direct to {0}:{1}</value></data>
+  <data name="Status_RouteGateway" xml:space="preserve"><value>{2}:{3} via {0}:{1}</value></data>
+  <data name="Tabs_Close" xml:space="preserve"><value>Close session</value></data>
+  <data name="Tabs_CloseTooltip" xml:space="preserve"><value>Close session (Ctrl+W)</value></data>
+  <data name="Tabs_Name" xml:space="preserve"><value>Open sessions</value></data>
+  <data name="Tabs_NewSession" xml:space="preserve"><value>New session (Ctrl+K)</value></data>
+  <data name="Title_Language" xml:space="preserve"><value>Language</value></data>
+  <data name="Title_Maximize" xml:space="preserve"><value>Maximize</value></data>
+  <data name="Title_Minimize" xml:space="preserve"><value>Minimize</value></data>
+  <data name="Title_Restore" xml:space="preserve"><value>Restore</value></data>
+  <data name="Title_TestBadge" xml:space="preserve"><value>TEST</value></data>
+  <data name="Title_TestTooltip" xml:space="preserve"><value>You are on the test channel. Updates come from the test branch.</value></data>
+  <data name="Title_ToggleTheme" xml:space="preserve"><value>Switch between dark and light theme</value></data>
+  <data name="Tree_Add" xml:space="preserve"><value>Add folder or host</value></data>
+  <data name="Tree_Connect" xml:space="preserve"><value>Connect</value></data>
+  <data name="Tree_EmptyBody" xml:space="preserve"><value>Start with a folder per customer or environment, then add hosts to it.</value></data>
+  <data name="Tree_EmptyTitle" xml:space="preserve"><value>No connections yet</value></data>
+  <data name="Tree_GatewayMarker" xml:space="preserve"><value>GW</value></data>
+  <data name="Tree_GatewayTooltip" xml:space="preserve"><value>Connects through an RD Gateway set here</value></data>
+  <data name="Tree_Header" xml:space="preserve"><value>Connections</value></data>
+  <data name="Tree_Locked" xml:space="preserve"><value>The file is locked.</value></data>
+  <data name="Tree_NewFolder" xml:space="preserve"><value>New folder</value></data>
+  <data name="Tree_NewFolderName" xml:space="preserve"><value>New folder</value></data>
+  <data name="Tree_NewHost" xml:space="preserve"><value>New host</value></data>
+  <data name="Tree_NewHostName" xml:space="preserve"><value>New host</value></data>
+  <data name="Tree_Properties" xml:space="preserve"><value>Properties…</value></data>
+  <data name="Tree_Rename" xml:space="preserve"><value>Rename</value></data>
+  <data name="Tree_RenameBox" xml:space="preserve"><value>New name</value></data>
+  <data name="Tree_Resize" xml:space="preserve"><value>Resize sidebar</value></data>
+  <data name="Tree_Root" xml:space="preserve"><value>Top level</value></data>
+  <data name="Unlock_Back" xml:space="preserve"><value>Back</value></data>
+  <data name="Unlock_ConfirmPassword" xml:space="preserve"><value>Repeat password</value></data>
+  <data name="Unlock_Create" xml:space="preserve"><value>Create file</value></data>
+  <data name="Unlock_CreateFile" xml:space="preserve"><value>Create a new file</value></data>
+  <data name="Unlock_CreateHint" xml:space="preserve"><value>Use a long passphrase. A lost master password cannot be recovered, by anyone.</value></data>
+  <data name="Unlock_CreateTitle" xml:space="preserve"><value>Create a connection file</value></data>
+  <data name="Unlock_ErrorCorrupt" xml:space="preserve"><value>This is not a Conduit file, or it is damaged.</value></data>
+  <data name="Unlock_ErrorEmpty" xml:space="preserve"><value>Enter the master password.</value></data>
+  <data name="Unlock_ErrorIo" xml:space="preserve"><value>The file could not be read: {0}</value></data>
+  <data name="Unlock_ErrorMismatch" xml:space="preserve"><value>The passwords do not match.</value></data>
+  <data name="Unlock_ErrorTooShort" xml:space="preserve"><value>Use at least {0} characters.</value></data>
+  <data name="Unlock_ErrorWrongPassword" xml:space="preserve"><value>Wrong password, or the file has been changed outside Conduit.</value></data>
+  <data name="Unlock_MasterPassword" xml:space="preserve"><value>Master password</value></data>
+  <data name="Unlock_NewMasterPassword" xml:space="preserve"><value>New master password</value></data>
+  <data name="Unlock_OpenFile" xml:space="preserve"><value>Open a file…</value></data>
+  <data name="Unlock_OpenTitle" xml:space="preserve"><value>Unlock file</value></data>
+  <data name="Unlock_OtherFile" xml:space="preserve"><value>Open another file</value></data>
+  <data name="Unlock_Recent" xml:space="preserve"><value>Recent files</value></data>
+  <data name="Unlock_RouteGateway" xml:space="preserve"><value>Gateway</value></data>
+  <data name="Unlock_RouteName" xml:space="preserve"><value>You, through the gateway, to the server</value></data>
+  <data name="Unlock_RouteServer" xml:space="preserve"><value>Server</value></data>
+  <data name="Unlock_RouteYou" xml:space="preserve"><value>You</value></data>
+  <data name="Unlock_Unlock" xml:space="preserve"><value>Unlock</value></data>
+  <data name="Unlock_WelcomeBody" xml:space="preserve"><value>Your connections, credentials and gateways live in one encrypted file, protected by a master password.</value></data>
+  <data name="Unlock_WelcomeTitle" xml:space="preserve"><value>Welcome to Conduit</value></data>
+  <data name="Unsaved_Discard" xml:space="preserve"><value>Don't save</value></data>
+  <data name="Unsaved_Message" xml:space="preserve"><value>{0} has changes that are not saved yet.</value></data>
+  <data name="Unsaved_Title" xml:space="preserve"><value>Save changes?</value></data>
+  <data name="Vault_Add" xml:space="preserve"><value>Add credential</value></data>
+  <data name="Vault_Body" xml:space="preserve"><value>Named credentials you attach to folders and hosts. The name travels with an export; the password never does.</value></data>
+  <data name="Vault_ClearKey" xml:space="preserve"><value>Remove key</value></data>
+  <data name="Vault_Delete" xml:space="preserve"><value>Delete credential</value></data>
+  <data name="Vault_DeleteInUse" xml:space="preserve"><value>"{0}" is used by {1} folder(s) or host(s). They will ask for credentials until you pick another one.</value></data>
+  <data name="Vault_DeleteMessage" xml:space="preserve"><value>Delete "{0}"?</value></data>
+  <data name="Vault_DeleteTitle" xml:space="preserve"><value>Delete credential</value></data>
+  <data name="Vault_EditKey" xml:space="preserve"><value>Show and edit</value></data>
+  <data name="Vault_Empty" xml:space="preserve"><value>No credentials yet. Add one, for example your ADM account for a customer.</value></data>
+  <data name="Vault_EmptyBadge" xml:space="preserve"><value>Empty</value></data>
+  <data name="Vault_FieldDomain" xml:space="preserve"><value>Domain</value></data>
+  <data name="Vault_FieldKey" xml:space="preserve"><value>SSH private key</value></data>
+  <data name="Vault_FieldName" xml:space="preserve"><value>Name</value></data>
+  <data name="Vault_FieldPassphrase" xml:space="preserve"><value>Key passphrase</value></data>
+  <data name="Vault_FieldPassword" xml:space="preserve"><value>Password</value></data>
+  <data name="Vault_FieldUsername" xml:space="preserve"><value>Username</value></data>
+  <data name="Vault_KeyPlaceholder" xml:space="preserve"><value>Paste the private key (PEM / OpenSSH)</value></data>
+  <data name="Vault_KeyStored" xml:space="preserve"><value>A key is stored.</value></data>
+  <data name="Vault_ListName" xml:space="preserve"><value>Credentials</value></data>
+  <data name="Vault_NameHint" xml:space="preserve"><value>For example "ADM Acme". Colleagues see this name in a shared master file.</value></data>
+  <data name="Vault_NewName" xml:space="preserve"><value>New credential</value></data>
+  <data name="Vault_NoKey" xml:space="preserve"><value>No key stored.</value></data>
+  <data name="Vault_NotUsed" xml:space="preserve"><value>Not used by any folder or host</value></data>
+  <data name="Vault_RevealPassword" xml:space="preserve"><value>Show password</value></data>
+  <data name="Vault_Title" xml:space="preserve"><value>Credential vault</value></data>
+  <data name="Vault_UsedBy" xml:space="preserve"><value>Used by {0} folder(s) or host(s)</value></data>
+</root>
