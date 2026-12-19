@@ -12,8 +12,8 @@ Two high findings were open at the start of the review: RDP did not authenticate
 |---|---|---|
 | Critical | 0 | 0 |
 | High | 2 (H1, H2) | 0 |
-| Medium | 1 (M1, the caps were already flagged) | 5 (M2-M6) |
-| Low | 0 | 8 (L1-L8) |
+| Medium | 3 (M1, M5, M6) | 3 (M2-M4) |
+| Low | 1 (L8) | 7 (L1-L7) |
 
 Verification after the fixes: `dotnet build Conduit.slnx --no-incremental` gives 0 warnings and 0 errors, and `dotnet test Conduit.slnx` passes 148 of 148 (135 before, plus 13 new). `check-strings.py` reports 334 keys and 0 errors. No UI text changed.
 
@@ -92,14 +92,14 @@ Git history: `git log -p --all` contains no real secrets. The only password lite
 
 **Fix (advice, small):** in `DocumentHostKeyStore.Check` (or in a new Core status), return the mismatch variant when another key type is already known for host and port, and show the stored type and fingerprint. "Replace key and connect" then adds the new type. OpenSSH warns in the same situation.
 
-### M5. A crafted master file can crash the app (losing unsaved edits). OPEN
+### M5. A crafted master file can crash the app (losing unsaved edits). FIXED (8ebf4a9: caught, localized alert)
 `src/Conduit.App/ViewModels/MainViewModel.cs:320`. `UpdateFromMaster` throws `InvalidOperationException` when the file belongs to another master, and nothing catches it. With MVVM Toolkit's `AsyncRelayCommand` defaults it reaches the dispatcher and ends the process. `App.xaml.cs` has no `DispatcherUnhandledException` or `TaskScheduler.UnobservedTaskException` handler.
 
 **Abuse scenario:** someone sends a master file with a different `MasterDocumentId`. Importing it kills Conduit, and unsaved edits are lost. This is availability only.
 
 **Fix (advice):** catch `InvalidOperationException` there and show a localized "this file belongs to another master" alert (needs a new EN and NL string). Add a last-resort `DispatcherUnhandledException` handler that offers to save before exit. Do not log exception text that may contain host names to disk.
 
-### M6. The terminal shows file-controlled text without stripping escape sequences. OPEN
+### M6. The terminal shows file-controlled text without stripping escape sequences. FIXED (8ebf4a9: control characters stripped)
 `src/Conduit.App/Views/Sessions/SshSessionView.cs:65-66` (and the status lines). `Address` from the document is written into xterm.js as raw text. A master file can put ESC/OSC sequences in an address, for example to clear the screen or draw a fake "Password:" prompt, which the user would type into the remote shell. The impact is limited: xterm.js has no OSC 52 clipboard (the addon is not loaded), OSC 8 links cannot open anything because new windows, navigation and script dialogs are blocked, and nothing runs.
 
 **Fix (advice):** strip C0/C1 control characters from file-sourced strings (address, host name) before `WriteText`. Optionally validate `Address` in Core as hostname or IP with no control characters.
@@ -119,7 +119,7 @@ Git history: `git log -p --all` contains no real secrets. The only password lite
 - **L5. No auto-lock.** The file stays unlocked until the user locks or closes it. There is no idle timeout and no lock on a Windows session lock or suspend (`SystemEvents.SessionSwitch` / `PowerModeChanged`). Suggest an opt-in setting.
 - **L6. Update token** (`UpdateToken.cs`). DPAPI CurrentUser plus an env var override is fine for one user. If the repo stays private, every colleague needs a token, so use a fine-grained PAT that is read-only (Contents: read) for this repo only, with an expiry. Never use a classic `repo` token, which also grants push.
 - **L7. Master password policy** is only "at least 10 characters" (`UnlockViewModel.cs:20`). The KDF (Argon2id 64 MiB, t=3, p=2) exceeds the OWASP minimums. Optionally add a strength meter (zxcvbn-style) and reject very common passwords.
-- **L8. `.gitignore` does not exclude `*.cdx` / `*.cdx.bak` / `*.cdx.tmp`.** Add them so a developer cannot commit a real (encrypted) connection file by accident.
+- **L8. (FIXED in 8ebf4a9)** `.gitignore` does not exclude `*.cdx` / `*.cdx.bak` / `*.cdx.tmp`.** Add them so a developer cannot commit a real (encrypted) connection file by accident.
 
 ## Checked and found OK
 
