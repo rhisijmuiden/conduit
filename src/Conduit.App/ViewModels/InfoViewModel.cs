@@ -19,7 +19,7 @@ public sealed partial class InfoViewModel : ObservableObject
         _settings = settings;
         _initializing = true;
         Channel = updates.Channel;
-        StatusText = Loc.Get("Info_StatusNotChecked");
+        StatusText = IdleStatus();
         _initializing = false;
     }
 
@@ -57,7 +57,7 @@ public sealed partial class InfoViewModel : ObservableObject
         _settings.Current.Channel = value;
         _settings.Save();
         Available = null;
-        StatusText = Loc.Get("Info_StatusNotChecked");
+        StatusText = IdleStatus();
     }
 
     private bool CanCheck() => !IsBusy;
@@ -72,7 +72,7 @@ public sealed partial class InfoViewModel : ObservableObject
         {
             Available = await _updates.CheckAsync(_cts.Token);
             StatusText = Available is null
-                ? Loc.Get("Info_StatusUpToDate")
+                ? (IsInstalled ? Loc.Get("Info_StatusUpToDate") : Loc.Get("Info_StatusNotInstalled"))
                 : Loc.Format("Info_StatusAvailable", Available.Version);
         }
         catch (OperationCanceledException)
@@ -119,4 +119,9 @@ public sealed partial class InfoViewModel : ObservableObject
     }
 
     public void Cancel() => _cts?.Cancel();
+
+    /// <summary>False in a dev run / without the installer: updates cannot be applied.</summary>
+    private bool IsInstalled => _updates is not IUpdateInstallState { IsInstalled: false };
+
+    private string IdleStatus() => IsInstalled ? Loc.Get("Info_StatusNotChecked") : Loc.Get("Info_StatusNotInstalled");
 }

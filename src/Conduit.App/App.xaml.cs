@@ -17,11 +17,14 @@ public partial class App : Application
         Loc.Instance.SetLanguage(settings.Current.Language);
         ThemeService.Apply(settings.Current.Theme);
 
-        // TODO(JuniorPiet): swap in the Velopack update service and the real session factory here.
-        var updates = new FakeUpdateService(settings.Current.Channel);
-        ISessionFactory sessions = new PlaceholderSessionFactory();
+        var updates = new VelopackUpdateService(settings.Current.Channel, () => UpdateToken.Read(settings.Current));
 
-        var vm = new MainViewModel(settings, new DialogService(), sessions, updates);
+        // SSH host keys live in the open document; the store looks it up when a session connects.
+        MainViewModel? vm = null;
+        var hostKeys = new DocumentHostKeyStore(() => vm?.CurrentDocument, () => vm?.MarkDirty());
+        ISessionFactory sessions = new SessionFactory(hostKeys);
+
+        vm = new MainViewModel(settings, new DialogService(), sessions, updates);
         var window = new MainWindow(vm);
         MainWindow = window;
         window.Show();

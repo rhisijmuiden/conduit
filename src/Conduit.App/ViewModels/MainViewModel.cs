@@ -56,6 +56,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     public UnlockViewModel Unlock { get; }
 
+    /// <summary>The open document, or null when locked. Used by session hosts (SSH known hosts).</summary>
+    public ConnectionDocument? CurrentDocument => _document?.Document;
+
     public SettingsViewModel Settings { get; }
 
     [ObservableProperty]

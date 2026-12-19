@@ -66,6 +66,18 @@
   <data name="File_Saved" xml:space="preserve"><value>Opgeslagen</value></data>
   <data name="File_Saving" xml:space="preserve"><value>Opslaan…</value></data>
   <data name="File_Unsaved" xml:space="preserve"><value>Niet-opgeslagen wijzigingen</value></data>
+  <data name="HostKey_ConnectOnce" xml:space="preserve"><value>Eenmalig verbinden</value></data>
+  <data name="HostKey_Fingerprint" xml:space="preserve"><value>Vingerafdruk</value></data>
+  <data name="HostKey_Host" xml:space="preserve"><value>Host</value></data>
+  <data name="HostKey_KeyType" xml:space="preserve"><value>Sleuteltype</value></data>
+  <data name="HostKey_MismatchMessage" xml:space="preserve"><value>De hostsleutel van {0} wijkt af van de sleutel die je eerder vertrouwde. Iemand kan de verbinding onderscheppen, of de server is opnieuw geïnstalleerd. Ga alleen verder als je weet waarom de sleutel is veranderd.</value></data>
+  <data name="HostKey_MismatchPill" xml:space="preserve"><value>Sleutel gewijzigd</value></data>
+  <data name="HostKey_MismatchTitle" xml:space="preserve"><value>Hostsleutel gewijzigd</value></data>
+  <data name="HostKey_Replace" xml:space="preserve"><value>Sleutel vervangen en verbinden</value></data>
+  <data name="HostKey_StoredFingerprint" xml:space="preserve"><value>Eerder vertrouwd</value></data>
+  <data name="HostKey_Trust" xml:space="preserve"><value>Vertrouwen en verbinden</value></data>
+  <data name="HostKey_UnknownMessage" xml:space="preserve"><value>Dit is de eerste verbinding met {0}. Controleer of de vingerafdruk overeenkomt met de server voordat je hem vertrouwt.</value></data>
+  <data name="HostKey_UnknownTitle" xml:space="preserve"><value>Onbekende hostsleutel</value></data>
   <data name="Import_Apply" xml:space="preserve"><value>Bijwerken</value></data>
   <data name="Import_Confirm" xml:space="preserve"><value>Mappen en hosts worden toegevoegd, bijgewerkt of verwijderd zodat ze gelijk zijn aan het masterbestand. Je eigen credentials blijven staan.</value></data>
   <data name="Import_PasswordMessage" xml:space="preserve"><value>Vul het exportwachtwoord van {0} in. Je collega deelt dat apart.</value></data>
@@ -81,6 +93,7 @@
   <data name="Info_StatusDownloading" xml:space="preserve"><value>Update wordt gedownload. Conduit start opnieuw zodra die klaar is.</value></data>
   <data name="Info_StatusFailed" xml:space="preserve"><value>Updatecontrole mislukt: {0}</value></data>
   <data name="Info_StatusNotChecked" xml:space="preserve"><value>Nog niet gecontroleerd.</value></data>
+  <data name="Info_StatusNotInstalled" xml:space="preserve"><value>Updates werken alleen als Conduit met de installer is geïnstalleerd. Deze kopie is dat niet.</value></data>
   <data name="Info_StatusUpToDate" xml:space="preserve"><value>Je hebt de nieuwste versie.</value></data>
   <data name="Info_Title" xml:space="preserve"><value>Info en updates</value></data>
   <data name="Info_UpdateNow" xml:space="preserve"><value>Nu bijwerken</value></data>
@@ -195,11 +208,13 @@
   <data name="Quick_NoResults" xml:space="preserve"><value>Geen host met deze naam of dit adres.</value></data>
   <data name="Quick_Placeholder" xml:space="preserve"><value>Zoek een host en verbind</value></data>
   <data name="Quick_Results" xml:space="preserve"><value>Gevonden hosts</value></data>
+  <data name="Rdp_DisconnectCode" xml:space="preserve"><value>Verbinding verbroken (code {0})</value></data>
   <data name="Session_ConnectedTo" xml:space="preserve"><value>Verbonden met {0}</value></data>
   <data name="Session_ConnectingTo" xml:space="preserve"><value>Verbinden met {0}…</value></data>
   <data name="Session_Disconnected" xml:space="preserve"><value>Sessie beëindigd</value></data>
+  <data name="Session_ErrorReason" xml:space="preserve"><value>Verbinding mislukt: {0}</value></data>
   <data name="Session_FailedTo" xml:space="preserve"><value>Verbinden met {0} is mislukt</value></data>
-  <data name="Session_PreviewNote" xml:space="preserve"><value>Voorbeeldsessie. De echte verbinding voor dit protocol komt in de volgende build.</value></data>
+  <data name="Session_Reconnect" xml:space="preserve"><value>Opnieuw verbinden</value></data>
   <data name="Settings_Body" xml:space="preserve"><value>Deze gelden voor deze computer, niet voor het verbindingsbestand.</value></data>
   <data name="Settings_Channel" xml:space="preserve"><value>Updatekanaal</value></data>
   <data name="Settings_ChannelHint" xml:space="preserve"><value>Productie krijgt geteste versies. Test krijgt nieuwe builds als eerste.</value></data>
@@ -217,6 +232,16 @@
   <data name="Settings_ThemeLight" xml:space="preserve"><value>Licht</value></data>
   <data name="Settings_Title" xml:space="preserve"><value>Instellingen</value></data>
   <data name="Shortcut_QuickConnect" xml:space="preserve"><value>Ctrl K</value></data>
+  <data name="Ssh_AuthFailed" xml:space="preserve"><value>Aanmelden mislukt: de gebruikersnaam, het wachtwoord of de sleutel werd niet geaccepteerd.</value></data>
+  <data name="Ssh_ConnectingTo" xml:space="preserve"><value>Verbinden met {0}…</value></data>
+  <data name="Ssh_Ended" xml:space="preserve"><value>Sessie beëindigd.</value></data>
+  <data name="Ssh_HostKeyRejected" xml:space="preserve"><value>Hostsleutel niet vertrouwd. De verbinding is geannuleerd.</value></data>
+  <data name="Ssh_KeyInvalid" xml:space="preserve"><value>De private key kon niet worden gelezen: {0}</value></data>
+  <data name="Ssh_NoUsername" xml:space="preserve"><value>Er is geen gebruikersnaam ingesteld voor deze host. Kies een credential bij de eigenschappen.</value></data>
+  <data name="Ssh_PressEnter" xml:space="preserve"><value>Druk op Enter om opnieuw te verbinden.</value></data>
+  <data name="Ssh_TerminalFailed" xml:space="preserve"><value>De terminal kon niet worden gestart: {0}</value></data>
+  <data name="Ssh_Timeout" xml:space="preserve"><value>De server reageerde niet op tijd.</value></data>
+  <data name="Ssh_WebViewMissing" xml:space="preserve"><value>SSH-terminals hebben de Microsoft Edge WebView2 Runtime nodig. Installeer deze en probeer het opnieuw.</value></data>
   <data name="Status_Connected" xml:space="preserve"><value>Verbonden</value></data>
   <data name="Status_Connecting" xml:space="preserve"><value>Verbinden…</value></data>
   <data name="Status_CredentialAsked" xml:space="preserve"><value>Credential ingevoerd bij verbinden</value></data>
@@ -311,4 +336,5 @@
   <data name="Vault_RevealPassword" xml:space="preserve"><value>Wachtwoord tonen</value></data>
   <data name="Vault_Title" xml:space="preserve"><value>Credentialkluis</value></data>
   <data name="Vault_UsedBy" xml:space="preserve"><value>Gebruikt door {0} map(pen) of host(s)</value></data>
+  <data name="Vnc_NotAvailable" xml:space="preserve"><value>VNC-sessies zijn in deze versie nog niet beschikbaar.</value></data>
 </root>

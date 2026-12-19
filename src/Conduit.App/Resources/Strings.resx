@@ -66,6 +66,18 @@
   <data name="File_Saved" xml:space="preserve"><value>Saved</value></data>
   <data name="File_Saving" xml:space="preserve"><value>Saving…</value></data>
   <data name="File_Unsaved" xml:space="preserve"><value>Unsaved changes</value></data>
+  <data name="HostKey_ConnectOnce" xml:space="preserve"><value>Connect once</value></data>
+  <data name="HostKey_Fingerprint" xml:space="preserve"><value>Fingerprint</value></data>
+  <data name="HostKey_Host" xml:space="preserve"><value>Host</value></data>
+  <data name="HostKey_KeyType" xml:space="preserve"><value>Key type</value></data>
+  <data name="HostKey_MismatchMessage" xml:space="preserve"><value>The host key of {0} differs from the key you trusted before. Someone may be intercepting the connection, or the server was reinstalled. Only continue if you know why the key changed.</value></data>
+  <data name="HostKey_MismatchPill" xml:space="preserve"><value>Key changed</value></data>
+  <data name="HostKey_MismatchTitle" xml:space="preserve"><value>Host key changed</value></data>
+  <data name="HostKey_Replace" xml:space="preserve"><value>Replace key and connect</value></data>
+  <data name="HostKey_StoredFingerprint" xml:space="preserve"><value>Trusted before</value></data>
+  <data name="HostKey_Trust" xml:space="preserve"><value>Trust and connect</value></data>
+  <data name="HostKey_UnknownMessage" xml:space="preserve"><value>This is the first connection to {0}. Check that the fingerprint matches the server before you trust it.</value></data>
+  <data name="HostKey_UnknownTitle" xml:space="preserve"><value>Unknown host key</value></data>
   <data name="Import_Apply" xml:space="preserve"><value>Update</value></data>
   <data name="Import_Confirm" xml:space="preserve"><value>Folders and hosts are added, updated or removed to match the master file. Your own credentials stay as they are.</value></data>
   <data name="Import_PasswordMessage" xml:space="preserve"><value>Enter the export password of {0}. Your colleague shares it separately.</value></data>
@@ -81,6 +93,7 @@
   <data name="Info_StatusDownloading" xml:space="preserve"><value>Downloading the update. Conduit restarts when it is ready.</value></data>
   <data name="Info_StatusFailed" xml:space="preserve"><value>Update check failed: {0}</value></data>
   <data name="Info_StatusNotChecked" xml:space="preserve"><value>Not checked yet.</value></data>
+  <data name="Info_StatusNotInstalled" xml:space="preserve"><value>Updates only work when Conduit was installed with the installer. This copy was not.</value></data>
   <data name="Info_StatusUpToDate" xml:space="preserve"><value>You have the latest version.</value></data>
   <data name="Info_Title" xml:space="preserve"><value>Info and updates</value></data>
   <data name="Info_UpdateNow" xml:space="preserve"><value>Update now</value></data>
@@ -195,11 +208,13 @@
   <data name="Quick_NoResults" xml:space="preserve"><value>No host matches this name or address.</value></data>
   <data name="Quick_Placeholder" xml:space="preserve"><value>Find a host and connect</value></data>
   <data name="Quick_Results" xml:space="preserve"><value>Matching hosts</value></data>
+  <data name="Rdp_DisconnectCode" xml:space="preserve"><value>Disconnected (code {0})</value></data>
   <data name="Session_ConnectedTo" xml:space="preserve"><value>Connected to {0}</value></data>
   <data name="Session_ConnectingTo" xml:space="preserve"><value>Connecting to {0}…</value></data>
   <data name="Session_Disconnected" xml:space="preserve"><value>Session ended</value></data>
+  <data name="Session_ErrorReason" xml:space="preserve"><value>Connection failed: {0}</value></data>
   <data name="Session_FailedTo" xml:space="preserve"><value>Could not connect to {0}</value></data>
-  <data name="Session_PreviewNote" xml:space="preserve"><value>Preview session. The live connection for this protocol arrives in the next build.</value></data>
+  <data name="Session_Reconnect" xml:space="preserve"><value>Reconnect</value></data>
   <data name="Settings_Body" xml:space="preserve"><value>These apply to this computer, not to the connection file.</value></data>
   <data name="Settings_Channel" xml:space="preserve"><value>Update channel</value></data>
   <data name="Settings_ChannelHint" xml:space="preserve"><value>Production gets tested releases. Test gets new builds first.</value></data>
@@ -217,6 +232,16 @@
   <data name="Settings_ThemeLight" xml:space="preserve"><value>Light</value></data>
   <data name="Settings_Title" xml:space="preserve"><value>Settings</value></data>
   <data name="Shortcut_QuickConnect" xml:space="preserve"><value>Ctrl K</value></data>
+  <data name="Ssh_AuthFailed" xml:space="preserve"><value>Sign-in failed: the username, password or key was not accepted.</value></data>
+  <data name="Ssh_ConnectingTo" xml:space="preserve"><value>Connecting to {0}…</value></data>
+  <data name="Ssh_Ended" xml:space="preserve"><value>Session ended.</value></data>
+  <data name="Ssh_HostKeyRejected" xml:space="preserve"><value>Host key not trusted. The connection was cancelled.</value></data>
+  <data name="Ssh_KeyInvalid" xml:space="preserve"><value>The private key could not be read: {0}</value></data>
+  <data name="Ssh_NoUsername" xml:space="preserve"><value>No username is set for this host. Choose a credential in its properties.</value></data>
+  <data name="Ssh_PressEnter" xml:space="preserve"><value>Press Enter to reconnect.</value></data>
+  <data name="Ssh_TerminalFailed" xml:space="preserve"><value>The terminal could not be started: {0}</value></data>
+  <data name="Ssh_Timeout" xml:space="preserve"><value>The server did not respond in time.</value></data>
+  <data name="Ssh_WebViewMissing" xml:space="preserve"><value>SSH terminals need the Microsoft Edge WebView2 Runtime. Install it and try again.</value></data>
   <data name="Status_Connected" xml:space="preserve"><value>Connected</value></data>
   <data name="Status_Connecting" xml:space="preserve"><value>Connecting…</value></data>
   <data name="Status_CredentialAsked" xml:space="preserve"><value>Credential entered at connect</value></data>
@@ -311,4 +336,5 @@
   <data name="Vault_RevealPassword" xml:space="preserve"><value>Show password</value></data>
   <data name="Vault_Title" xml:space="preserve"><value>Credential vault</value></data>
   <data name="Vault_UsedBy" xml:space="preserve"><value>Used by {0} folder(s) or host(s)</value></data>
+  <data name="Vnc_NotAvailable" xml:space="preserve"><value>VNC sessions are not available in this version yet.</value></data>
 </root>
