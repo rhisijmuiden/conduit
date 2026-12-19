@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Conduit.App/Conduit.App.csproj" />
     <Project Path="src/Conduit.Core/Conduit.Core.csproj" />
   </Folder>
   <Folder Name="/tests/">
