@@ -22,10 +22,20 @@ public static class ConnectionFile
     private const int TagSize = 16;
     private const int MaxHeaderLength = 64 * 1024;
 
-    // Upper bounds for KDF params read from a file, so a crafted header cannot make us allocate/spin forever.
-    private const int MaxMemoryKiB = 4 * 1024 * 1024; // 4 GiB
-    private const int MaxIterations = 100;
-    private const int MaxParallelism = 64;
+    /// <summary>
+    /// Largest file we read. A shared file is untrusted input; 5,000 hosts are a few MB, so this is far above any
+    /// real document while stopping a multi-GB file from being read into memory.
+    /// </summary>
+    internal const long MaxFileLength = 256L * 1024 * 1024;
+
+    // Upper bounds for KDF params read from a file (SecPiet). A file from a colleague is untrusted input and the KDF
+    // runs before the password can be checked, so the header decides how much memory/CPU we spend. The production
+    // default is 64 MiB x 3 passes (~130 ms); the caps leave ~10x headroom to raise it later, while a crafted header
+    // costs at most ~1 GiB and a couple of seconds instead of 4 GiB x 100 passes (minutes, or an OutOfMemory crash).
+    internal const int MaxMemoryKiB = 1024 * 1024;        // 1 GiB
+    internal const int MaxIterations = 10;
+    internal const int MaxParallelism = 16;
+    internal const long MaxWorkKiB = 2L * 1024 * 1024;   // memory x passes <= 2 GiB (default: 192 MiB)
 
     /// <summary>
     /// Plaintext size of the last document loaded or saved: the initial size of the next serialization buffer, so a
@@ -53,6 +63,8 @@ public static class ConnectionFile
     public static async Task<ConnectionDocument> LoadAsync(string path, ReadOnlyMemory<char> masterPassword, CancellationToken ct = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(path);
+        if (new FileInfo(path).Length > MaxFileLength)
+            throw new CorruptFileException("The file is too large to be a Conduit connection file.");
         var bytes = await File.ReadAllBytesAsync(path, ct).ConfigureAwait(false);
         return await Task.Run(() => Decrypt(bytes, masterPassword), ct).ConfigureAwait(false);
     }
@@ -61,6 +73,21 @@ public static class ConnectionFile
     {
         var doc = await LoadAsync(path, oldPw, ct).ConfigureAwait(false);
         await SaveAsync(path, doc, newPw, ct).ConfigureAwait(false);
+        DeleteBackup(path);
+    }
+
+    /// <summary>Path of the backup that <see cref="SaveAsync(string, ConnectionDocument, ReadOnlyMemory{char}, CancellationToken)"/> keeps.</summary>
+    public static string BackupPath(string path) => Path.GetFullPath(path) + ".bak";
+
+    /// <summary>
+    /// Deletes the backup of <paramref name="path"/>. Call after the master password changed: the backup is still
+    /// encrypted with the old password, so a leaked old password would keep opening it (SecPiet).
+    /// </summary>
+    public static void DeleteBackup(string path)
+    {
+        var backup = BackupPath(path);
+        if (File.Exists(backup))
+            File.Delete(backup);
     }
 
     internal static byte[] Encrypt(ConnectionDocument doc, ReadOnlyMemory<char> masterPassword, KdfParameters kdf)
@@ -182,7 +209,8 @@ public static class ConnectionFile
             throw new CorruptFileException("Invalid salt or nonce.");
         if (header.Iterations is < 1 or > MaxIterations
             || header.Parallelism is < 1 or > MaxParallelism
-            || header.MemoryKiB < 8 * header.Parallelism || header.MemoryKiB > MaxMemoryKiB)
+            || header.MemoryKiB < 8 * header.Parallelism || header.MemoryKiB > MaxMemoryKiB
+            || (long)header.MemoryKiB * header.Iterations > MaxWorkKiB)
             throw new CorruptFileException("KDF parameters out of range.");
         return header;
     }
@@ -225,7 +253,7 @@ public static class ConnectionFile
     {
         var fullPath = Path.GetFullPath(path);
         var tempPath = fullPath + ".tmp";
-        var backupPath = fullPath + ".bak";
+        var backupPath = BackupPath(fullPath);
 
         await using (var stream = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None, 4096, FileOptions.Asynchronous))
         {

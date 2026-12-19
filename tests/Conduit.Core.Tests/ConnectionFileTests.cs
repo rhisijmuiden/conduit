@@ -87,6 +87,58 @@ public sealed class ConnectionFileTests : IDisposable
         await Assert.ThrowsAsync<CorruptFileException>(() => ConnectionFile.LoadAsync(path, Pw("master"), Ct));
     }
 
+    /// <summary>A file with a hand-written header (no valid ciphertext): enough to test header checks.</summary>
+    private static byte[] FileWithHeader(long m, long t, long p)
+    {
+        var header = Encoding.UTF8.GetBytes(
+            $"{{\"v\":1,\"kdf\":\"argon2id\",\"m\":{m},\"t\":{t},\"p\":{p}," +
+            $"\"salt\":\"{Convert.ToBase64String(new byte[16])}\",\"nonce\":\"{Convert.ToBase64String(new byte[12])}\"}}");
+        var file = new byte[8 + header.Length + 64];
+        "CDX1"u8.CopyTo(file);
+        BinaryPrimitives.WriteUInt32LittleEndian(file.AsSpan(4, 4), (uint)header.Length);
+        header.CopyTo(file, 8);
+        return file;
+    }
+
+    [Theory]
+    [InlineData(4L * 1024 * 1024, 3, 2)]        // 4 GiB memory (old cap)
+    [InlineData(65536, 100, 2)]                 // 100 passes (old cap)
+    [InlineData(65536, 3, 64)]                  // 64 lanes (old cap)
+    [InlineData(1024 * 1024 + 1, 1, 1)]         // just over 1 GiB
+    [InlineData(1024 * 1024, 3, 1)]             // 1 GiB x 3 passes: over the work cap
+    [InlineData(65536, 11, 1)]
+    [InlineData(65536, 3, 17)]
+    [InlineData(65536, 0, 1)]
+    [InlineData(4, 1, 1)]                       // below 8 KiB per lane
+    public void Hostile_kdf_params_are_rejected_before_hashing(long m, long t, long p)
+    {
+        // A shared file is untrusted input and the KDF runs before the password is checked (SecPiet).
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        Assert.Throws<CorruptFileException>(() => ConnectionFile.Decrypt(FileWithHeader(m, t, p), Pw("pw")));
+        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(2), "header must be rejected without running Argon2");
+    }
+
+    [Fact]
+    public void Kdf_caps_leave_room_above_the_default()
+    {
+        var d = KdfParameters.Default;
+        Assert.True((long)d.MemoryKiB * d.Iterations * 10 <= ConnectionFile.MaxWorkKiB);
+        Assert.True(d.MemoryKiB <= ConnectionFile.MaxMemoryKiB);
+        Assert.True(d.Iterations <= ConnectionFile.MaxIterations && d.Parallelism <= ConnectionFile.MaxParallelism);
+    }
+
+    [Fact]
+    public async Task Oversized_file_is_rejected_without_reading_it()
+    {
+        var path = PathOf("huge.cdx");
+        await using (var fs = new FileStream(path, FileMode.Create))
+        {
+            await fs.WriteAsync(FileWithHeader(65536, 3, 2), Ct);
+            fs.SetLength(ConnectionFile.MaxFileLength + 1);   // sparse where supported
+        }
+        await Assert.ThrowsAsync<CorruptFileException>(() => ConnectionFile.LoadAsync(path, Pw("master"), Ct));
+    }
+
     [Fact]
     public async Task Header_kdf_params_are_honoured()
     {
@@ -139,6 +191,28 @@ public sealed class ConnectionFileTests : IDisposable
         Assert.Equal(doc.DocumentId, (await ConnectionFile.LoadAsync(path, Pw("new"), Ct)).DocumentId);
         await Assert.ThrowsAsync<WrongPasswordException>(() => ConnectionFile.LoadAsync(path, Pw("old"), Ct));
         await Assert.ThrowsAsync<WrongPasswordException>(() => ConnectionFile.ChangePasswordAsync(path, Pw("wrong"), Pw("x"), Ct));
+    }
+
+    [Fact]
+    public async Task ChangePassword_removes_the_backup_with_the_old_password()
+    {
+        var path = PathOf("a.cdx");
+        await ConnectionFile.SaveAsync(path, new Sample().Doc, Pw("old"), Ct);
+        await ConnectionFile.SaveAsync(path, new Sample().Doc, Pw("old"), Ct);
+        Assert.True(File.Exists(ConnectionFile.BackupPath(path)));
+
+        await ConnectionFile.ChangePasswordAsync(path, Pw("old"), Pw("new"), Ct);
+
+        Assert.False(File.Exists(ConnectionFile.BackupPath(path)));
+        Assert.False(File.Exists(path + ".tmp"));
+        await ConnectionFile.LoadAsync(path, Pw("new"), Ct);
+    }
+
+    [Fact]
+    public void DeleteBackup_without_backup_is_a_no_op()
+    {
+        ConnectionFile.DeleteBackup(PathOf("none.cdx"));
+        Assert.Equal(PathOf("none.cdx") + ".bak", ConnectionFile.BackupPath(PathOf("none.cdx")));
     }
 
     [Fact]

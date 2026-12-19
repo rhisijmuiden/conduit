@@ -107,7 +107,10 @@ public sealed class RdpSessionView : SessionViewBase
         config.Redirection.RedirectPrinters = opts.RedirectPrinters;
 
         config.Security.ConnectToAdministerServer = opts.AdminSession;
-        // TODO(SecPiet): server authentication keeps the library default (mstsc asks when the certificate is not trusted).
+        // Server authentication like mstsc: verify the server (Kerberos or a trusted certificate) and let the control
+        // warn when that fails. The RoyalApps default is NoAuthenticationOfServer (enum value 0), which connects to
+        // anyone silently, including a man in the middle that downgrades NLA and receives the logon password (SecPiet).
+        config.Security.AuthenticationLevel = AuthenticationLevel.PromptIfAuthenticationFails;
         config.Connection.EnableAutoReconnect = true;
 
         // RD Gateway (the resolver only enables it for RDP).

@@ -74,6 +74,9 @@ public sealed class DocumentSession : IDisposable
         }
         SecretText.Clear(_password);
         _password = newPassword;
+
+        // The .bak of that save is still encrypted with the old password; a leaked old password must not open it.
+        ConnectionFile.DeleteBackup(FilePath);
     }
 
     public void Dispose()
