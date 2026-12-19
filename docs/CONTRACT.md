@@ -117,3 +117,24 @@ public sealed record UpdateInfo(string Version, string? ReleaseNotesMarkdown);
 - Layout per the sketch: https://claude.ai/artifact/11Gxbd6wVACinCcnfKh7Jx
 - MVVM with CommunityToolkit.Mvvm. Session hosts implement `ISessionView` (Connect/Disconnect, Title, Protocol, State) so tabs can mix RDP, SSH and VNC.
 - Packages: WPF-UI, CommunityToolkit.Mvvm, RoyalApps.Community.Rdp.WinForms (RDP + RD Gateway), SSH.NET, Velopack, Konscious.Security.Cryptography.Argon2 (Core).
+
+## Additions by JuniorPiet
+Public additions on top of the contract above (contract API exists as written).
+
+- **Solution**: `dotnet new sln` produced `Conduit.slnx` (not `.sln`).
+- **Tests**: `tests/Conduit.Core.Tests` runs on VSTest (`UseMicrosoftTestingPlatformRunner=false`, `IsTestingPlatformApplication=false`) so plain `dotnet test` works on the .NET 10 SDK without a `global.json`.
+- **Model defaults**: all `Id`s default to `Guid.NewGuid()`, collections and sub-objects are never null, `Protocol` defaults to `Rdp`. JSON is camelCase, enums as strings, nulls omitted.
+- `Credential.HasSecret` (`[JsonIgnore]`): `Password` or `PrivateKeyPem` is set.
+- `DocumentSettings { List<Guid> OpenHostIds; Guid? SelectedNodeId; }`.
+- `ConnectionDocument.MasterNodeIds` (`List<Guid>`): ids of folders/hosts known from the master at the last export/update. Used by `UpdateFromMaster` to tell "deleted in master" from "added locally".
+- `Conduit.Core.Model.DocumentQueries` (extension methods): `EnumerateFolders()` (excl. root), `EnumerateHosts()` (host + parent), `FindHost(id)`, `FindFolder(id)` (incl. root), `FindVaultCredential(id)`.
+- `ConnectionResolver.DefaultPort(Protocol)` and constants `DefaultRdpPort/DefaultSshPort/DefaultVncPort`. `Resolve`/`PathTo` throw `KeyNotFoundException` for unknown ids.
+
+### Behaviour decisions
+- **MustPrompt** is true for `Ask`, root `Inherit`, a missing vault slot / inline credential, and a credential without password and key. In the last case `Credential` is still set (username prefill, slot name).
+- **SourceFolderId** = folder the setting came from; `null` = set on the host itself. `SourceDescription` is English debug text; the UI should build its own (localised) text from `SourceFolderId` and the credential.
+- **Gateway**: root `Inherit` = Off. Disabled gateway = `Enabled=false, Port=443, Credentials=null`. Gateway credentials with mode `Inherit` walk up from the node that switched the gateway on, through the ancestors' `Gateway.Credentials` (whatever their gateway mode); root `Inherit` = MustPrompt.
+- **Errors**: `WrongPasswordException` = GCM tag mismatch, i.e. wrong password **or** modified ciphertext/tag/header (AES-GCM cannot tell them apart). `CorruptFileException` = bad magic, truncated file, bad header length, unreadable header JSON, unsupported `v`/`kdf`, wrong salt/nonce length, KDF params out of range (m <= 4 GiB, t <= 100, p <= 64), or decrypted JSON that is not a document. Empty master password => `ArgumentException`.
+- **Save**: new salt + nonce every save; writes `<path>.tmp`, then `File.Replace(tmp, path, path.bak)` (or `File.Move` for a new file). Load always uses the header's KDF params.
+- **Export**: new `DocumentId`; `MasterDocumentId = source.MasterDocumentId ?? source.DocumentId`; `Settings` reset. Domain is dropped together with Username unless `IncludeUsernames`. Inline credentials on hosts **and folders** (connection and gateway) become vault slots named `"<node> credential"` / `"<node> gateway credential"`, with a **deterministic id** derived from the node id, so a re-export keeps the same slot and the colleague's secret survives `UpdateFromMaster`. `IncludeGateways=false` resets every gateway to `Inherit` (= Off). With `FolderIds`, the selected folders keep their subtree, ancestors are kept as empty containers (their credential/gateway settings stay, so inheritance works), root hosts are dropped unless the root id is selected, and unused vault slots are dropped.
+- **UpdateFromMaster**: throws `InvalidOperationException` if `local.MasterDocumentId` points to another master. The folder tree is taken from the master; local changes to master nodes are overwritten. Local-only nodes are kept under their old parent (root if that parent is gone). Counts are folders + hosts. Vault: matched slots keep local secrets/username, name follows master; new master slots are added empty (username kept if the master has one); local-only slots stay.
