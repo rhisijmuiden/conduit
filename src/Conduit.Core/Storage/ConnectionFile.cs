@@ -27,6 +27,12 @@ public static class ConnectionFile
     private const int MaxIterations = 100;
     private const int MaxParallelism = 64;
 
+    /// <summary>
+    /// Plaintext size of the last document loaded or saved: the initial size of the next serialization buffer, so a
+    /// save normally needs one buffer instead of a chain of doublings (each of which has to be wiped).
+    /// </summary>
+    private static int s_plaintextSizeHint = 64 * 1024;
+
     /// <summary>KDF parameters used for new saves. Tests lower this to stay fast.</summary>
     internal static KdfParameters SaveKdf { get; set; } = KdfParameters.Default;
 
@@ -72,8 +78,14 @@ public static class ConnectionFile
         var headerBytes = JsonSerializer.SerializeToUtf8Bytes(header, CdxHeaderJsonContext.Default.CdxHeader);
         var aad = BuildAad(headerBytes);
 
-        // TODO(DevPiet): plaintext JSON (with secrets) passes through managed strings during serialisation; we only zero the byte buffer.
-        var plaintext = JsonSerializer.SerializeToUtf8Bytes(doc, ConduitJsonContext.Default.ConnectionDocument);
+        // Serialize straight into a pinned buffer that is zeroed afterwards (no intermediate strings, no ArrayPool).
+        // The secrets themselves are still managed strings in the model; that is outside this method.
+        using var plaintextBuffer = new SensitiveBufferWriter(Volatile.Read(ref s_plaintextSizeHint) + 4096);
+        using (var writer = new Utf8JsonWriter(plaintextBuffer))
+            JsonSerializer.Serialize(writer, doc, ConduitJsonContext.Default.ConnectionDocument);
+        var plaintext = plaintextBuffer.WrittenSpan;
+        Volatile.Write(ref s_plaintextSizeHint, plaintext.Length);
+
         var key = DeriveKey(masterPassword, salt, kdf);
         try
         {
@@ -88,7 +100,6 @@ public static class ConnectionFile
         finally
         {
             CryptographicOperations.ZeroMemory(key);
-            CryptographicOperations.ZeroMemory(plaintext);
         }
     }
 
@@ -112,7 +123,9 @@ public static class ConnectionFile
         var cipher = file.AsSpan(aadLength, cipherLength);
         var tag = file.AsSpan(aadLength + cipherLength, TagSize);
 
-        var plaintext = new byte[cipherLength];
+        // Pinned: the GC must not leave moved copies of the plaintext behind. Zeroed in finally.
+        var plaintext = GC.AllocateUninitializedArray<byte>(cipherLength, pinned: true);
+        Volatile.Write(ref s_plaintextSizeHint, cipherLength);
         var key = DeriveKey(masterPassword, salt, kdf);
         try
         {
@@ -189,7 +202,10 @@ public static class ConnectionFile
         Encoding.UTF8.GetBytes(password.Span, passwordBytes);
         try
         {
-            // TODO(DevPiet): Konscious copies the password internally and is slower than a native Argon2 (~1s at 64 MiB/t=3). Fine for v1.
+            // Konscious keeps a reference to passwordBytes (no copy; zeroed below). Cost at the default 64 MiB / t=3 / p=2:
+            // ~130-150 ms on a 4-core dev box (see DevPiet report); SaveAsync/LoadAsync run it on the thread pool.
+            // TODO(SecPiet): Konscious does not clear its 64 MiB lane memory after hashing; the key can be recomputed
+            // from it until the GC reuses that memory. A zeroing Argon2 (libsodium, Isopoh) would fix that.
             using var argon = new Argon2id(passwordBytes)
             {
                 Salt = salt,

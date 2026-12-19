@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Conduit.Core.Model;
 using Conduit.Core.Serialization;
 
@@ -84,7 +83,6 @@ public static class MasterExport
         if (local.MasterDocumentId is { } existing && existing != masterId)
             throw new InvalidOperationException("This master file belongs to a different master document.");
 
-        // TODO(DevPiet): several full tree walks + JSON compares; fine for hundreds of hosts, revisit for thousands.
         var previousMasterIds = local.MasterNodeIds.ToHashSet();
         var localNodes = IndexNodes(local.Root);
         var newRoot = Cloner.Clone(master.Root);
@@ -131,14 +129,17 @@ public static class MasterExport
         local.Root = newRoot;
 
         int newSlots = 0;
+        var localVault = new Dictionary<Guid, Credential>(local.Vault.Count);
+        foreach (var c in local.Vault)
+            localVault.TryAdd(c.Id, c);   // first wins, like FindVaultCredential
         foreach (var masterSlot in master.Vault)
         {
-            var localSlot = local.FindVaultCredential(masterSlot.Id);
-            if (localSlot is null)
+            if (!localVault.TryGetValue(masterSlot.Id, out var localSlot))
             {
                 var slot = Cloner.Clone(masterSlot);
                 StripSlot(slot, keepUsername: true);
                 local.Vault.Add(slot);
+                localVault.TryAdd(slot.Id, slot);
                 newSlots++;
             }
             else
@@ -170,9 +171,9 @@ public static class MasterExport
 
     private static void ProcessNode(ConnectionDocument export, Guid nodeId, string nodeName, CredentialRef credentials, GatewaySettings gateway, ExportOptions options)
     {
-        InlineToSlot(export, credentials, SlotId(nodeId, "credential"), $"{nodeName} credential", options.IncludeUsernames);
+        InlineToSlot(export, credentials, nodeId, nodeName, gateway: false, options.IncludeUsernames);
         if (options.IncludeGateways)
-            InlineToSlot(export, gateway.Credentials, SlotId(nodeId, "gateway"), $"{nodeName} gateway credential", options.IncludeUsernames);
+            InlineToSlot(export, gateway.Credentials, nodeId, nodeName, gateway: true, options.IncludeUsernames);
         else
             ResetGateway(gateway);
     }
@@ -202,11 +203,14 @@ public static class MasterExport
         return new Guid(hash[..16]);
     }
 
-    private static void InlineToSlot(ConnectionDocument export, CredentialRef reference, Guid slotId, string name, bool keepUsername)
+    /// <summary>Slot id (a SHA-256) and name are only built for Custom refs: most nodes inherit.</summary>
+    private static void InlineToSlot(ConnectionDocument export, CredentialRef reference, Guid nodeId, string nodeName, bool gateway, bool keepUsername)
     {
         if (reference.Mode == CredentialMode.Custom)
         {
-            var slot = new Credential { Id = slotId, Name = name };
+            var slot = gateway
+                ? new Credential { Id = SlotId(nodeId, "gateway"), Name = $"{nodeName} gateway credential" }
+                : new Credential { Id = SlotId(nodeId, "credential"), Name = $"{nodeName} credential" };
             if (keepUsername && reference.Inline is { } inline)
             {
                 slot.Username = inline.Username;
@@ -233,13 +237,7 @@ public static class MasterExport
     private static bool ContainsAny(Folder folder, ISet<Guid> ids) =>
         folder.Folders.Any(f => ids.Contains(f.Id) || ContainsAny(f, ids));
 
-    private static IEnumerable<Folder> AllFolders(Folder root)
-    {
-        yield return root;
-        foreach (var child in root.Folders)
-            foreach (var f in AllFolders(child))
-                yield return f;
-    }
+    private static IEnumerable<Folder> AllFolders(Folder root) => DocumentQueries.PreOrder(root, includeRoot: true);
 
     private static IEnumerable<CredentialRef> AllRefs(Folder root) =>
         AllFolders(root).SelectMany(f =>
@@ -264,27 +262,10 @@ public static class MasterExport
     }
 
     /// <summary>Compares a node's own settings (children of folders are ignored).</summary>
-    private static bool SameOwnContent(object a, object b)
+    private static bool SameOwnContent(object a, object b) => (a, b) switch
     {
-        if (a.GetType() != b.GetType())
-            return false;
-        return a switch
-        {
-            HostEntry ha => Json(ha).SequenceEqual(Json((HostEntry)b)),
-            Folder fa => Json(Shallow(fa)).SequenceEqual(Json(Shallow((Folder)b))),
-            _ => false,
-        };
-
-        static byte[] Json(object node) => node switch
-        {
-            HostEntry h => JsonSerializer.SerializeToUtf8Bytes(h, ConduitJsonContext.Default.HostEntry),
-            Folder f => JsonSerializer.SerializeToUtf8Bytes(f, ConduitJsonContext.Default.Folder),
-            _ => [],
-        };
-
-        static Folder Shallow(Folder f) => new()
-        {
-            Id = f.Id, Name = f.Name, Credentials = f.Credentials, Gateway = f.Gateway, Notes = f.Notes,
-        };
-    }
+        (HostEntry ha, HostEntry hb) => ModelComparer.SameOwnContent(ha, hb),
+        (Folder fa, Folder fb) => ModelComparer.SameOwnContent(fa, fb),
+        _ => false,
+    };
 }

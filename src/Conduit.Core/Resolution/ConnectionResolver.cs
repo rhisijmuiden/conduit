@@ -30,8 +30,22 @@ public static class ConnectionResolver
     public static ResolvedConnection Resolve(ConnectionDocument doc, Guid hostId)
     {
         ArgumentNullException.ThrowIfNull(doc);
-        var host = doc.FindHost(hostId) ?? throw new KeyNotFoundException($"Host {hostId} not found.");
-        var path = PathTo(doc, hostId);
+        // One walk: the path ends at the host's parent folder.
+        var path = new List<Folder>();
+        HostEntry? host = null;
+        if (Search(doc.Root, hostId, path))
+        {
+            foreach (var h in path[^1].Hosts)
+            {
+                if (h.Id == hostId)
+                {
+                    host = h;
+                    break;
+                }
+            }
+        }
+        if (host is null)
+            throw new KeyNotFoundException($"Host {hostId} not found.");
 
         var credentials = ResolveCredentials(doc, host.Credentials, host.Name, path, startIndex: path.Count - 1, sourceFolderId: null);
         var gateway = host.Protocol == Protocol.Rdp
@@ -67,8 +81,12 @@ public static class ConnectionResolver
     private static bool Search(Folder folder, Guid id, List<Folder> stack)
     {
         stack.Add(folder);
-        if (folder.Hosts.Any(h => h.Id == id) || folder.Folders.Any(f => f.Id == id))
-            return true;
+        foreach (var host in folder.Hosts)
+            if (host.Id == id)
+                return true;
+        foreach (var child in folder.Folders)
+            if (child.Id == id)
+                return true;
         foreach (var child in folder.Folders)
             if (Search(child, id, stack))
                 return true;

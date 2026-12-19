@@ -142,6 +142,25 @@ public sealed class ConnectionFileTests : IDisposable
     }
 
     [Fact]
+    public void Plaintext_is_the_same_json_as_the_serializer_writes()
+    {
+        // Small and large documents: the large one outgrows the serialization buffer's initial size.
+        var small = ModelFiller.Fill<ConnectionDocument>();
+        var large = ModelFiller.Fill<ConnectionDocument>();
+        for (var i = 0; i < 3000; i++)
+            large.Root.Hosts.Add(new HostEntry { Name = $"h{i}", Address = $"h{i}.example", Notes = "ünïcödé \"quoted\" <tag>" });
+
+        foreach (var doc in new[] { small, large, small })
+        {
+            var kdf = new KdfParameters(64, 1, 1);
+            var loaded = ConnectionFile.Decrypt(ConnectionFile.Encrypt(doc, Pw("pw"), kdf), Pw("pw"));
+            Assert.Equal(
+                JsonSerializer.SerializeToUtf8Bytes(doc, Conduit.Core.Serialization.ConduitJsonContext.Default.ConnectionDocument),
+                JsonSerializer.SerializeToUtf8Bytes(loaded, Conduit.Core.Serialization.ConduitJsonContext.Default.ConnectionDocument));
+        }
+    }
+
+    [Fact]
     public async Task Empty_password_is_rejected()
     {
         await Assert.ThrowsAsync<ArgumentException>(() => ConnectionFile.SaveAsync(PathOf("a.cdx"), new Sample().Doc, ReadOnlyMemory<char>.Empty, Ct));

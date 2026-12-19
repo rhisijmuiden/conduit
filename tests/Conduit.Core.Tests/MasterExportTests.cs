@@ -156,6 +156,23 @@ public class MasterExportTests
     }
 
     [Fact]
+    public void UpdateFromMaster_counts_a_node_as_updated_only_for_its_own_settings()
+    {
+        var (s, local) = ColleagueWithOwnSecrets();
+        s.Servers.Hosts.Add(new HostEntry { Name = "child", Address = "child" });   // new child: Servers itself is unchanged
+        s.Lab.Gateway.Port = 8443;                                                // Lab's own setting: updated
+        s.Lnx01.Ssh.FontSize = 15;                                                // nested option: updated
+
+        var result = MasterExport.UpdateFromMaster(local, MasterExport.CreateShareable(s.Doc, new ExportOptions()));
+
+        Assert.Equal(1, result.Added);
+        Assert.Equal(2, result.Updated);
+        Assert.Equal(0, result.Removed);
+        Assert.Equal(8443, local.FindFolder(s.Lab.Id)!.Gateway.Port);
+        Assert.Equal(15, local.FindHost(s.Lnx01.Id)!.Ssh.FontSize);
+    }
+
+    [Fact]
     public void UpdateFromMaster_rejects_other_master()
     {
         var (_, local) = ColleagueWithOwnSecrets();
