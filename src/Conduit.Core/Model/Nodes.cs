@@ -44,4 +44,7 @@ public sealed class ConnectionDocument
 
     public List<Credential> Vault { get; set; } = [];
     public DocumentSettings Settings { get; set; } = new();
+
+    /// <summary>Addition: trusted SSH host keys, see <see cref="KnownHostQueries"/>.</summary>
+    public List<KnownHost> KnownHosts { get; set; } = [];
 }
