@@ -3,7 +3,8 @@
 
 - Strings.resx (EN) and Strings.nl.resx (NL) have the same keys, none empty.
 - Both translations use the same {n} placeholders.
-- Every key used in XAML ({l:Loc Key}) or C# (Loc.Get/Format("Key") and other "Area_Name" literals) exists.
+- Every key used in XAML ({l:Loc Key}) or C# (Loc.Get/Format("Key") and other "Area_Name" literals) exists;
+  a literal passed to Loc.Plural needs Key_One and Key_Other.
 """
 import pathlib, re, sys
 import xml.etree.ElementTree as ET
@@ -31,6 +32,9 @@ key_literal = re.compile(r'"([A-Z][A-Za-z]+_[A-Z][A-Za-z]*)"')
 for f in APP.rglob("*.cs"):
     if "obj" in f.parts or "bin" in f.parts: continue
     used |= set(key_literal.findall(f.read_text(encoding="utf-8")))
+# Loc.Plural("Key", n) uses Key_One and Key_Other.
+for k in [k for k in used if k not in en and f"{k}_One" in en and f"{k}_Other" in en]:
+    used = (used - {k}) | {f"{k}_One", f"{k}_Other"}
 for k in sorted(used - set(en)): errors.append(f"used but not defined: {k}")
 
 unused = sorted(set(en) - used)

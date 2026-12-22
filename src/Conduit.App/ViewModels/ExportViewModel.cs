@@ -96,7 +96,8 @@ public sealed partial class ExportViewModel : ObservableObject
         foreach (var slot in _preview.Vault.OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase))
             Slots.Add(new SlotPreview(slot.Name, slot.Username));
         SummaryText = Loc.Format("Export_Summary",
-            _preview.EnumerateFolders().Count(), _preview.EnumerateHosts().Count(), _preview.Vault.Count);
+            Loc.Plural("Count_Folder", _preview.EnumerateFolders().Count()), Loc.Plural("Count_Host", _preview.EnumerateHosts().Count()),
+            Loc.Plural("Count_EmptyCredential", _preview.Vault.Count));
         OnPropertyChanged(nameof(HasSlots));
     }
 

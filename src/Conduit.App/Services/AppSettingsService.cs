@@ -33,9 +33,14 @@ public sealed class AppSettingsService
     private readonly string _path;
 
     public AppSettingsService()
+        : this(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Conduit", "settings.json"))
     {
-        var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Conduit");
-        _path = Path.Combine(dir, "settings.json");
+    }
+
+    /// <summary>Settings stored at <paramref name="path"/> (tests use a temp file, never the user's settings).</summary>
+    public AppSettingsService(string path)
+    {
+        _path = path;
         Current = Load();
     }
 

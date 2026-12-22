@@ -22,7 +22,7 @@
   <data name="Connect_Failed" xml:space="preserve"><value>Could not connect to {0}: {1}</value></data>
   <data name="Connect_NoAddress" xml:space="preserve"><value>"{0}" has no address. Add one in its properties.</value></data>
   <data name="Connect_Title" xml:space="preserve"><value>Connect</value></data>
-  <data name="Delete_FolderMessage" xml:space="preserve"><value>Delete folder "{0}" with its {1} host(s)? You can undo this by not saving the file.</value></data>
+  <data name="Delete_FolderMessage" xml:space="preserve"><value>Delete folder "{0}" with its {1}? You can undo this by not saving the file.</value></data>
   <data name="Delete_HostMessage" xml:space="preserve"><value>Delete host "{0}"?</value></data>
   <data name="Delete_Title" xml:space="preserve"><value>Delete</value></data>
   <data name="Dialog_FileFilter" xml:space="preserve"><value>Conduit connection files (*.cdx)|*.cdx|All files (*.*)|*.*</value></data>
@@ -55,7 +55,7 @@
   <data name="Export_SlotEmpty" xml:space="preserve"><value>No username</value></data>
   <data name="Export_SlotsHeading" xml:space="preserve"><value>Your colleague fills in</value></data>
   <data name="Export_SlotsHint" xml:space="preserve"><value>These credentials arrive empty.</value></data>
-  <data name="Export_Summary" xml:space="preserve"><value>{0} folders, {1} hosts, {2} empty credentials</value></data>
+  <data name="Export_Summary" xml:space="preserve"><value>{0}, {1}, {2}</value></data>
   <data name="Export_Title" xml:space="preserve"><value>Export without credentials</value></data>
   <data name="Export_Usernames" xml:space="preserve"><value>Usernames in the slots</value></data>
   <data name="File_DefaultName" xml:space="preserve"><value>Connections.cdx</value></data>
@@ -82,7 +82,7 @@
   <data name="Import_Confirm" xml:space="preserve"><value>Folders and hosts are added, updated or removed to match the master file. Your own credentials stay as they are.</value></data>
   <data name="Import_PasswordMessage" xml:space="preserve"><value>Enter the export password of {0}. Your colleague shares it separately.</value></data>
   <data name="Import_PasswordTitle" xml:space="preserve"><value>Master file password</value></data>
-  <data name="Import_Result" xml:space="preserve"><value>{0} added, {1} updated, {2} removed. {3} new credential(s) to fill in on the Credential vault page.</value></data>
+  <data name="Import_Result" xml:space="preserve"><value>{0} added, {1} updated, {2} removed. {3} to fill in on the Credential vault page.</value></data>
   <data name="Import_Title" xml:space="preserve"><value>Update from master file</value></data>
   <data name="Info_About" xml:space="preserve"><value>Remote connection manager for RDP, SSH and VNC, with RD Gateway support and shareable master files.</value></data>
   <data name="Info_ChannelHint" xml:space="preserve"><value>Switching channel takes effect at the next update check.</value></data>
@@ -98,7 +98,7 @@
   <data name="Info_Title" xml:space="preserve"><value>Info and updates</value></data>
   <data name="Info_UpdateNow" xml:space="preserve"><value>Update now</value></data>
   <data name="Info_Version" xml:space="preserve"><value>Version</value></data>
-  <data name="Lock_ClosesSessions" xml:space="preserve"><value>Locking saves the file and closes {0} open session(s).</value></data>
+  <data name="Lock_ClosesSessions" xml:space="preserve"><value>Locking saves the file and closes {0}.</value></data>
   <data name="Lock_Confirm" xml:space="preserve"><value>Lock and close sessions</value></data>
   <data name="Lock_Title" xml:space="preserve"><value>Lock file</value></data>
   <data name="Menu_ChangePassword" xml:space="preserve"><value>Change master password…</value></data>
@@ -249,7 +249,7 @@
   <data name="Status_CredentialFromFolder" xml:space="preserve"><value>Credential inherited from folder: {0}</value></data>
   <data name="Status_CredentialOnHost" xml:space="preserve"><value>Credential set on this host</value></data>
   <data name="Status_Disconnected" xml:space="preserve"><value>Disconnected</value></data>
-  <data name="Status_DocumentSummary" xml:space="preserve"><value>{0} folders, {1} hosts</value></data>
+  <data name="Status_DocumentSummary" xml:space="preserve"><value>{0}, {1}</value></data>
   <data name="Status_Failed" xml:space="preserve"><value>Connection failed</value></data>
   <data name="Status_Idle" xml:space="preserve"><value>Not connected</value></data>
   <data name="Status_NoAccount" xml:space="preserve"><value>No account</value></data>
@@ -315,7 +315,7 @@
   <data name="Vault_Body" xml:space="preserve"><value>Named credentials you attach to folders and hosts. The name travels with an export; the password never does.</value></data>
   <data name="Vault_ClearKey" xml:space="preserve"><value>Remove key</value></data>
   <data name="Vault_Delete" xml:space="preserve"><value>Delete credential</value></data>
-  <data name="Vault_DeleteInUse" xml:space="preserve"><value>"{0}" is used by {1} folder(s) or host(s). They will ask for credentials until you pick another one.</value></data>
+  <data name="Vault_DeleteInUse" xml:space="preserve"><value>"{0}" is used by {1}. They will ask for credentials until you pick another one.</value></data>
   <data name="Vault_DeleteMessage" xml:space="preserve"><value>Delete "{0}"?</value></data>
   <data name="Vault_DeleteTitle" xml:space="preserve"><value>Delete credential</value></data>
   <data name="Vault_EditKey" xml:space="preserve"><value>Show and edit</value></data>
@@ -336,9 +336,22 @@
   <data name="Vault_NotUsed" xml:space="preserve"><value>Not used by any folder or host</value></data>
   <data name="Vault_RevealPassword" xml:space="preserve"><value>Show password</value></data>
   <data name="Vault_Title" xml:space="preserve"><value>Credential vault</value></data>
-  <data name="Vault_UsedBy" xml:space="preserve"><value>Used by {0} folder(s) or host(s)</value></data>
+  <data name="Vault_UsedBy" xml:space="preserve"><value>Used by {0}</value></data>
   <data name="Vnc_NotAvailable" xml:space="preserve"><value>VNC sessions are not available in this version yet.</value></data>
   <data name="Import_ErrorOtherMaster" xml:space="preserve">
     <value>This file comes from a different master file and cannot update this one.</value>
   </data>
+  <data name="Count_Folder_One" xml:space="preserve"><value>{0} folder</value></data>
+  <data name="Count_Folder_Other" xml:space="preserve"><value>{0} folders</value></data>
+  <data name="Count_Host_One" xml:space="preserve"><value>{0} host</value></data>
+  <data name="Count_Host_Other" xml:space="preserve"><value>{0} hosts</value></data>
+  <data name="Count_EmptyCredential_One" xml:space="preserve"><value>{0} empty credential</value></data>
+  <data name="Count_EmptyCredential_Other" xml:space="preserve"><value>{0} empty credentials</value></data>
+  <data name="Count_NewCredential_One" xml:space="preserve"><value>{0} new credential</value></data>
+  <data name="Count_NewCredential_Other" xml:space="preserve"><value>{0} new credentials</value></data>
+  <data name="Count_OpenSession_One" xml:space="preserve"><value>{0} open session</value></data>
+  <data name="Count_OpenSession_Other" xml:space="preserve"><value>{0} open sessions</value></data>
+  <data name="Count_FolderOrHost_One" xml:space="preserve"><value>{0} folder or host</value></data>
+  <data name="Count_FolderOrHost_Other" xml:space="preserve"><value>{0} folders or hosts</value></data>
+  <data name="Props_InheritNotSet" xml:space="preserve"><value>not set in any folder</value></data>
 </root>

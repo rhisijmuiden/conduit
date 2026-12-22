@@ -9,9 +9,17 @@ namespace Conduit.App;
 
 public partial class App : Application
 {
+    private readonly bool _startup;
+
+    public App() : this(true) { }
+
+    /// <summary>startup: false is for tests; resources load but OnStartup does nothing.</summary>
+    public App(bool startup) => _startup = startup;
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        if (!_startup) return;
 
         var settings = new AppSettingsService();
         Loc.Instance.SetLanguage(settings.Current.Language);

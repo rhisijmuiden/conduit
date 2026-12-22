@@ -68,7 +68,7 @@ public sealed partial class VaultViewModel : ObservableObject
     {
         if (Selected is not { } item) return;
         var message = item.UsageCount > 0
-            ? Loc.Format("Vault_DeleteInUse", item.Name, item.UsageCount)
+            ? Loc.Format("Vault_DeleteInUse", item.Name, Loc.Plural("Count_FolderOrHost", item.UsageCount))
             : Loc.Format("Vault_DeleteMessage", item.Name);
         if (!_dialogs.Confirm(Loc.Get("Vault_DeleteTitle"), message, Loc.Get("Common_Delete"), danger: true)) return;
 
@@ -101,7 +101,7 @@ public sealed partial class CredentialItemViewModel : ObservableObject
 
     public void RefreshText() => OnPropertyChanged(nameof(UsageText));
 
-    public string UsageText => UsageCount == 0 ? Loc.Get("Vault_NotUsed") : Loc.Format("Vault_UsedBy", UsageCount);
+    public string UsageText => UsageCount == 0 ? Loc.Get("Vault_NotUsed") : Loc.Format("Vault_UsedBy", Loc.Plural("Count_FolderOrHost", UsageCount));
 
     /// <summary>Slot without a password or key: someone still has to fill it in.</summary>
     public bool NeedsSecret => !Model.HasSecret;

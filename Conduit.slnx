@@ -4,6 +4,7 @@
     <Project Path="src/Conduit.Core/Conduit.Core.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Conduit.App.Tests/Conduit.App.Tests.csproj" />
     <Project Path="tests/Conduit.Core.Tests/Conduit.Core.Tests.csproj" />
   </Folder>
 </Solution>
