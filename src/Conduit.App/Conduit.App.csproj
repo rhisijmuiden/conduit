@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>Conduit.App</RootNamespace>
+    <AssemblyName>Conduit</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <SatelliteResourceLanguages>en;nl</SatelliteResourceLanguages>
+    <NeutralLanguage>en</NeutralLanguage>
+    <!-- Program.Main runs VelopackApp.Build().Run() before WPF; App.xaml is therefore a Page, not the ApplicationDefinition. -->
+    <StartupObject>Conduit.App.Program</StartupObject>
+    <!-- WFO0003: WPF owns DPI awareness (PerMonitorV2 in app.manifest); WinForms is only used for the RDP host. -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="WPF-UI" Version="4.3.0" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="RoyalApps.Community.Rdp.WinForms" Version="2.1.1" />
+    <PackageReference Include="SSH.NET" Version="2026.0.1" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
+    <PackageReference Include="Velopack" Version="1.2.161" />
+  </ItemGroup>
+
+  <!-- WinForms is only here for the RDP ActiveX host; keep WPF types unambiguous. -->
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ApplicationDefinition Remove="App.xaml" />
+    <Page Include="App.xaml" />
+  </ItemGroup>
+
+  <!-- xterm.js terminal page for SSH sessions, served from memory by SshSessionView (no files on disk, no CDN). -->
+  <ItemGroup>
+    <EmbeddedResource Include="Assets/terminal/*.html;Assets/terminal/*.js;Assets/terminal/*.css"
+                      LogicalName="terminal/%(Filename)%(Extension)" />
+    <None Include="Assets/terminal/LICENSE.*.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Conduit.Core/Conduit.Core.csproj" />
+  </ItemGroup>
+
+</Project>

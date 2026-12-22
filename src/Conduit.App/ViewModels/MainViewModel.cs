@@ -1,0 +1,796 @@
+using System.Collections.ObjectModel;
+using System.IO;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Conduit.App.Localization;
+using Conduit.App.Services;
+using Conduit.App.Views.Sessions;
+using Conduit.Core.Model;
+using Conduit.Core.Resolution;
+using Conduit.Core.Sharing;
+using Conduit.Core.Storage;
+using Conduit.Core.Updates;
+
+namespace Conduit.App.ViewModels;
+
+public enum ShellPage { Sessions, Vault, Settings }
+
+/// <summary>Shell view model: file lifecycle, connection tree, session tabs, title bar and status bar.</summary>
+public sealed partial class MainViewModel : ObservableObject
+{
+    private readonly AppSettingsService _settings;
+    private readonly DialogService _dialogs;
+    private readonly ISessionFactory _sessionFactory;
+    private readonly IUpdateService _updates;
+    private DocumentSession? _document;
+
+    public MainViewModel(AppSettingsService settings, DialogService dialogs, ISessionFactory sessionFactory, IUpdateService updates)
+    {
+        _settings = settings;
+        _dialogs = dialogs;
+        _sessionFactory = sessionFactory;
+        _updates = updates;
+
+        Unlock = new UnlockViewModel(OnUnlockedAsync);
+        Settings = new SettingsViewModel(settings, updates, OnPreferencesChanged);
+        RefreshRecent();
+
+        var last = settings.Current.LastFile;
+        if (settings.Current.ReopenLastFile && last is not null && File.Exists(last))
+            Unlock.ShowOpen(last);
+
+        Sessions.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(HasSessions));
+            UpdateConnectedFlags();
+        };
+        Loc.LanguageChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(SaveStateText));
+            OnPropertyChanged(nameof(DocumentSummaryText));
+        };
+    }
+
+    // ---------------- state ----------------
+
+    public UnlockViewModel Unlock { get; }
+
+    /// <summary>The open document, or null when locked. Used by session hosts (SSH known hosts).</summary>
+    public ConnectionDocument? CurrentDocument => _document?.Document;
+
+    public SettingsViewModel Settings { get; }
+
+    [ObservableProperty]
+    private VaultViewModel? _vault;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsLocked))]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(SaveAsCommand), nameof(ChangeMasterPasswordCommand), nameof(LockCommand),
+        nameof(ExportCommand), nameof(ImportFromMasterCommand), nameof(NewFolderCommand), nameof(NewHostCommand))]
+    private bool _isUnlocked;
+
+    public bool IsLocked => !IsUnlocked;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(WindowTitle))]
+    private string _fileName = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SaveStateText), nameof(WindowTitle))]
+    private bool _isDirty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SaveStateText))]
+    private bool _isSaving;
+
+    public string SaveStateText =>
+        IsSaving ? Loc.Get("File_Saving") : IsDirty ? Loc.Get("File_Unsaved") : Loc.Get("File_Saved");
+
+    public string WindowTitle => IsUnlocked ? $"{(IsDirty ? "• " : string.Empty)}{FileName} – Conduit" : "Conduit";
+
+    public ObservableCollection<TreeNodeViewModel> RootNodes { get; } = [];
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(RenameCommand), nameof(DeleteCommand), nameof(PropertiesCommand), nameof(ConnectSelectedCommand))]
+    private TreeNodeViewModel? _selectedNode;
+
+    public ObservableCollection<SessionTabViewModel> Sessions { get; } = [];
+
+    public bool HasSessions => Sessions.Count > 0;
+
+    [ObservableProperty]
+    private SessionTabViewModel? _activeSession;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsSessionsPage), nameof(IsVaultPage), nameof(IsSettingsPage))]
+    private ShellPage _currentPage = ShellPage.Sessions;
+
+    public bool IsSessionsPage => CurrentPage == ShellPage.Sessions;
+
+    public bool IsVaultPage => CurrentPage == ShellPage.Vault;
+
+    public bool IsSettingsPage => CurrentPage == ShellPage.Settings;
+
+    public ObservableCollection<string> RecentFiles { get; } = [];
+
+    public bool HasRecentFiles => RecentFiles.Count > 0;
+
+    public bool IsTestChannel => _settings.Current.Channel == UpdateChannel.Test;
+
+    public bool IsDarkTheme => ThemeService.Current == ThemeService.Dark;
+
+    public string Language => Loc.Instance.Language;
+
+    public string Version => _updates.CurrentVersion;
+
+    public string DocumentSummaryText
+    {
+        get
+        {
+            if (_document is null) return string.Empty;
+            var doc = _document.Document;
+            return Loc.Format("Status_DocumentSummary", doc.EnumerateFolders().Count(), doc.EnumerateHosts().Count());
+        }
+    }
+
+    // ---------------- quick connect (Ctrl+K) ----------------
+
+    [ObservableProperty]
+    private string _quickQuery = string.Empty;
+
+    public ObservableCollection<TreeNodeViewModel> QuickResults { get; } = [];
+
+    [ObservableProperty]
+    private TreeNodeViewModel? _selectedQuickResult;
+
+    [ObservableProperty]
+    private bool _isQuickOpen;
+
+    partial void OnQuickQueryChanged(string value)
+    {
+        QuickResults.Clear();
+        var q = value.Trim();
+        if (q.Length == 0)
+        {
+            IsQuickOpen = false;
+            return;
+        }
+
+        foreach (var node in AllNodes().Where(n => n.IsHost &&
+                     (n.Name.Contains(q, StringComparison.OrdinalIgnoreCase) || n.Address.Contains(q, StringComparison.OrdinalIgnoreCase)))
+                     .Take(8))
+            QuickResults.Add(node);
+
+        SelectedQuickResult = QuickResults.FirstOrDefault();
+        IsQuickOpen = true;
+    }
+
+    [RelayCommand]
+    private async Task QuickConnectAsync()
+    {
+        var target = SelectedQuickResult ?? QuickResults.FirstOrDefault();
+        if (target is null) return;
+        QuickQuery = string.Empty;
+        IsQuickOpen = false;
+        await ConnectAsync(target);
+    }
+
+    public void MoveQuickSelection(int delta)
+    {
+        if (QuickResults.Count == 0) return;
+        var i = SelectedQuickResult is null ? -1 : QuickResults.IndexOf(SelectedQuickResult);
+        i = (i + delta + QuickResults.Count) % QuickResults.Count;
+        SelectedQuickResult = QuickResults[i];
+    }
+
+    // ---------------- file ----------------
+
+    [RelayCommand]
+    private async Task NewFileAsync()
+    {
+        var path = _dialogs.PickSaveFile(Loc.Get("File_DefaultName"), "Dialog_NewTitle");
+        if (path is null) return;
+        if (!await CloseDocumentAsync()) return;
+        Unlock.ShowCreate(path);
+    }
+
+    [RelayCommand]
+    private async Task OpenFileAsync()
+    {
+        var path = _dialogs.PickOpenFile();
+        if (path is null) return;
+        if (!await CloseDocumentAsync()) return;
+        Unlock.ShowOpen(path);
+    }
+
+    [RelayCommand]
+    private async Task OpenRecentAsync(string? path)
+    {
+        if (path is null) return;
+        if (!File.Exists(path))
+        {
+            _dialogs.Alert(Loc.Get("File_NotFoundTitle"), Loc.Format("File_NotFound", path));
+            _settings.Current.RecentFiles.Remove(path);
+            _settings.Save();
+            RefreshRecent();
+            return;
+        }
+        if (_document is not null && string.Equals(_document.FilePath, path, StringComparison.OrdinalIgnoreCase)) return;
+        if (!await CloseDocumentAsync()) return;
+        Unlock.ShowOpen(path);
+    }
+
+    [RelayCommand]
+    private void ShowWelcome() => Unlock.ShowWelcome();
+
+    [RelayCommand(CanExecute = nameof(IsUnlocked))]
+    private async Task SaveAsync() => await SaveCoreAsync();
+
+    [RelayCommand(CanExecute = nameof(IsUnlocked))]
+    private async Task SaveAsAsync()
+    {
+        if (_document is null) return;
+        var path = _dialogs.PickSaveFile(_document.FileName, "Dialog_SaveAsTitle");
+        if (path is null) return;
+        await RunSavingAsync(async () =>
+        {
+            CaptureDocumentSettings();
+            await _document.SaveAsAsync(path, null);
+            FileName = _document.FileName;
+            _settings.AddRecent(path);
+            RefreshRecent();
+        });
+    }
+
+    [RelayCommand(CanExecute = nameof(IsUnlocked))]
+    private async Task ChangeMasterPasswordAsync()
+    {
+        if (_document is null) return;
+        if (_dialogs.AskChangePassword() is not { } pw) return;
+        try
+        {
+            if (await RunSavingAsync(() => _document.ChangePasswordAsync(pw.Current, pw.New)))
+                _dialogs.Alert(Loc.Get("ChangePassword_Title"), Loc.Get("ChangePassword_Done"));
+        }
+        catch (WrongPasswordException)
+        {
+            _dialogs.Alert(Loc.Get("ChangePassword_Title"), Loc.Get("ChangePassword_WrongCurrent"));
+        }
+        finally
+        {
+            SecretText.Clear(pw.Current);
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(IsUnlocked))]
+    private async Task LockAsync()
+    {
+        if (_document is null) return;
+        var openSessions = Sessions.Count;
+        if (openSessions > 0 &&
+            !_dialogs.Confirm(Loc.Get("Lock_Title"), Loc.Format("Lock_ClosesSessions", openSessions), Loc.Get("Lock_Confirm")))
+            return;
+
+        // Locking keeps your work: pending changes are saved first.
+        if (IsDirty && !await SaveCoreAsync()) return;
+        var path = _document.FilePath;
+        CloseDocumentCore();
+        Unlock.ShowOpen(path);
+    }
+
+    [RelayCommand(CanExecute = nameof(IsUnlocked))]
+    private void Export()
+    {
+        if (_document is null) return;
+        _dialogs.ShowExport(new ExportViewModel(_document.Document, _document.FileName, _dialogs));
+    }
+
+    [RelayCommand(CanExecute = nameof(IsUnlocked))]
+    private async Task ImportFromMasterAsync()
+    {
+        if (_document is null) return;
+        var path = _dialogs.PickOpenFile("Dialog_ImportTitle");
+        if (path is null) return;
+        if (_dialogs.AskPassword(Loc.Get("Import_PasswordTitle"), Loc.Format("Import_PasswordMessage", Path.GetFileName(path))) is not { } pw)
+            return;
+
+        ConnectionDocument master;
+        try
+        {
+            master = await ConnectionFile.LoadAsync(path, pw);
+        }
+        catch (WrongPasswordException)
+        {
+            _dialogs.Alert(Loc.Get("Import_Title"), Loc.Get("Unlock_ErrorWrongPassword"));
+            return;
+        }
+        catch (Exception ex) when (ex is CorruptFileException or IOException or UnauthorizedAccessException)
+        {
+            _dialogs.Alert(Loc.Get("Import_Title"), Loc.Get("Unlock_ErrorCorrupt"));
+            return;
+        }
+        finally
+        {
+            SecretText.Clear(pw);
+        }
+
+        if (!_dialogs.Confirm(Loc.Get("Import_Title"), Loc.Get("Import_Confirm"), Loc.Get("Import_Apply")))
+            return;
+
+        MergeResult result;
+        try
+        {
+            result = MasterExport.UpdateFromMaster(_document.Document, master);
+        }
+        catch (InvalidOperationException)
+        {
+            _dialogs.Alert(Loc.Get("Import_Title"), Loc.Get("Import_ErrorOtherMaster"));
+            return;
+        }
+        RebuildTree();
+        Vault?.Reload();
+        MarkDirty();
+        _dialogs.Alert(Loc.Get("Import_Title"),
+            Loc.Format("Import_Result", result.Added, result.Updated, result.Removed, result.NewEmptySlots));
+    }
+
+    /// <summary>Called by the window before it closes. False = stay open.</summary>
+    public async Task<bool> CanCloseAsync()
+    {
+        if (!await CloseDocumentAsync()) return false;
+        _settings.Save();
+        return true;
+    }
+
+    // ---------------- tree ----------------
+
+    [RelayCommand(CanExecute = nameof(IsUnlocked))]
+    private void NewFolder()
+    {
+        if (_document is null) return;
+        var (parentModel, parentNode) = InsertionPoint();
+        var folder = new Folder { Name = Loc.Get("Tree_NewFolderName") };
+        parentModel.Folders.Add(folder);
+        var node = TreeNodeViewModel.ForFolder(folder, parentNode);
+        InsertNode(parentNode, node, parentModel.Folders.Count - 1);
+        MarkDirty();
+        node.IsSelected = true;
+        BeginRename(node);
+    }
+
+    [RelayCommand(CanExecute = nameof(IsUnlocked))]
+    private void NewHost()
+    {
+        if (_document is null) return;
+        var (parentModel, parentNode) = InsertionPoint();
+        var host = new HostEntry { Name = Loc.Get("Tree_NewHostName"), Protocol = Protocol.Rdp };
+        parentModel.Hosts.Add(host);
+
+        var vm = new PropertiesViewModel(_document.Document, host, FolderName, isNew: true);
+        if (!_dialogs.ShowProperties(vm))
+        {
+            parentModel.Hosts.Remove(host);
+            return;
+        }
+
+        var node = TreeNodeViewModel.ForHost(host, parentNode);
+        AddNodeLast(parentNode, node);
+        MarkDirty();
+        node.IsSelected = true;
+    }
+
+    [RelayCommand(CanExecute = nameof(HasSelection))]
+    private void Rename()
+    {
+        if (SelectedNode is { } node) BeginRename(node);
+    }
+
+    public static void BeginRename(TreeNodeViewModel node)
+    {
+        node.EditName = node.Name;
+        node.IsEditing = true;
+    }
+
+    public void CommitRename(TreeNodeViewModel node)
+    {
+        if (!node.IsEditing) return;
+        node.IsEditing = false;
+        var name = node.EditName.Trim();
+        if (name.Length == 0 || name == node.Name) return;
+        node.SetModelName(name);
+        MarkDirty();
+    }
+
+    public static void CancelRename(TreeNodeViewModel node) => node.IsEditing = false;
+
+    [RelayCommand(CanExecute = nameof(HasSelection))]
+    private void Delete()
+    {
+        if (_document is null || SelectedNode is not { } node) return;
+        var message = node.IsFolder
+            ? Loc.Format("Delete_FolderMessage", node.Name, node.SelfAndDescendants().Count(n => n.IsHost))
+            : Loc.Format("Delete_HostMessage", node.Name);
+        if (!_dialogs.Confirm(Loc.Get("Delete_Title"), message, Loc.Get("Common_Delete"), danger: true)) return;
+
+        var parentModel = node.Parent?.Folder ?? _document.Document.Root;
+        switch (node.Model)
+        {
+            case Folder f: parentModel.Folders.Remove(f); break;
+            case HostEntry h: parentModel.Hosts.Remove(h); break;
+        }
+        (node.Parent?.Children ?? RootNodes).Remove(node);
+        SelectedNode = null;
+        MarkDirty();
+        OnPropertyChanged(nameof(DocumentSummaryText));
+    }
+
+    [RelayCommand(CanExecute = nameof(HasSelection))]
+    private void Properties()
+    {
+        if (_document is null || SelectedNode is not { } node) return;
+        var vm = new PropertiesViewModel(_document.Document, node.Model, FolderName, isNew: false);
+        if (!_dialogs.ShowProperties(vm)) return;
+        node.Refresh();
+        MarkDirty();
+    }
+
+    [RelayCommand(CanExecute = nameof(HasSelection))]
+    private async Task ConnectSelectedAsync()
+    {
+        if (SelectedNode is { IsHost: true } node) await ConnectAsync(node);
+        else if (SelectedNode is { IsFolder: true } folder) folder.IsExpanded = !folder.IsExpanded;
+    }
+
+    private bool HasSelection() => SelectedNode is not null && IsUnlocked;
+
+    // ---------------- sessions ----------------
+
+    public async Task ConnectAsync(TreeNodeViewModel node)
+    {
+        if (_document is null || node.Host is not { } host) return;
+        var doc = _document.Document;
+
+        ResolvedConnection resolved;
+        try
+        {
+            resolved = ConnectionResolver.Resolve(doc, host.Id);
+        }
+        catch (KeyNotFoundException)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(resolved.Address))
+        {
+            _dialogs.Alert(Loc.Get("Connect_Title"), Loc.Format("Connect_NoAddress", host.Name));
+            return;
+        }
+
+        var credential = resolved.Credentials.Credential;
+        if (resolved.Credentials.MustPrompt)
+        {
+            credential = PromptCredential(Loc.Format("Prompt_ConnectionTitle", host.Name), resolved.Credentials);
+            if (credential is null) return;
+        }
+
+        Credential? gatewayCredential = null;
+        if (resolved.Gateway is { Enabled: true, Credentials: { } gw })
+        {
+            if (ReferenceEquals(gw, resolved.Credentials)) gatewayCredential = credential;
+            else if (gw.MustPrompt)
+            {
+                gatewayCredential = PromptCredential(Loc.Format("Prompt_GatewayTitle", resolved.Gateway.Host ?? string.Empty), gw);
+                if (gatewayCredential is null) return;
+            }
+            else gatewayCredential = gw.Credential;
+        }
+
+        var request = new SessionConnectRequest(resolved, credential, gatewayCredential);
+        var view = _sessionFactory.Create(request);
+        var tab = new SessionTabViewModel(view, request, FolderName);
+        tab.StateChangedOnUi += (_, _) => UpdateConnectedFlags();
+        Sessions.Add(tab);
+        ActivateSession(tab);
+
+        try
+        {
+            await view.ConnectAsync(request);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            _dialogs.Alert(Loc.Get("Connect_Title"), Loc.Format("Connect_Failed", host.Name, ex.Message));
+        }
+    }
+
+    /// <summary>Asks for a credential. When it fills an empty vault slot, the user can keep it in the vault.</summary>
+    private Credential? PromptCredential(string title, ResolvedCredential resolved)
+    {
+        var slot = resolved.Credential;
+        var message = slot is not null && !string.IsNullOrEmpty(slot.Name)
+            ? Loc.Format("Prompt_SlotMessage", slot.Name)
+            : Loc.Get("Prompt_Message");
+        var answer = _dialogs.AskCredential(title, message, slot, canSaveToVault: slot is not null && slot.Id != Guid.Empty);
+        if (answer is null) return null;
+
+        // Filling an empty slot (e.g. after importing a colleague's master file): keep it when the user asked to.
+        if (answer.SaveToVault && slot is not null && _document?.Document.FindVaultCredential(slot.Id) is { } stored)
+        {
+            stored.Username = answer.Credential.Username;
+            stored.Domain = answer.Credential.Domain;
+            stored.Password = answer.Credential.Password;
+            MarkDirty();
+            Vault?.Reload();
+        }
+        return answer.Credential;
+    }
+
+    [RelayCommand]
+    private void ActivateSession(SessionTabViewModel? tab)
+    {
+        if (tab is null) return;
+        ActiveSession = tab;
+        CurrentPage = ShellPage.Sessions;
+    }
+
+    partial void OnActiveSessionChanged(SessionTabViewModel? value)
+    {
+        foreach (var s in Sessions) s.IsActive = ReferenceEquals(s, value);
+        if (value is not null) CurrentPage = ShellPage.Sessions;
+    }
+
+    [RelayCommand]
+    private void CloseSession(SessionTabViewModel? tab)
+    {
+        tab ??= ActiveSession;
+        if (tab is null) return;
+        var index = Sessions.IndexOf(tab);
+        tab.Session.Disconnect();
+        Sessions.Remove(tab);
+        tab.Dispose();
+        if (ReferenceEquals(ActiveSession, tab))
+            ActiveSession = Sessions.Count == 0 ? null : Sessions[Math.Min(index, Sessions.Count - 1)];
+    }
+
+    [RelayCommand]
+    private void NextSession() => CycleSession(+1);
+
+    [RelayCommand]
+    private void PreviousSession() => CycleSession(-1);
+
+    private void CycleSession(int delta)
+    {
+        if (Sessions.Count == 0) return;
+        var i = ActiveSession is null ? 0 : Sessions.IndexOf(ActiveSession);
+        ActivateSession(Sessions[(i + delta + Sessions.Count) % Sessions.Count]);
+    }
+
+    /// <summary>Runs on every session state change: one pass over the sessions, one over the tree.</summary>
+    private void UpdateConnectedFlags()
+    {
+        var connected = new HashSet<Guid>();
+        foreach (var s in Sessions)
+            if (s.State is SessionState.Connected or SessionState.Connecting)
+                connected.Add(s.HostId);
+        foreach (var node in AllNodes())
+            if (node.IsHost)
+                node.IsConnected = connected.Contains(node.Id);
+    }
+
+    // ---------------- shell ----------------
+
+    [RelayCommand]
+    private void ToggleTheme()
+    {
+        var next = ThemeService.Current == ThemeService.Dark ? ThemeService.Light : ThemeService.Dark;
+        ThemeService.Apply(next);
+        _settings.Current.Theme = next;
+        _settings.Save();
+        OnPreferencesChanged();
+    }
+
+    [RelayCommand]
+    private void SetLanguage(string? language)
+    {
+        if (language is null) return;
+        Loc.Instance.SetLanguage(language);
+        _settings.Current.Language = Loc.Instance.Language;
+        _settings.Save();
+        OnPreferencesChanged();
+    }
+
+    [RelayCommand]
+    private void ShowVault() => CurrentPage = IsUnlocked ? ShellPage.Vault : ShellPage.Sessions;
+
+    [RelayCommand]
+    private void ShowSettings() => CurrentPage = ShellPage.Settings;
+
+    [RelayCommand]
+    private void ShowSessions() => CurrentPage = ShellPage.Sessions;
+
+    [RelayCommand]
+    private void ShowInfo()
+    {
+        _dialogs.ShowInfo(new InfoViewModel(_updates, _settings));
+        OnPreferencesChanged();
+    }
+
+    /// <summary>Theme, language or channel changed somewhere (settings page, title bar, info dialog).</summary>
+    private void OnPreferencesChanged()
+    {
+        OnPropertyChanged(nameof(IsTestChannel));
+        OnPropertyChanged(nameof(IsDarkTheme));
+        OnPropertyChanged(nameof(Language));
+        Settings.Refresh();
+    }
+
+    // ---------------- helpers ----------------
+
+    private async Task OnUnlockedAsync(DocumentSession session)
+    {
+        _document = session;
+        FileName = session.FileName;
+        Vault = new VaultViewModel(session.Document, _dialogs, MarkDirty);
+        RebuildTree();
+        IsDirty = false;
+        IsUnlocked = true;
+        CurrentPage = ShellPage.Sessions;
+        _settings.AddRecent(session.FilePath);
+        RefreshRecent();
+        OnPropertyChanged(nameof(WindowTitle));
+        await Task.CompletedTask;
+    }
+
+    /// <summary>Asks to save, closes all sessions and wipes the open document. False = user cancelled.</summary>
+    private async Task<bool> CloseDocumentAsync()
+    {
+        if (_document is null) return true;
+        if (IsDirty)
+        {
+            var choice = _dialogs.Ask(Loc.Get("Unsaved_Title"), Loc.Format("Unsaved_Message", FileName),
+                Loc.Get("Common_Save"), Loc.Get("Unsaved_Discard"));
+            if (choice == DialogChoice.Cancel) return false;
+            if (choice == DialogChoice.Primary && !await SaveCoreAsync()) return false;
+        }
+        CloseDocumentCore();
+        return true;
+    }
+
+    private void CloseDocumentCore()
+    {
+        foreach (var tab in Sessions.ToList())
+        {
+            tab.Session.Disconnect();
+            tab.Dispose();
+        }
+        Sessions.Clear();
+        ActiveSession = null;
+        RootNodes.Clear();
+        SelectedNode = null;
+        Vault = null;
+        _document?.Dispose();
+        _document = null;
+        IsDirty = false;
+        IsUnlocked = false;
+        CurrentPage = ShellPage.Sessions;
+        OnPropertyChanged(nameof(WindowTitle));
+    }
+
+    private async Task<bool> SaveCoreAsync()
+    {
+        if (_document is null) return false;
+        return await RunSavingAsync(async () =>
+        {
+            CaptureDocumentSettings();
+            await _document.SaveAsync();
+        });
+    }
+
+    /// <summary>Runs a save-like action. False when it failed (the user has been told).</summary>
+    private async Task<bool> RunSavingAsync(Func<Task> action)
+    {
+        IsSaving = true;
+        try
+        {
+            await action();
+            IsDirty = false;
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _dialogs.Alert(Loc.Get("File_SaveFailedTitle"), Loc.Format("File_SaveFailed", ex.Message));
+            return false;
+        }
+        finally
+        {
+            IsSaving = false;
+        }
+    }
+
+    private void CaptureDocumentSettings()
+    {
+        if (_document is null) return;
+        var s = _document.Document.Settings;
+        s.OpenHostIds = Sessions.Select(t => t.HostId).Distinct().ToList();
+        s.SelectedNodeId = SelectedNode?.Id;
+    }
+
+    public void MarkDirty()
+    {
+        IsDirty = true;
+        OnPropertyChanged(nameof(DocumentSummaryText));
+    }
+
+    private void RebuildTree()
+    {
+        RootNodes.Clear();
+        if (_document is null) return;
+        var root = _document.Document.Root;
+        foreach (var f in root.Folders) RootNodes.Add(TreeNodeViewModel.ForFolder(f, null));
+        foreach (var h in root.Hosts) RootNodes.Add(TreeNodeViewModel.ForHost(h, null));
+
+        // Expand top level folders by default, restore the selection when possible.
+        foreach (var n in RootNodes.Where(n => n.IsFolder)) n.IsExpanded = true;
+        var selected = _document.Document.Settings.SelectedNodeId;
+        if (selected is not null && AllNodes().FirstOrDefault(n => n.Id == selected) is { } sel)
+        {
+            for (var p = sel.Parent; p is not null; p = p.Parent) p.IsExpanded = true;
+            sel.IsSelected = true;
+        }
+        UpdateConnectedFlags();
+        OnPropertyChanged(nameof(DocumentSummaryText));
+    }
+
+    private (Folder Model, TreeNodeViewModel? Node) InsertionPoint()
+    {
+        var root = _document!.Document.Root;
+        return SelectedNode switch
+        {
+            { IsFolder: true } f => (f.Folder!, f),
+            { Parent: { } p } => (p.Folder!, p),
+            _ => (root, null),
+        };
+    }
+
+    /// <summary>Folders are listed before hosts inside a parent, like the model.</summary>
+    private void InsertNode(TreeNodeViewModel? parent, TreeNodeViewModel node, int folderIndex)
+    {
+        var list = parent?.Children ?? RootNodes;
+        list.Insert(Math.Min(folderIndex, list.Count), node);
+        if (parent is not null) parent.IsExpanded = true;
+        OnPropertyChanged(nameof(DocumentSummaryText));
+    }
+
+    private void AddNodeLast(TreeNodeViewModel? parent, TreeNodeViewModel node)
+    {
+        (parent?.Children ?? RootNodes).Add(node);
+        if (parent is not null) parent.IsExpanded = true;
+        OnPropertyChanged(nameof(DocumentSummaryText));
+    }
+
+    private IEnumerable<TreeNodeViewModel> AllNodes() => RootNodes.SelectMany(n => n.SelfAndDescendants());
+
+    private string? FolderName(Guid id) => _document?.Document.FindFolder(id) is { } f
+        ? (f.Name.Length == 0 ? Loc.Get("Tree_Root") : f.Name)
+        : null;
+
+    private void RefreshRecent()
+    {
+        RecentFiles.Clear();
+        foreach (var f in _settings.Current.RecentFiles) RecentFiles.Add(f);
+        OnPropertyChanged(nameof(HasRecentFiles));
+        _ = RefreshWelcomeRecentAsync(_settings.Current.RecentFiles.ToList());
+    }
+
+    private int _recentCheck;
+
+    /// <summary>
+    /// The welcome page only lists recent files that still exist. File.Exists on a share that is offline can block
+    /// for many seconds, so the check runs on the thread pool; the newest call wins.
+    /// </summary>
+    private async Task RefreshWelcomeRecentAsync(List<string> files)
+    {
+        var version = ++_recentCheck;
+        var existing = await Task.Run(() => files.Where(File.Exists).ToList());
+        if (version == _recentCheck) Unlock.SetRecent(existing);
+    }
+}

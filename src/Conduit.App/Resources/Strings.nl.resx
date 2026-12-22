@@ -1,0 +1,344 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="ChangePassword_Apply" xml:space="preserve"><value>Wachtwoord wijzigen</value></data>
+  <data name="ChangePassword_Body" xml:space="preserve"><value>Het bestand wordt opnieuw versleuteld met het nieuwe wachtwoord. Niet-opgeslagen wijzigingen worden meteen meegenomen.</value></data>
+  <data name="ChangePassword_Current" xml:space="preserve"><value>Huidig masterwachtwoord</value></data>
+  <data name="ChangePassword_Done" xml:space="preserve"><value>Het masterwachtwoord is gewijzigd.</value></data>
+  <data name="ChangePassword_Title" xml:space="preserve"><value>Masterwachtwoord wijzigen</value></data>
+  <data name="ChangePassword_WrongCurrent" xml:space="preserve"><value>Het huidige masterwachtwoord klopt niet. Er is niets gewijzigd.</value></data>
+  <data name="Channel_Production" xml:space="preserve"><value>Productie</value></data>
+  <data name="Channel_Test" xml:space="preserve"><value>Test</value></data>
+  <data name="Common_Cancel" xml:space="preserve"><value>Annuleren</value></data>
+  <data name="Common_Close" xml:space="preserve"><value>Sluiten</value></data>
+  <data name="Common_Continue" xml:space="preserve"><value>Doorgaan</value></data>
+  <data name="Common_Delete" xml:space="preserve"><value>Verwijderen</value></data>
+  <data name="Common_Ok" xml:space="preserve"><value>OK</value></data>
+  <data name="Common_Password" xml:space="preserve"><value>Wachtwoord</value></data>
+  <data name="Common_Save" xml:space="preserve"><value>Opslaan</value></data>
+  <data name="Connect_Failed" xml:space="preserve"><value>Verbinden met {0} is mislukt: {1}</value></data>
+  <data name="Connect_NoAddress" xml:space="preserve"><value>"{0}" heeft geen adres. Vul het in bij de eigenschappen.</value></data>
+  <data name="Connect_Title" xml:space="preserve"><value>Verbinden</value></data>
+  <data name="Delete_FolderMessage" xml:space="preserve"><value>Map "{0}" met {1} host(s) verwijderen? Je maakt dit ongedaan door het bestand niet op te slaan.</value></data>
+  <data name="Delete_HostMessage" xml:space="preserve"><value>Host "{0}" verwijderen?</value></data>
+  <data name="Delete_Title" xml:space="preserve"><value>Verwijderen</value></data>
+  <data name="Dialog_FileFilter" xml:space="preserve"><value>Conduit-verbindingsbestanden (*.cdx)|*.cdx|Alle bestanden (*.*)|*.*</value></data>
+  <data name="Dialog_ImportTitle" xml:space="preserve"><value>Kies het masterbestand</value></data>
+  <data name="Dialog_NewTitle" xml:space="preserve"><value>Kies waar het nieuwe verbindingsbestand komt</value></data>
+  <data name="Dialog_OpenTitle" xml:space="preserve"><value>Verbindingsbestand openen</value></data>
+  <data name="Dialog_SaveAsTitle" xml:space="preserve"><value>Verbindingsbestand opslaan als</value></data>
+  <data name="Dialog_SaveTitle" xml:space="preserve"><value>Verbindingsbestand opslaan</value></data>
+  <data name="Empty_Body" xml:space="preserve"><value>Dubbelklik op een host in de lijst, of druk op Ctrl+K en typ de naam. Sessies openen als tabbladen, RDP, SSH en VNC naast elkaar.</value></data>
+  <data name="Empty_QuickConnect" xml:space="preserve"><value>Host zoeken</value></data>
+  <data name="Empty_Title" xml:space="preserve"><value>Geen open sessies</value></data>
+  <data name="Export_DefaultName" xml:space="preserve"><value>{0} master.cdx</value></data>
+  <data name="Export_Done" xml:space="preserve"><value>Geëxporteerd naar {0}. Stuur het bestand en het exportwachtwoord apart.</value></data>
+  <data name="Export_EmptySlots" xml:space="preserve"><value>Credentials als lege vakjes</value></data>
+  <data name="Export_ErrorPassword" xml:space="preserve"><value>Kies een exportwachtwoord van minstens {0} tekens.</value></data>
+  <data name="Export_Export" xml:space="preserve"><value>Exporteren</value></data>
+  <data name="Export_FoldersHeading" xml:space="preserve"><value>Mappen</value></data>
+  <data name="Export_FoldersHint" xml:space="preserve"><value>Kies de mappen die je deelt. Standaard zijn ze allemaal gekozen.</value></data>
+  <data name="Export_FoldersHosts" xml:space="preserve"><value>Mappen en hosts</value></data>
+  <data name="Export_Gateways" xml:space="preserve"><value>RD Gateway-instellingen</value></data>
+  <data name="Export_IncludeHeading" xml:space="preserve"><value>Meenemen</value></data>
+  <data name="Export_Intro" xml:space="preserve"><value>Maak een masterbestand voor collega's. Daarin staan je mappen, hosts en gatewayinstellingen. Credentials worden lege, benoemde vakjes die elke collega één keer invult.</value></data>
+  <data name="Export_NeverExported" xml:space="preserve"><value>Nooit geëxporteerd</value></data>
+  <data name="Export_NoSlots" xml:space="preserve"><value>Voor deze selectie zijn geen credentials nodig.</value></data>
+  <data name="Export_Notes" xml:space="preserve"><value>Notities</value></data>
+  <data name="Export_PasswordHeading" xml:space="preserve"><value>Exportwachtwoord</value></data>
+  <data name="Export_PasswordHint" xml:space="preserve"><value>Beveiligt het masterbestand. Deel het apart met je collega, niet in dezelfde mail of chat.</value></data>
+  <data name="Export_SaveTitle" xml:space="preserve"><value>Masterbestand opslaan</value></data>
+  <data name="Export_Secrets" xml:space="preserve"><value>Wachtwoorden en SSH-sleutels</value></data>
+  <data name="Export_SlotEmpty" xml:space="preserve"><value>Geen gebruikersnaam</value></data>
+  <data name="Export_SlotsHeading" xml:space="preserve"><value>Je collega vult in</value></data>
+  <data name="Export_SlotsHint" xml:space="preserve"><value>Deze credentials komen leeg aan.</value></data>
+  <data name="Export_Summary" xml:space="preserve"><value>{0} mappen, {1} hosts, {2} lege credentials</value></data>
+  <data name="Export_Title" xml:space="preserve"><value>Exporteren zonder credentials</value></data>
+  <data name="Export_Usernames" xml:space="preserve"><value>Gebruikersnamen in de vakjes</value></data>
+  <data name="File_DefaultName" xml:space="preserve"><value>Verbindingen.cdx</value></data>
+  <data name="File_NotFound" xml:space="preserve"><value>{0} bestaat niet meer. Het is uit de recente bestanden gehaald.</value></data>
+  <data name="File_NotFoundTitle" xml:space="preserve"><value>Bestand niet gevonden</value></data>
+  <data name="File_SaveFailed" xml:space="preserve"><value>Het bestand kon niet worden geschreven: {0}</value></data>
+  <data name="File_SaveFailedTitle" xml:space="preserve"><value>Opslaan mislukt</value></data>
+  <data name="File_Saved" xml:space="preserve"><value>Opgeslagen</value></data>
+  <data name="File_Saving" xml:space="preserve"><value>Opslaan…</value></data>
+  <data name="File_Unsaved" xml:space="preserve"><value>Niet-opgeslagen wijzigingen</value></data>
+  <data name="HostKey_ConnectOnce" xml:space="preserve"><value>Eenmalig verbinden</value></data>
+  <data name="HostKey_Fingerprint" xml:space="preserve"><value>Vingerafdruk</value></data>
+  <data name="HostKey_Host" xml:space="preserve"><value>Host</value></data>
+  <data name="HostKey_KeyType" xml:space="preserve"><value>Sleuteltype</value></data>
+  <data name="HostKey_MismatchMessage" xml:space="preserve"><value>De hostsleutel van {0} wijkt af van de sleutel die je eerder vertrouwde. Iemand kan de verbinding onderscheppen, of de server is opnieuw geïnstalleerd. Ga alleen verder als je weet waarom de sleutel is veranderd.</value></data>
+  <data name="HostKey_MismatchPill" xml:space="preserve"><value>Sleutel gewijzigd</value></data>
+  <data name="HostKey_MismatchTitle" xml:space="preserve"><value>Hostsleutel gewijzigd</value></data>
+  <data name="HostKey_Replace" xml:space="preserve"><value>Sleutel vervangen en verbinden</value></data>
+  <data name="HostKey_StoredFingerprint" xml:space="preserve"><value>Eerder vertrouwd</value></data>
+  <data name="HostKey_Trust" xml:space="preserve"><value>Vertrouwen en verbinden</value></data>
+  <data name="HostKey_UnknownMessage" xml:space="preserve"><value>Dit is de eerste verbinding met {0}. Controleer of de vingerafdruk overeenkomt met de server voordat je hem vertrouwt.</value></data>
+  <data name="HostKey_UnknownTitle" xml:space="preserve"><value>Onbekende hostsleutel</value></data>
+  <data name="Import_Apply" xml:space="preserve"><value>Bijwerken</value></data>
+  <data name="Import_Confirm" xml:space="preserve"><value>Mappen en hosts worden toegevoegd, bijgewerkt of verwijderd zodat ze gelijk zijn aan het masterbestand. Je eigen credentials blijven staan.</value></data>
+  <data name="Import_PasswordMessage" xml:space="preserve"><value>Vul het exportwachtwoord van {0} in. Je collega deelt dat apart.</value></data>
+  <data name="Import_PasswordTitle" xml:space="preserve"><value>Wachtwoord masterbestand</value></data>
+  <data name="Import_Result" xml:space="preserve"><value>{0} toegevoegd, {1} bijgewerkt, {2} verwijderd. {3} nieuwe credential(s) om in te vullen op de pagina Credentialkluis.</value></data>
+  <data name="Import_Title" xml:space="preserve"><value>Bijwerken uit masterbestand</value></data>
+  <data name="Info_About" xml:space="preserve"><value>Remote connection manager voor RDP, SSH en VNC, met RD Gateway-ondersteuning en deelbare masterbestanden.</value></data>
+  <data name="Info_ChannelHint" xml:space="preserve"><value>Een ander kanaal geldt vanaf de volgende updatecontrole.</value></data>
+  <data name="Info_Check" xml:space="preserve"><value>Controleren op updates</value></data>
+  <data name="Info_Progress" xml:space="preserve"><value>Voortgang download</value></data>
+  <data name="Info_StatusAvailable" xml:space="preserve"><value>Versie {0} is beschikbaar.</value></data>
+  <data name="Info_StatusChecking" xml:space="preserve"><value>Controleren op updates…</value></data>
+  <data name="Info_StatusDownloading" xml:space="preserve"><value>Update wordt gedownload. Conduit start opnieuw zodra die klaar is.</value></data>
+  <data name="Info_StatusFailed" xml:space="preserve"><value>Updatecontrole mislukt: {0}</value></data>
+  <data name="Info_StatusNotChecked" xml:space="preserve"><value>Nog niet gecontroleerd.</value></data>
+  <data name="Info_StatusNotInstalled" xml:space="preserve"><value>Updates werken alleen als Conduit met de installer is geïnstalleerd. Deze kopie is dat niet.</value></data>
+  <data name="Info_StatusUpToDate" xml:space="preserve"><value>Je hebt de nieuwste versie.</value></data>
+  <data name="Info_Title" xml:space="preserve"><value>Info en updates</value></data>
+  <data name="Info_UpdateNow" xml:space="preserve"><value>Nu bijwerken</value></data>
+  <data name="Info_Version" xml:space="preserve"><value>Versie</value></data>
+  <data name="Lock_ClosesSessions" xml:space="preserve"><value>Vergrendelen slaat het bestand op en sluit {0} open sessie(s).</value></data>
+  <data name="Lock_Confirm" xml:space="preserve"><value>Vergrendelen en sessies sluiten</value></data>
+  <data name="Lock_Title" xml:space="preserve"><value>Bestand vergrendelen</value></data>
+  <data name="Menu_ChangePassword" xml:space="preserve"><value>Masterwachtwoord wijzigen…</value></data>
+  <data name="Menu_Export" xml:space="preserve"><value>Exporteren zonder credentials…</value></data>
+  <data name="Menu_File" xml:space="preserve"><value>_Bestand</value></data>
+  <data name="Menu_FileName" xml:space="preserve"><value>Menu Bestand</value></data>
+  <data name="Menu_Import" xml:space="preserve"><value>Importeren / bijwerken uit masterbestand…</value></data>
+  <data name="Menu_Lock" xml:space="preserve"><value>Bestand vergrendelen</value></data>
+  <data name="Menu_NewFile" xml:space="preserve"><value>Nieuw verbindingsbestand</value></data>
+  <data name="Menu_Open" xml:space="preserve"><value>Openen…</value></data>
+  <data name="Menu_Recent" xml:space="preserve"><value>Recente bestanden</value></data>
+  <data name="Menu_Save" xml:space="preserve"><value>Opslaan</value></data>
+  <data name="Menu_SaveAs" xml:space="preserve"><value>Opslaan als…</value></data>
+  <data name="Nav_Info" xml:space="preserve"><value>Info en updates</value></data>
+  <data name="Nav_Settings" xml:space="preserve"><value>Instellingen</value></data>
+  <data name="Nav_Vault" xml:space="preserve"><value>Credentialkluis</value></data>
+  <data name="Prompt_ConnectionTitle" xml:space="preserve"><value>Aanmelden bij {0}</value></data>
+  <data name="Prompt_GatewayTitle" xml:space="preserve"><value>Aanmelden bij gateway {0}</value></data>
+  <data name="Prompt_Message" xml:space="preserve"><value>Vul het account voor deze verbinding in. Het wordt alleen voor deze sessie gebruikt.</value></data>
+  <data name="Prompt_SaveToVault" xml:space="preserve"><value>Opslaan in de kluis als "{0}"</value></data>
+  <data name="Prompt_SlotMessage" xml:space="preserve"><value>Credential "{0}" heeft nog geen wachtwoord. Vul het in om te verbinden.</value></data>
+  <data name="Props_AccessBody" xml:space="preserve"><value>Zodra Conduit met een verbindingsserver werkt, geef je hier Entra ID-groepen toegang tot deze map. In een losstaand bestand is alles van jou.</value></data>
+  <data name="Props_AccessHeading" xml:space="preserve"><value>Toegang</value></data>
+  <data name="Props_AccessPlanned" xml:space="preserve"><value>Met de verbindingsserver</value></data>
+  <data name="Props_AddressPlaceholder" xml:space="preserve"><value>hostnaam of IP-adres</value></data>
+  <data name="Props_AdminSession" xml:space="preserve"><value>Verbinden met de beheersessie (console)</value></data>
+  <data name="Props_AgentForwarding" xml:space="preserve"><value>SSH-agent doorsturen</value></data>
+  <data name="Props_Auto" xml:space="preserve"><value>auto</value></data>
+  <data name="Props_Clipboard" xml:space="preserve"><value>Klembord</value></data>
+  <data name="Props_CreateHost" xml:space="preserve"><value>Host maken</value></data>
+  <data name="Props_CredAsk" xml:space="preserve"><value>Altijd vragen</value></data>
+  <data name="Props_CredAskHint" xml:space="preserve"><value>Bij elke verbinding invullen</value></data>
+  <data name="Props_CredCustom" xml:space="preserve"><value>Eigen</value></data>
+  <data name="Props_CredCustomHint" xml:space="preserve"><value>Alleen voor deze host</value></data>
+  <data name="Props_CredHeading" xml:space="preserve"><value>Credentials</value></data>
+  <data name="Props_CredHint" xml:space="preserve"><value>Met welk account wordt aangemeld.</value></data>
+  <data name="Props_CredInherit" xml:space="preserve"><value>Overnemen</value></data>
+  <data name="Props_CredInheritHint" xml:space="preserve"><value>Gebruik de instelling van de bovenliggende map</value></data>
+  <data name="Props_CredVault" xml:space="preserve"><value>Uit de kluis</value></data>
+  <data name="Props_CredVaultHint" xml:space="preserve"><value>Kies een benoemde credential</value></data>
+  <data name="Props_DisplayHeading" xml:space="preserve"><value>Schermgrootte</value></data>
+  <data name="Props_DisplayHint" xml:space="preserve"><value>Laat leeg om het tabblad te vullen.</value></data>
+  <data name="Props_Drives" xml:space="preserve"><value>Lokale schijven</value></data>
+  <data name="Props_ErrorAddress" xml:space="preserve"><value>Vul de hostnaam of het IP-adres in.</value></data>
+  <data name="Props_ErrorGatewayHost" xml:space="preserve"><value>Vul de gatewayserver in.</value></data>
+  <data name="Props_ErrorName" xml:space="preserve"><value>Vul een naam in.</value></data>
+  <data name="Props_ErrorNumber" xml:space="preserve"><value>Gebruik hele getallen voor de afmetingen.</value></data>
+  <data name="Props_ErrorPort" xml:space="preserve"><value>Gebruik een poort tussen 1 en 65535.</value></data>
+  <data name="Props_ErrorVault" xml:space="preserve"><value>Kies een credential uit de kluis.</value></data>
+  <data name="Props_FieldAddress" xml:space="preserve"><value>Adres</value></data>
+  <data name="Props_FieldName" xml:space="preserve"><value>Naam</value></data>
+  <data name="Props_FieldNotes" xml:space="preserve"><value>Notities</value></data>
+  <data name="Props_FieldPort" xml:space="preserve"><value>Poort</value></data>
+  <data name="Props_FieldProtocol" xml:space="preserve"><value>Protocol</value></data>
+  <data name="Props_FontSize" xml:space="preserve"><value>Grootte</value></data>
+  <data name="Props_FullScreen" xml:space="preserve"><value>Openen op volledig scherm</value></data>
+  <data name="Props_GatewayBypass" xml:space="preserve"><value>Gateway overslaan voor lokale adressen</value></data>
+  <data name="Props_GatewayCredAsk" xml:space="preserve"><value>Vragen bij verbinden</value></data>
+  <data name="Props_GatewayCredInherit" xml:space="preserve"><value>Overnemen van bovenliggende map</value></data>
+  <data name="Props_GatewayCredentials" xml:space="preserve"><value>Gateway-credentials</value></data>
+  <data name="Props_GatewayHeading" xml:space="preserve"><value>RD Gateway</value></data>
+  <data name="Props_GatewayHint" xml:space="preserve"><value>Stuur RDP-verbindingen via een Remote Desktop Gateway. Onderliggende hosts nemen dit over.</value></data>
+  <data name="Props_GatewayInherit" xml:space="preserve"><value>Overnemen</value></data>
+  <data name="Props_GatewayOff" xml:space="preserve"><value>Uit</value></data>
+  <data name="Props_GatewayOn" xml:space="preserve"><value>Aan</value></data>
+  <data name="Props_GatewayPort" xml:space="preserve"><value>Gatewaypoort</value></data>
+  <data name="Props_GatewayRdpOnly" xml:space="preserve"><value>Een gateway geldt alleen voor RDP-hosts.</value></data>
+  <data name="Props_GatewaySameCredentials" xml:space="preserve"><value>Dezelfde credentials gebruiken als de verbinding</value></data>
+  <data name="Props_GatewayServer" xml:space="preserve"><value>Gatewayserver</value></data>
+  <data name="Props_GatewayServerPlaceholder" xml:space="preserve"><value>rdgw.voorbeeld.nl</value></data>
+  <data name="Props_Height" xml:space="preserve"><value>Hoogte</value></data>
+  <data name="Props_InheritAsk" xml:space="preserve"><value>Gevraagd bij verbinden</value></data>
+  <data name="Props_InheritColCredential" xml:space="preserve"><value>Credential</value></data>
+  <data name="Props_InheritColGateway" xml:space="preserve"><value>Gateway</value></data>
+  <data name="Props_InheritColHost" xml:space="preserve"><value>Host</value></data>
+  <data name="Props_InheritCustom" xml:space="preserve"><value>Eigen</value></data>
+  <data name="Props_InheritDirect" xml:space="preserve"><value>Direct</value></data>
+  <data name="Props_InheritEmptySlot" xml:space="preserve"><value>{0} (nog leeg)</value></data>
+  <data name="Props_InheritFromFolder" xml:space="preserve"><value>van map {0}</value></data>
+  <data name="Props_InheritHeading" xml:space="preserve"><value>Wat neemt elke host over?</value></data>
+  <data name="Props_InheritHint" xml:space="preserve"><value>Voorbeeld inclusief de wijzigingen in dit venster.</value></data>
+  <data name="Props_InheritMore" xml:space="preserve"><value>en nog {0}</value></data>
+  <data name="Props_InheritNoHosts" xml:space="preserve"><value>Deze map heeft nog geen hosts.</value></data>
+  <data name="Props_InheritOnHost" xml:space="preserve"><value>ingesteld op de host</value></data>
+  <data name="Props_KeepPassword" xml:space="preserve"><value>Laat leeg om het opgeslagen wachtwoord te houden.</value></data>
+  <data name="Props_NoOptions" xml:space="preserve"><value>Nog geen opties voor dit protocol.</value></data>
+  <data name="Props_PortDefault" xml:space="preserve"><value>standaard {0}</value></data>
+  <data name="Props_Printers" xml:space="preserve"><value>Printers</value></data>
+  <data name="Props_ResourcesHeading" xml:space="preserve"><value>Lokale bronnen</value></data>
+  <data name="Props_ResourcesHint" xml:space="preserve"><value>Wat deze computer deelt met de externe sessie.</value></data>
+  <data name="Props_SectionAccess" xml:space="preserve"><value>Toegang</value></data>
+  <data name="Props_SectionCredentials" xml:space="preserve"><value>Credentials en gateway</value></data>
+  <data name="Props_SectionDisplay" xml:space="preserve"><value>Weergave</value></data>
+  <data name="Props_SectionGeneral" xml:space="preserve"><value>Algemeen</value></data>
+  <data name="Props_SectionResources" xml:space="preserve"><value>Lokale bronnen</value></data>
+  <data name="Props_Sections" xml:space="preserve"><value>Onderdelen</value></data>
+  <data name="Props_TerminalFont" xml:space="preserve"><value>Lettertype</value></data>
+  <data name="Props_TerminalHeading" xml:space="preserve"><value>Terminal</value></data>
+  <data name="Props_TerminalHint" xml:space="preserve"><value>Lettertype voor de terminal van deze host.</value></data>
+  <data name="Props_TitleFolder" xml:space="preserve"><value>Eigenschappen map</value></data>
+  <data name="Props_TitleHost" xml:space="preserve"><value>Eigenschappen host</value></data>
+  <data name="Props_TitleNewHost" xml:space="preserve"><value>Nieuwe host</value></data>
+  <data name="Props_VaultCredential" xml:space="preserve"><value>Credential</value></data>
+  <data name="Props_VaultEmpty" xml:space="preserve"><value>De kluis is leeg. Voeg eerst credentials toe op de pagina Credentialkluis.</value></data>
+  <data name="Props_Width" xml:space="preserve"><value>Breedte</value></data>
+  <data name="Quick_Name" xml:space="preserve"><value>Snel verbinden</value></data>
+  <data name="Quick_NoResults" xml:space="preserve"><value>Geen host met deze naam of dit adres.</value></data>
+  <data name="Quick_Placeholder" xml:space="preserve"><value>Zoek een host en verbind</value></data>
+  <data name="Quick_Results" xml:space="preserve"><value>Gevonden hosts</value></data>
+  <data name="Rdp_DisconnectCode" xml:space="preserve"><value>Verbinding verbroken (code {0})</value></data>
+  <data name="Session_ConnectedTo" xml:space="preserve"><value>Verbonden met {0}</value></data>
+  <data name="Session_ConnectingTo" xml:space="preserve"><value>Verbinden met {0}…</value></data>
+  <data name="Session_Disconnected" xml:space="preserve"><value>Sessie beëindigd</value></data>
+  <data name="Session_ErrorReason" xml:space="preserve"><value>Verbinding mislukt: {0}</value></data>
+  <data name="Session_FailedTo" xml:space="preserve"><value>Verbinden met {0} is mislukt</value></data>
+  <data name="Session_Reconnect" xml:space="preserve"><value>Opnieuw verbinden</value></data>
+  <data name="Settings_Body" xml:space="preserve"><value>Deze gelden voor deze computer, niet voor het verbindingsbestand.</value></data>
+  <data name="Settings_Channel" xml:space="preserve"><value>Updatekanaal</value></data>
+  <data name="Settings_ChannelHint" xml:space="preserve"><value>Productie krijgt geteste versies. Test krijgt nieuwe builds als eerste.</value></data>
+  <data name="Settings_FileLocation" xml:space="preserve"><value>Instellingenbestand</value></data>
+  <data name="Settings_FileLocationHint" xml:space="preserve"><value>Bevat alleen voorkeuren. Credentials staan in je versleutelde verbindingsbestand.</value></data>
+  <data name="Settings_Language" xml:space="preserve"><value>Taal</value></data>
+  <data name="Settings_LanguageDutch" xml:space="preserve"><value>Nederlands</value></data>
+  <data name="Settings_LanguageEnglish" xml:space="preserve"><value>English</value></data>
+  <data name="Settings_LanguageHint" xml:space="preserve"><value>Wijzigt meteen, opnieuw starten is niet nodig.</value></data>
+  <data name="Settings_Reopen" xml:space="preserve"><value>Laatste bestand openen bij starten</value></data>
+  <data name="Settings_ReopenHint" xml:space="preserve"><value>Conduit vraagt nog steeds om het masterwachtwoord.</value></data>
+  <data name="Settings_Theme" xml:space="preserve"><value>Thema</value></data>
+  <data name="Settings_ThemeDark" xml:space="preserve"><value>Donker</value></data>
+  <data name="Settings_ThemeHint" xml:space="preserve"><value>Ook te wisselen via de titelbalk.</value></data>
+  <data name="Settings_ThemeLight" xml:space="preserve"><value>Licht</value></data>
+  <data name="Settings_Title" xml:space="preserve"><value>Instellingen</value></data>
+  <data name="Shortcut_QuickConnect" xml:space="preserve"><value>Ctrl K</value></data>
+  <data name="Ssh_AuthFailed" xml:space="preserve"><value>Aanmelden mislukt: de gebruikersnaam, het wachtwoord of de sleutel werd niet geaccepteerd.</value></data>
+  <data name="Ssh_ConnectingTo" xml:space="preserve"><value>Verbinden met {0}…</value></data>
+  <data name="Ssh_Ended" xml:space="preserve"><value>Sessie beëindigd.</value></data>
+  <data name="Ssh_HostKeyRejected" xml:space="preserve"><value>Hostsleutel niet vertrouwd. De verbinding is geannuleerd.</value></data>
+  <data name="Ssh_KeyInvalid" xml:space="preserve"><value>De private key kon niet worden gelezen: {0}</value></data>
+  <data name="Ssh_NoUsername" xml:space="preserve"><value>Er is geen gebruikersnaam ingesteld voor deze host. Kies een credential bij de eigenschappen.</value></data>
+  <data name="Ssh_PressEnter" xml:space="preserve"><value>Druk op Enter om opnieuw te verbinden.</value></data>
+  <data name="Ssh_ServerAsks" xml:space="preserve"><value>De server vraagt: {0}</value></data>
+  <data name="Ssh_TerminalFailed" xml:space="preserve"><value>De terminal kon niet worden gestart: {0}</value></data>
+  <data name="Ssh_Timeout" xml:space="preserve"><value>De server reageerde niet op tijd.</value></data>
+  <data name="Ssh_WebViewMissing" xml:space="preserve"><value>SSH-terminals hebben de Microsoft Edge WebView2 Runtime nodig. Installeer deze en probeer het opnieuw.</value></data>
+  <data name="Status_Connected" xml:space="preserve"><value>Verbonden</value></data>
+  <data name="Status_Connecting" xml:space="preserve"><value>Verbinden…</value></data>
+  <data name="Status_CredentialAsked" xml:space="preserve"><value>Credential ingevoerd bij verbinden</value></data>
+  <data name="Status_CredentialFromFolder" xml:space="preserve"><value>Credential overgenomen van map: {0}</value></data>
+  <data name="Status_CredentialOnHost" xml:space="preserve"><value>Credential ingesteld op deze host</value></data>
+  <data name="Status_Disconnected" xml:space="preserve"><value>Verbinding verbroken</value></data>
+  <data name="Status_DocumentSummary" xml:space="preserve"><value>{0} mappen, {1} hosts</value></data>
+  <data name="Status_Failed" xml:space="preserve"><value>Verbinding mislukt</value></data>
+  <data name="Status_Idle" xml:space="preserve"><value>Niet verbonden</value></data>
+  <data name="Status_NoAccount" xml:space="preserve"><value>Geen account</value></data>
+  <data name="Status_RouteDirect" xml:space="preserve"><value>Direct naar {0}:{1}</value></data>
+  <data name="Status_RouteGateway" xml:space="preserve"><value>{2}:{3} via {0}:{1}</value></data>
+  <data name="Tabs_Close" xml:space="preserve"><value>Sessie sluiten</value></data>
+  <data name="Tabs_CloseTooltip" xml:space="preserve"><value>Sessie sluiten (Ctrl+W)</value></data>
+  <data name="Tabs_Name" xml:space="preserve"><value>Open sessies</value></data>
+  <data name="Tabs_NewSession" xml:space="preserve"><value>Nieuwe sessie (Ctrl+K)</value></data>
+  <data name="Title_Language" xml:space="preserve"><value>Taal</value></data>
+  <data name="Title_Maximize" xml:space="preserve"><value>Maximaliseren</value></data>
+  <data name="Title_Minimize" xml:space="preserve"><value>Minimaliseren</value></data>
+  <data name="Title_Restore" xml:space="preserve"><value>Vorig formaat</value></data>
+  <data name="Title_TestBadge" xml:space="preserve"><value>TEST</value></data>
+  <data name="Title_TestTooltip" xml:space="preserve"><value>Je zit op het testkanaal. Updates komen uit de testbranch.</value></data>
+  <data name="Title_ToggleTheme" xml:space="preserve"><value>Wissel tussen donker en licht thema</value></data>
+  <data name="Tree_Add" xml:space="preserve"><value>Map of host toevoegen</value></data>
+  <data name="Tree_Connect" xml:space="preserve"><value>Verbinden</value></data>
+  <data name="Tree_EmptyBody" xml:space="preserve"><value>Begin met een map per klant of omgeving en zet daar hosts in.</value></data>
+  <data name="Tree_EmptyTitle" xml:space="preserve"><value>Nog geen verbindingen</value></data>
+  <data name="Tree_GatewayMarker" xml:space="preserve"><value>GW</value></data>
+  <data name="Tree_GatewayTooltip" xml:space="preserve"><value>Verbindt via een hier ingestelde RD Gateway</value></data>
+  <data name="Tree_Header" xml:space="preserve"><value>Verbindingen</value></data>
+  <data name="Tree_Locked" xml:space="preserve"><value>Het bestand is vergrendeld.</value></data>
+  <data name="Tree_NewFolder" xml:space="preserve"><value>Nieuwe map</value></data>
+  <data name="Tree_NewFolderName" xml:space="preserve"><value>Nieuwe map</value></data>
+  <data name="Tree_NewHost" xml:space="preserve"><value>Nieuwe host</value></data>
+  <data name="Tree_NewHostName" xml:space="preserve"><value>Nieuwe host</value></data>
+  <data name="Tree_Properties" xml:space="preserve"><value>Eigenschappen…</value></data>
+  <data name="Tree_Rename" xml:space="preserve"><value>Naam wijzigen</value></data>
+  <data name="Tree_RenameBox" xml:space="preserve"><value>Nieuwe naam</value></data>
+  <data name="Tree_Resize" xml:space="preserve"><value>Zijbalk breder of smaller maken</value></data>
+  <data name="Tree_Root" xml:space="preserve"><value>Hoogste niveau</value></data>
+  <data name="Unlock_Back" xml:space="preserve"><value>Terug</value></data>
+  <data name="Unlock_ConfirmPassword" xml:space="preserve"><value>Herhaal wachtwoord</value></data>
+  <data name="Unlock_Create" xml:space="preserve"><value>Bestand maken</value></data>
+  <data name="Unlock_CreateFile" xml:space="preserve"><value>Nieuw bestand maken</value></data>
+  <data name="Unlock_CreateHint" xml:space="preserve"><value>Gebruik een lange wachtwoordzin. Een vergeten masterwachtwoord kan niemand herstellen.</value></data>
+  <data name="Unlock_CreateTitle" xml:space="preserve"><value>Verbindingsbestand maken</value></data>
+  <data name="Unlock_ErrorCorrupt" xml:space="preserve"><value>Dit is geen Conduit-bestand, of het is beschadigd.</value></data>
+  <data name="Unlock_ErrorEmpty" xml:space="preserve"><value>Vul het masterwachtwoord in.</value></data>
+  <data name="Unlock_ErrorIo" xml:space="preserve"><value>Het bestand kon niet worden gelezen: {0}</value></data>
+  <data name="Unlock_ErrorMismatch" xml:space="preserve"><value>De wachtwoorden komen niet overeen.</value></data>
+  <data name="Unlock_ErrorTooShort" xml:space="preserve"><value>Gebruik minstens {0} tekens.</value></data>
+  <data name="Unlock_ErrorWrongPassword" xml:space="preserve"><value>Onjuist wachtwoord, of het bestand is buiten Conduit gewijzigd.</value></data>
+  <data name="Unlock_MasterPassword" xml:space="preserve"><value>Masterwachtwoord</value></data>
+  <data name="Unlock_NewMasterPassword" xml:space="preserve"><value>Nieuw masterwachtwoord</value></data>
+  <data name="Unlock_OpenFile" xml:space="preserve"><value>Bestand openen…</value></data>
+  <data name="Unlock_OpenTitle" xml:space="preserve"><value>Bestand ontgrendelen</value></data>
+  <data name="Unlock_OtherFile" xml:space="preserve"><value>Ander bestand openen</value></data>
+  <data name="Unlock_Recent" xml:space="preserve"><value>Recente bestanden</value></data>
+  <data name="Unlock_RouteGateway" xml:space="preserve"><value>Gateway</value></data>
+  <data name="Unlock_RouteName" xml:space="preserve"><value>Jij, via de gateway, naar de server</value></data>
+  <data name="Unlock_RouteServer" xml:space="preserve"><value>Server</value></data>
+  <data name="Unlock_RouteYou" xml:space="preserve"><value>Jij</value></data>
+  <data name="Unlock_Unlock" xml:space="preserve"><value>Ontgrendelen</value></data>
+  <data name="Unlock_WelcomeBody" xml:space="preserve"><value>Je verbindingen, credentials en gateways staan in één versleuteld bestand, beveiligd met een masterwachtwoord.</value></data>
+  <data name="Unlock_WelcomeTitle" xml:space="preserve"><value>Welkom bij Conduit</value></data>
+  <data name="Unsaved_Discard" xml:space="preserve"><value>Niet opslaan</value></data>
+  <data name="Unsaved_Message" xml:space="preserve"><value>{0} heeft wijzigingen die nog niet zijn opgeslagen.</value></data>
+  <data name="Unsaved_Title" xml:space="preserve"><value>Wijzigingen opslaan?</value></data>
+  <data name="Vault_Add" xml:space="preserve"><value>Credential toevoegen</value></data>
+  <data name="Vault_Body" xml:space="preserve"><value>Benoemde credentials die je aan mappen en hosts koppelt. De naam gaat mee in een export, het wachtwoord nooit.</value></data>
+  <data name="Vault_ClearKey" xml:space="preserve"><value>Sleutel verwijderen</value></data>
+  <data name="Vault_Delete" xml:space="preserve"><value>Credential verwijderen</value></data>
+  <data name="Vault_DeleteInUse" xml:space="preserve"><value>"{0}" wordt gebruikt door {1} map(pen) of host(s). Die vragen om credentials tot je een andere kiest.</value></data>
+  <data name="Vault_DeleteMessage" xml:space="preserve"><value>"{0}" verwijderen?</value></data>
+  <data name="Vault_DeleteTitle" xml:space="preserve"><value>Credential verwijderen</value></data>
+  <data name="Vault_EditKey" xml:space="preserve"><value>Tonen en bewerken</value></data>
+  <data name="Vault_Empty" xml:space="preserve"><value>Nog geen credentials. Voeg er een toe, bijvoorbeeld je ADM-account voor een klant.</value></data>
+  <data name="Vault_EmptyBadge" xml:space="preserve"><value>Leeg</value></data>
+  <data name="Vault_FieldDomain" xml:space="preserve"><value>Domein</value></data>
+  <data name="Vault_FieldKey" xml:space="preserve"><value>SSH-privésleutel</value></data>
+  <data name="Vault_FieldName" xml:space="preserve"><value>Naam</value></data>
+  <data name="Vault_FieldPassphrase" xml:space="preserve"><value>Wachtwoordzin van de sleutel</value></data>
+  <data name="Vault_FieldPassword" xml:space="preserve"><value>Wachtwoord</value></data>
+  <data name="Vault_FieldUsername" xml:space="preserve"><value>Gebruikersnaam</value></data>
+  <data name="Vault_KeyPlaceholder" xml:space="preserve"><value>Plak de privésleutel (PEM / OpenSSH)</value></data>
+  <data name="Vault_KeyStored" xml:space="preserve"><value>Er is een sleutel opgeslagen.</value></data>
+  <data name="Vault_ListName" xml:space="preserve"><value>Credentials</value></data>
+  <data name="Vault_NameHint" xml:space="preserve"><value>Bijvoorbeeld "ADM Acme". Collega's zien deze naam in een gedeeld masterbestand.</value></data>
+  <data name="Vault_NewName" xml:space="preserve"><value>Nieuwe credential</value></data>
+  <data name="Vault_NoKey" xml:space="preserve"><value>Geen sleutel opgeslagen.</value></data>
+  <data name="Vault_NotUsed" xml:space="preserve"><value>Door geen enkele map of host gebruikt</value></data>
+  <data name="Vault_RevealPassword" xml:space="preserve"><value>Wachtwoord tonen</value></data>
+  <data name="Vault_Title" xml:space="preserve"><value>Credentialkluis</value></data>
+  <data name="Vault_UsedBy" xml:space="preserve"><value>Gebruikt door {0} map(pen) of host(s)</value></data>
+  <data name="Vnc_NotAvailable" xml:space="preserve"><value>VNC-sessies zijn in deze versie nog niet beschikbaar.</value></data>
+  <data name="Import_ErrorOtherMaster" xml:space="preserve">
+    <value>Dit bestand komt van een ander masterbestand en kan dit bestand niet bijwerken.</value>
+  </data>
+</root>

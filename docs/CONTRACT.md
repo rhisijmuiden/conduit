@@ -1,0 +1,201 @@
+# Conduit v1 contract (Core <-> App)
+
+Solution `Conduit.sln`, .NET 10. `Directory.Build.props` sets `Nullable=enable`, `ImplicitUsings=enable`, `LangVersion=latest`, `TreatWarningsAsErrors=true`, `EnableWindowsTargeting=true`.
+
+| Project | Target | Owner |
+|---|---|---|
+| `src/Conduit.Core` | `net10.0` (no Windows deps) | JuniorPiet |
+| `tests/Conduit.Core.Tests` | `net10.0`, xunit.v3 | JuniorPiet |
+| `src/Conduit.App` | `net10.0-windows`, WPF + `UseWindowsForms` | DesignPiet (shell/UI), JuniorPiet (sessions, updates) |
+
+## Namespace `Conduit.Core.Model`
+All model classes are mutable POCOs, serialised with System.Text.Json source generation.
+
+```csharp
+public enum Protocol { Rdp, Ssh, Vnc }
+public enum CredentialMode { Inherit, Vault, Ask, Custom }   // Custom = inline on host
+public enum GatewayMode { Inherit, Off, On }
+
+public sealed class Credential {            // lives in Vault
+  Guid Id; string Name;                     // "ADM Acme" (a slot name, survives export)
+  string? Username; string? Domain;
+  string? Password; string? PrivateKeyPem; string? Passphrase;  // secrets, never exported
+  bool IsEmptySlot => Username is null && Password is null && PrivateKeyPem is null;
+}
+
+public sealed class CredentialRef { CredentialMode Mode; Guid? VaultId; Credential? Inline; }
+
+public sealed class GatewaySettings {
+  GatewayMode Mode; string? Host; int Port = 443;
+  CredentialRef Credentials;                // gateway credentials, separate from the connection's
+  bool UseConnectionCredentials; bool BypassForLocal = true;
+}
+
+public sealed class RdpOptions { int? Width; int? Height; bool FullScreen; bool RedirectClipboard = true; bool RedirectDrives; bool RedirectPrinters; bool AdminSession; }
+public sealed class SshOptions { string? TerminalFont; int FontSize = 13; bool AgentForwarding; }
+
+public sealed class Folder {
+  Guid Id; string Name; List<Folder> Folders; List<HostEntry> Hosts;
+  CredentialRef Credentials;   // default Mode = Inherit
+  GatewaySettings Gateway;     // default Mode = Inherit
+  string? Notes;
+}
+
+public sealed class HostEntry {
+  Guid Id; string Name; string Address; int? Port; Protocol Protocol;
+  CredentialRef Credentials; GatewaySettings Gateway;   // default Inherit
+  RdpOptions Rdp; SshOptions Ssh; string? Notes;
+}
+
+public sealed class ConnectionDocument {
+  int SchemaVersion = 1; Guid DocumentId;
+  Guid? MasterDocumentId;                   // set when created from a shared master export
+  Folder Root;                              // root folder "/" (name not shown)
+  List<Credential> Vault;
+  DocumentSettings Settings;                // e.g. last-opened tabs (optional)
+}
+```
+
+## Namespace `Conduit.Core.Resolution`
+```csharp
+public sealed record ResolvedCredential(Credential? Credential, bool MustPrompt, string SourceDescription, Guid? SourceFolderId);
+public sealed record ResolvedGateway(bool Enabled, string? Host, int Port, ResolvedCredential? Credentials, bool BypassForLocal, Guid? SourceFolderId);
+public sealed record ResolvedConnection(HostEntry Host, string Address, int Port, ResolvedCredential Credentials, ResolvedGateway Gateway);
+
+public static class ConnectionResolver {
+  // Walks from host up to root. Inherit = ask parent; root Inherit = MustPrompt.
+  // Default ports: RDP 3389, SSH 22, VNC 5900. Gateway only applies to Rdp.
+  // UseConnectionCredentials => gateway uses the connection's resolved credentials.
+  public static ResolvedConnection Resolve(ConnectionDocument doc, Guid hostId);
+  public static IReadOnlyList<Folder> PathTo(ConnectionDocument doc, Guid nodeId); // root..parent
+}
+```
+
+## Namespace `Conduit.Core.Storage` — file format `.cdx`
+```
+magic "CDX1" (4 bytes) | header length (uint32 LE) | header JSON (UTF-8) | ciphertext | tag (16 bytes)
+header: { "v":1, "kdf":"argon2id", "m":65536, "t":3, "p":2, "salt":b64(16), "nonce":b64(12) }
+cipher: AES-256-GCM, key = Argon2id(masterPassword, salt), AAD = magic + header bytes
+plaintext: UTF-8 JSON of ConnectionDocument
+```
+```csharp
+public sealed class WrongPasswordException : Exception;
+public sealed class CorruptFileException : Exception;
+public static class ConnectionFile {
+  public static Task SaveAsync(string path, ConnectionDocument doc, ReadOnlyMemory<char> masterPassword, CancellationToken ct = default); // atomic: write temp + File.Replace/Move, keep .bak
+  public static Task<ConnectionDocument> LoadAsync(string path, ReadOnlyMemory<char> masterPassword, CancellationToken ct = default);
+  public static Task ChangePasswordAsync(string path, ReadOnlyMemory<char> oldPw, ReadOnlyMemory<char> newPw, CancellationToken ct = default);
+}
+```
+Zero key material after use (`CryptographicOperations.ZeroMemory`). KDF parameters are read from the header so they can be raised later.
+
+## Namespace `Conduit.Core.Sharing`
+```csharp
+public sealed class ExportOptions { bool IncludeGateways = true; bool IncludeUsernames; bool IncludeNotes = true; ISet<Guid>? FolderIds; /* null = all */ }
+public static class MasterExport {
+  // Deep copy; every Vault credential becomes an empty slot (same Id + Name, Username kept only if IncludeUsernames, secrets null).
+  // Inline (Custom) host credentials become new empty vault slots named "<host> credential". Sets MasterDocumentId = source DocumentId.
+  public static ConnectionDocument CreateShareable(ConnectionDocument source, ExportOptions options);
+  // Brings folders/hosts from master into local: add new, update changed (match by Id), remove those deleted in master.
+  // Local vault secrets are kept (match slot by Id); new slots are added empty. Returns a summary.
+  public static MergeResult UpdateFromMaster(ConnectionDocument local, ConnectionDocument master);
+}
+public sealed record MergeResult(int Added, int Updated, int Removed, int NewEmptySlots);
+```
+Export may be saved with its own password via `ConnectionFile.SaveAsync`.
+
+## Namespace `Conduit.Core.Updates`
+```csharp
+public enum UpdateChannel { Production, Test }   // maps to Velopack channels "prod" and "test", git branches main / test
+public interface IUpdateService { string CurrentVersion { get; } UpdateChannel Channel { get; set; } Task<UpdateInfo?> CheckAsync(CancellationToken ct); Task DownloadAndRestartAsync(UpdateInfo info, IProgress<int>? progress, CancellationToken ct); }
+public sealed record UpdateInfo(string Version, string? ReleaseNotesMarkdown);
+```
+
+## App rules
+- UI text only through `Resources/Strings.resx` (EN) and `Strings.nl.resx` (NL). Language switch at runtime without restart.
+- Themes from `brand/tokens.json` -> `Themes/Dark.xaml`, `Themes/Light.xaml`; switch at runtime.
+- Layout per the sketch: https://claude.ai/artifact/11Gxbd6wVACinCcnfKh7Jx
+- MVVM with CommunityToolkit.Mvvm. Session hosts implement `ISessionView` (Connect/Disconnect, Title, Protocol, State) so tabs can mix RDP, SSH and VNC.
+- Packages: WPF-UI, CommunityToolkit.Mvvm, RoyalApps.Community.Rdp.WinForms (RDP + RD Gateway), SSH.NET, Velopack, Konscious.Security.Cryptography.Argon2 (Core).
+
+## Additions by JuniorPiet
+Public additions on top of the contract above (contract API exists as written).
+
+- **Solution**: `dotnet new sln` produced `Conduit.slnx` (not `.sln`).
+- **Tests**: `tests/Conduit.Core.Tests` runs on VSTest (`UseMicrosoftTestingPlatformRunner=false`, `IsTestingPlatformApplication=false`) so plain `dotnet test` works on the .NET 10 SDK without a `global.json`.
+- **Model defaults**: all `Id`s default to `Guid.NewGuid()`, collections and sub-objects are never null, `Protocol` defaults to `Rdp`. JSON is camelCase, enums as strings, nulls omitted.
+- `Credential.HasSecret` (`[JsonIgnore]`): `Password` or `PrivateKeyPem` is set.
+- `DocumentSettings { List<Guid> OpenHostIds; Guid? SelectedNodeId; }`.
+- `ConnectionDocument.MasterNodeIds` (`List<Guid>`): ids of folders/hosts known from the master at the last export/update. Used by `UpdateFromMaster` to tell "deleted in master" from "added locally".
+- `Conduit.Core.Model.DocumentQueries` (extension methods): `EnumerateFolders()` (excl. root), `EnumerateHosts()` (host + parent), `FindHost(id)`, `FindFolder(id)` (incl. root), `FindVaultCredential(id)`.
+- `DocumentQueries.CountCredentialUsage()` -> `Dictionary<Guid,int>`: nodes (folders incl. root, hosts) that use each vault slot through connection or gateway credentials, a node counts once (DevPiet; used by the vault page).
+- `ConnectionResolver.DefaultPort(Protocol)` and constants `DefaultRdpPort/DefaultSshPort/DefaultVncPort`. `Resolve`/`PathTo` throw `KeyNotFoundException` for unknown ids.
+
+### Behaviour decisions
+- **MustPrompt** is true for `Ask`, root `Inherit`, a missing vault slot / inline credential, and a credential without password and key. In the last case `Credential` is still set (username prefill, slot name).
+- **SourceFolderId** = folder the setting came from; `null` = set on the host itself. `SourceDescription` is English debug text; the UI should build its own (localised) text from `SourceFolderId` and the credential.
+- **Gateway**: root `Inherit` = Off. Disabled gateway = `Enabled=false, Port=443, Credentials=null`. Gateway credentials with mode `Inherit` walk up from the node that switched the gateway on, through the ancestors' `Gateway.Credentials` (whatever their gateway mode); root `Inherit` = MustPrompt.
+- **Errors**: `WrongPasswordException` = GCM tag mismatch, i.e. wrong password **or** modified ciphertext/tag/header (AES-GCM cannot tell them apart). `CorruptFileException` = bad magic, truncated file, bad header length, unreadable header JSON, unsupported `v`/`kdf`, wrong salt/nonce length, KDF params out of range (m <= 1 GiB, t <= 10, p <= 16, m x t <= 2 GiB; tightened by SecPiet), a file over 256 MiB, or decrypted JSON that is not a document. Empty master password => `ArgumentException`.
+- **Save**: new salt + nonce every save; writes `<path>.tmp`, then `File.Replace(tmp, path, path.bak)` (or `File.Move` for a new file). Load always uses the header's KDF params.
+- **Export**: new `DocumentId`; `MasterDocumentId = source.MasterDocumentId ?? source.DocumentId`; `Settings` reset. Domain is dropped together with Username unless `IncludeUsernames`. Inline credentials on hosts **and folders** (connection and gateway) become vault slots named `"<node> credential"` / `"<node> gateway credential"`, with a **deterministic id** derived from the node id, so a re-export keeps the same slot and the colleague's secret survives `UpdateFromMaster`. `IncludeGateways=false` resets every gateway to `Inherit` (= Off). With `FolderIds`, the selected folders keep their subtree, ancestors are kept as empty containers (their credential/gateway settings stay, so inheritance works), root hosts are dropped unless the root id is selected, and unused vault slots are dropped.
+- **UpdateFromMaster**: throws `InvalidOperationException` if `local.MasterDocumentId` points to another master. The folder tree is taken from the master; local changes to master nodes are overwritten. Local-only nodes are kept under their old parent (root if that parent is gone). Counts are folders + hosts. Vault: matched slots keep local secrets/username, name follows master; new master slots are added empty (username kept if the master has one); local-only slots stay.
+
+### Known SSH hosts (session hosts round)
+- `ConnectionDocument.KnownHosts` (`List<KnownHost>`): `KnownHost { string Host; int Port; string KeyType; string Fingerprint; DateTimeOffset? AddedUtc; }`. Host is stored trimmed + lower case; Fingerprint is the unpadded base64 SHA-256 (OpenSSH style, a leading `SHA256:` is stripped).
+- `Conduit.Core.Model.KnownHostQueries`: `CheckHostKey(host, port, keyType, fingerprint)` -> `HostKeyStatus { Unknown, Trusted, Mismatch }`, `TrustHostKey(...)` (adds or replaces the entry for host+port+keyType), `FindKnownHost(host, port, keyType)`.
+- A key of another type than the stored one counts as `Unknown` (SSH.NET does not prefer known key types), not `Mismatch`.
+- Host keys are not secret: they are encrypted with the file like everything else and **are kept in master exports** (`CreateShareable` copies them), so colleagues start with the same trusted keys. `UpdateFromMaster` leaves the local list alone.
+
+### App: session hosts and updates (JuniorPiet)
+- `Views/Sessions/SessionViewBase`: shared `ISessionView` plumbing (state on the UI thread, status overlay with reconnect, content slot). `ConnectAsync` never throws: errors end in `Failed` with a localized `LastError`. Overlay and HwndHost content are never visible together (airspace).
+- `SessionFactory(IHostKeyStore)` replaces `PlaceholderSessionFactory` (removed with `PlaceholderSessionView` and the `Session_PreviewNote` key).
+- **RDP** `RdpSessionView`: `RoyalApps.Community.Rdp.WinForms` 2.1.1 `RdpControl` (embedded mode) in a `WindowsFormsHost`. Maps address/port, username/domain/password, NLA on, `RdpOptions` (fixed size -> SmartSizing, else SmartReconnect to follow the tab; full screen; clipboard/drive/printer redirection; `ConnectToAdministerServer`), auto-reconnect, RD Gateway (`BypassLocalAddresses` or `Always`, explicit profile, `host:port` when port != 443, separate gateway credentials, `GatewayCredSharing` when the resolver returned the connection credential for the gateway).
+- **SSH** `SshSessionView`: SSH.NET 2026.0.1, `xterm-256color` shell stream, auth = private key (+ passphrase) and/or password + keyboard-interactive (hidden prompts answered with the password). Terminal = `TerminalWebView`: WebView2 1.0.4402.50 + xterm.js 6.0.0 + addon-fit 0.11.0 (from the npm registry tarballs, sha512 checked, files verbatim under `src/Conduit.App/Assets/terminal/` with their MIT licences) served from embedded resources at `https://conduit.terminal/`. WebView2 user data: `%LocalAppData%\Conduit\WebView2`. Status lines are written into the terminal; Enter reconnects after an end/failure.
+- **Host keys**: `Services/IHostKeyStore` / `DocumentHostKeyStore` (uses `MainViewModel.CurrentDocument`, trusting marks the file dirty). Unknown key -> `HostKeyPromptWindow` (Cancel / Connect once / Trust and connect); changed key -> warning variant, Cancel focused, "Replace key and connect" as danger button.
+- **VNC** `VncSessionView`: not available yet; the tab fails with `Vnc_NotAvailable`. `RemoteViewing` 1.1.0 only ships `lib/net35` (NU1701 on net10.0-windows, warnings are errors), so it was not added.
+- **Updates** `Services/VelopackUpdateService` (Velopack 1.2.161): `GithubSource("https://github.com/rhisijmuiden/conduit", token, prerelease: Test)`, `ExplicitChannel` `prod` / `test`, `AllowVersionDowngrade` on Production (switching back from Test). Not installed via Velopack -> `IsInstalled=false` (App interface `IUpdateInstallState`), `CheckAsync` returns null and the Info dialog shows `Info_StatusNotInstalled`. Token: env `CONDUIT_UPDATE_TOKEN`, else `AppSettings.UpdateTokenProtected` (DPAPI, current user; no UI yet).
+- **Entry point**: `Program.Main` (`StartupObject`) runs `VelopackApp.Build().Run()` before WPF; `App.xaml` is a `Page` now, not the `ApplicationDefinition`.
+
+## App notes by DesignPiet
+Seams in `src/Conduit.App` that the next Piet plugs into. Shell code only talks to these.
+
+**Sessions** (`Views/Sessions/ISessionView.cs`)
+```csharp
+public enum SessionState { Idle, Connecting, Connected, Disconnected, Failed }
+public sealed record SessionConnectRequest(ResolvedConnection Connection, Credential? Credential, Credential? GatewayCredential);
+public interface ISessionView : IDisposable {
+  string Title { get; } Protocol Protocol { get; } SessionState State { get; } string? LastError { get; }
+  FrameworkElement View { get; }                       // placed in the tab content area
+  event EventHandler? StateChanged;                    // raise on the UI thread
+  Task ConnectAsync(SessionConnectRequest request, CancellationToken ct = default);
+  void Disconnect();
+}
+public interface ISessionFactory { ISessionView Create(SessionConnectRequest request); }
+```
+- The shell resolves credentials before `Create`: `MustPrompt` is answered by a prompt dialog (optionally saved into the empty vault slot), gateway credentials are prompted separately unless `UseConnectionCredentials`. Hosts never prompt and never persist credentials.
+- Every open session's `View` stays in the visual tree; inactive tabs are only `Collapsed`, so ActiveX / `WindowsFormsHost` hosts are not re-created on tab switch. `Dispose` is called once after the tab closes.
+- `PlaceholderSessionFactory` returned a preview view per protocol; replaced by `SessionFactory` (see Additions by JuniorPiet).
+
+**Updates**: `App.xaml.cs` creates `VelopackUpdateService` (was `FakeUpdateService`); the Info dialog and Settings page already drive `Channel`, `CheckAsync` and `DownloadAndRestartAsync`. The channel is stored in `%AppData%\Conduit\settings.json` (preferences only, no secrets).
+
+**File lifecycle**: `Services/DocumentSession` owns the open `ConnectionDocument`, its path and the master password as a `char[]` (wiped on lock/close). Passwords come from `PasswordBox.SecurePassword` via `SecretText.ToChars`. Change master password re-saves the whole document with the new password (so unsaved edits are included) instead of `ConnectionFile.ChangePasswordAsync`. Master and export passwords need at least 10 characters (`UnlockViewModel.MinPasswordLength`).
+
+**Theme and text**: brushes are `{Name}Brush` / colours `{Name}Color` for every token in `brand/tokens.json`, plus derived `Hover`, `Pressed`, `{Rdp,Ssh,Vnc,Warning,Accent,Danger}Tint` (opaque), `Focus`, `Success`, `InputBg`, `Scrim`, `TitleBar`, `Danger`. Regenerate with `python3 src/Conduit.App/Themes/generate-themes.py` (prints WCAG checks). `Danger` is not in `tokens.json` yet (proposal: add it there). Fonts: `UiFont`, `MonoFont`. UI text: `{l:Loc Key}` in XAML, `Loc.Get/Format` in code; check with `python3 src/Conduit.App/Resources/check-strings.py`.
+
+## Performance notes by DevPiet
+Measured on the dev box (4 cores, .NET 10, Release) with a generated document of 5,000 hosts / 500 folders / 200 vault credentials.
+
+- **Lookups stay linear, no index**: the model is edited in place by the App, so an index would need invalidation on every edit. `FindHost` ~5 us, `Resolve` ~7 us, no allocations.
+- **Cloning** (`Serialization/Cloner`) is hand-written; **node comparison** in `UpdateFromMaster` uses `Serialization/ModelComparer`. Both must list every model property: `ClonerTests` / `ModelComparerTests` fill every public property through reflection and fail when one is missed. Adding a property to the model = add it to both.
+- **Plaintext buffers**: `ConnectionFile` serializes into `Storage/SensitiveBufferWriter` (pinned, wiped on growth and dispose, never from `ArrayPool`) and decrypts into a pinned array that is wiped. Production KDF unchanged (m=64 MiB, t=3, p=2: ~125 ms here); `SaveAsync`/`LoadAsync` run it on the thread pool.
+- **SSH output**: `Conduit.Core.Sessions.OutputCoalescer` batches reads for the UI thread: an idle terminal gets the first chunk at once, under load deliveries are >= 8 ms apart, a 256 KiB batch is sent at once and the reader waits while it is pending (backpressure). `FlushSoon()` before posting the "ended" line keeps the order. `TerminalWebView.WriteBytes` builds the `out` message in one string without the reflection serializer.
+- **SSH keyboard-interactive**: hidden prompts that look like a password prompt (password / wachtwoord / passwort / ...) get the stored password; every other prompt (OTP, MFA, second factor after a key) is asked with `PasswordPromptWindow` ("The server asks: ..."). Keyboard-interactive is now offered also when no password is stored. Agent forwarding: not supported by SSH.NET, `SshOptions.AgentForwarding` is ignored.
+- **Updates**: `AllowVersionDowngrade` only when the channel is Production and the installed package was built for another channel (`VelopackLocator.Current.Channel`), i.e. right after switching back from Test.
+- **Tree**: every TreeView level uses a `VirtualizingStackPanel` (recycling, pixel scrolling). Connected dots are recomputed with one pass over the sessions and one over the tree.
+
+## Security notes by SecPiet
+Full review: `docs/SECURITY_REVIEW.md`.
+
+- **KDF caps** (`ConnectionFile`): header params must satisfy m <= 1 GiB, t <= 10, p <= 16 and m x t <= 2 GiB (the default 64 MiB x 3 is ~10x below), files over 256 MiB (`MaxFileLength`) are refused unread. A shared file is untrusted input and the KDF runs before the password is checked.
+- **Backup after a password change**: `ConnectionFile.BackupPath(path)` / `DeleteBackup(path)` (public). `ChangePasswordAsync` and `DocumentSession.ChangePasswordAsync` delete the `.bak`, which would otherwise still open with the old password.
+- **RDP server authentication**: `RdpSessionView` sets `AuthenticationLevel = PromptIfAuthenticationFails` (mstsc behaviour). The RoyalApps default is `NoAuthenticationOfServer`.
