@@ -29,7 +29,7 @@
     <conv:NullToVisibilityConverter x:Key="NullToVis" />
     <conv:InverseBoolConverter x:Key="InverseBool" />
     <conv:EnumEqualsConverter x:Key="EnumEquals" />
-    <conv:ProtocolTagConverter x:Key="ProtocolTag" />
+    <conv:ProtocolTagConverter x:Key="ProtocolTagConv" />
     <conv:DepthToIndentConverter x:Key="DepthToIndent" />
     <conv:EqualsToVisibilityConverter x:Key="EqualsToVis" />
     <conv:ResourceKeyToGeometryConverter x:Key="ResourceKeyToGeometry" />
@@ -140,7 +140,7 @@
         <Setter Property="FontSize" Value="10" />
         <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="HorizontalAlignment" Value="Center" />
-        <Setter Property="Text" Value="{Binding Protocol, Converter={StaticResource ProtocolTag}}" />
+        <Setter Property="Text" Value="{Binding Protocol, Converter={StaticResource ProtocolTagConv}}" />
     </Style>
 
     <!-- Amber pill: TEST channel and gateway markers -->
