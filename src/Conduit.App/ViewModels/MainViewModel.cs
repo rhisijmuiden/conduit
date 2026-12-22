@@ -126,7 +126,7 @@ public sealed partial class MainViewModel : ObservableObject
     public bool IsDarkTheme => ThemeService.Current == ThemeService.Dark;
 
     /// <summary>
-    /// Two-way bound by the title bar EN/NL toggle, so mouse, keyboard (arrow keys) and UI Automation
+    /// Two-way bound by the title bar EN/NL toggle, so mouse, keyboard (Tab to it, then Space) and UI Automation
     /// (SelectionItemPattern.Select) all switch the language: a RadioButton Command only runs on click.
     /// </summary>
     public string Language

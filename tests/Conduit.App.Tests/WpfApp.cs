@@ -46,9 +46,12 @@ internal static class WpfApp
             try
             {
                 // pack://application:,,,/ must point at the app, not the test host (ThemeService uses relative URIs).
-                Application.ResourceAssembly = typeof(App).Assembly;
-                var app = new App();
+                // WPF locks ResourceAssembly itself, so point the entry assembly at the app while it initialises.
+                var entry = System.Reflection.Assembly.GetEntryAssembly();
+                System.Reflection.Assembly.SetEntryAssembly(typeof(App).Assembly);
+                var app = new App(startup: false);   // no OnStartup: no Velopack, no user settings
                 app.InitializeComponent();   // loads App.xaml + Themes/Dark.xaml, Icons.xaml, Controls.xaml
+                System.Reflection.Assembly.SetEntryAssembly(entry);
                 app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
                 dispatcher = Dispatcher.CurrentDispatcher;
             }
