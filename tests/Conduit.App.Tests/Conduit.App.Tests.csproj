@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Windows-only: loads the WPF app's XAML (App.xaml, Themes/*.xaml, every window) on an STA thread so
+    duplicate resource keys, missing StaticResources and XAML parse errors fail here instead of at app start.
+    It builds everywhere (EnableWindowsTargeting) but is only a test project on Windows, so
+    `dotnet test Conduit.slnx` on Linux keeps running the Core tests only.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <IsTestProject Condition="'$(OS)' != 'Windows_NT'">false</IsTestProject>
+    <SatelliteResourceLanguages>en;nl</SatelliteResourceLanguages>
+    <!-- Plain `dotnet test` (VSTest), same as Conduit.Core.Tests. -->
+    <UseMicrosoftTestingPlatformRunner>false</UseMicrosoftTestingPlatformRunner>
+    <IsTestingPlatformApplication>false</IsTestingPlatformApplication>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.0.2" />
+    <PackageReference Include="xunit.v3" Version="4.0.4" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Conduit.App\Conduit.App.csproj" />
+    <ProjectReference Include="..\..\src\Conduit.Core\Conduit.Core.csproj" />
+  </ItemGroup>
+
+</Project>

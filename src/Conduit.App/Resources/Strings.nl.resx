@@ -22,7 +22,7 @@
   <data name="Connect_Failed" xml:space="preserve"><value>Verbinden met {0} is mislukt: {1}</value></data>
   <data name="Connect_NoAddress" xml:space="preserve"><value>"{0}" heeft geen adres. Vul het in bij de eigenschappen.</value></data>
   <data name="Connect_Title" xml:space="preserve"><value>Verbinden</value></data>
-  <data name="Delete_FolderMessage" xml:space="preserve"><value>Map "{0}" met {1} host(s) verwijderen? Je maakt dit ongedaan door het bestand niet op te slaan.</value></data>
+  <data name="Delete_FolderMessage" xml:space="preserve"><value>Map "{0}" met {1} verwijderen? Je maakt dit ongedaan door het bestand niet op te slaan.</value></data>
   <data name="Delete_HostMessage" xml:space="preserve"><value>Host "{0}" verwijderen?</value></data>
   <data name="Delete_Title" xml:space="preserve"><value>Verwijderen</value></data>
   <data name="Dialog_FileFilter" xml:space="preserve"><value>Conduit-verbindingsbestanden (*.cdx)|*.cdx|Alle bestanden (*.*)|*.*</value></data>
@@ -55,7 +55,7 @@
   <data name="Export_SlotEmpty" xml:space="preserve"><value>Geen gebruikersnaam</value></data>
   <data name="Export_SlotsHeading" xml:space="preserve"><value>Je collega vult in</value></data>
   <data name="Export_SlotsHint" xml:space="preserve"><value>Deze credentials komen leeg aan.</value></data>
-  <data name="Export_Summary" xml:space="preserve"><value>{0} mappen, {1} hosts, {2} lege credentials</value></data>
+  <data name="Export_Summary" xml:space="preserve"><value>{0}, {1}, {2}</value></data>
   <data name="Export_Title" xml:space="preserve"><value>Exporteren zonder credentials</value></data>
   <data name="Export_Usernames" xml:space="preserve"><value>Gebruikersnamen in de vakjes</value></data>
   <data name="File_DefaultName" xml:space="preserve"><value>Verbindingen.cdx</value></data>
@@ -82,7 +82,7 @@
   <data name="Import_Confirm" xml:space="preserve"><value>Mappen en hosts worden toegevoegd, bijgewerkt of verwijderd zodat ze gelijk zijn aan het masterbestand. Je eigen credentials blijven staan.</value></data>
   <data name="Import_PasswordMessage" xml:space="preserve"><value>Vul het exportwachtwoord van {0} in. Je collega deelt dat apart.</value></data>
   <data name="Import_PasswordTitle" xml:space="preserve"><value>Wachtwoord masterbestand</value></data>
-  <data name="Import_Result" xml:space="preserve"><value>{0} toegevoegd, {1} bijgewerkt, {2} verwijderd. {3} nieuwe credential(s) om in te vullen op de pagina Credentialkluis.</value></data>
+  <data name="Import_Result" xml:space="preserve"><value>{0} toegevoegd, {1} bijgewerkt, {2} verwijderd. {3} om in te vullen op de pagina Credentialkluis.</value></data>
   <data name="Import_Title" xml:space="preserve"><value>Bijwerken uit masterbestand</value></data>
   <data name="Info_About" xml:space="preserve"><value>Remote connection manager voor RDP, SSH en VNC, met RD Gateway-ondersteuning en deelbare masterbestanden.</value></data>
   <data name="Info_ChannelHint" xml:space="preserve"><value>Een ander kanaal geldt vanaf de volgende updatecontrole.</value></data>
@@ -98,7 +98,7 @@
   <data name="Info_Title" xml:space="preserve"><value>Info en updates</value></data>
   <data name="Info_UpdateNow" xml:space="preserve"><value>Nu bijwerken</value></data>
   <data name="Info_Version" xml:space="preserve"><value>Versie</value></data>
-  <data name="Lock_ClosesSessions" xml:space="preserve"><value>Vergrendelen slaat het bestand op en sluit {0} open sessie(s).</value></data>
+  <data name="Lock_ClosesSessions" xml:space="preserve"><value>Vergrendelen slaat het bestand op en sluit {0}.</value></data>
   <data name="Lock_Confirm" xml:space="preserve"><value>Vergrendelen en sessies sluiten</value></data>
   <data name="Lock_Title" xml:space="preserve"><value>Bestand vergrendelen</value></data>
   <data name="Menu_ChangePassword" xml:space="preserve"><value>Masterwachtwoord wijzigen…</value></data>
@@ -249,7 +249,7 @@
   <data name="Status_CredentialFromFolder" xml:space="preserve"><value>Credential overgenomen van map: {0}</value></data>
   <data name="Status_CredentialOnHost" xml:space="preserve"><value>Credential ingesteld op deze host</value></data>
   <data name="Status_Disconnected" xml:space="preserve"><value>Verbinding verbroken</value></data>
-  <data name="Status_DocumentSummary" xml:space="preserve"><value>{0} mappen, {1} hosts</value></data>
+  <data name="Status_DocumentSummary" xml:space="preserve"><value>{0}, {1}</value></data>
   <data name="Status_Failed" xml:space="preserve"><value>Verbinding mislukt</value></data>
   <data name="Status_Idle" xml:space="preserve"><value>Niet verbonden</value></data>
   <data name="Status_NoAccount" xml:space="preserve"><value>Geen account</value></data>
@@ -315,7 +315,7 @@
   <data name="Vault_Body" xml:space="preserve"><value>Benoemde credentials die je aan mappen en hosts koppelt. De naam gaat mee in een export, het wachtwoord nooit.</value></data>
   <data name="Vault_ClearKey" xml:space="preserve"><value>Sleutel verwijderen</value></data>
   <data name="Vault_Delete" xml:space="preserve"><value>Credential verwijderen</value></data>
-  <data name="Vault_DeleteInUse" xml:space="preserve"><value>"{0}" wordt gebruikt door {1} map(pen) of host(s). Die vragen om credentials tot je een andere kiest.</value></data>
+  <data name="Vault_DeleteInUse" xml:space="preserve"><value>"{0}" wordt gebruikt door {1}. Die vragen om credentials tot je een andere kiest.</value></data>
   <data name="Vault_DeleteMessage" xml:space="preserve"><value>"{0}" verwijderen?</value></data>
   <data name="Vault_DeleteTitle" xml:space="preserve"><value>Credential verwijderen</value></data>
   <data name="Vault_EditKey" xml:space="preserve"><value>Tonen en bewerken</value></data>
@@ -336,9 +336,22 @@
   <data name="Vault_NotUsed" xml:space="preserve"><value>Door geen enkele map of host gebruikt</value></data>
   <data name="Vault_RevealPassword" xml:space="preserve"><value>Wachtwoord tonen</value></data>
   <data name="Vault_Title" xml:space="preserve"><value>Credentialkluis</value></data>
-  <data name="Vault_UsedBy" xml:space="preserve"><value>Gebruikt door {0} map(pen) of host(s)</value></data>
+  <data name="Vault_UsedBy" xml:space="preserve"><value>Gebruikt door {0}</value></data>
   <data name="Vnc_NotAvailable" xml:space="preserve"><value>VNC-sessies zijn in deze versie nog niet beschikbaar.</value></data>
   <data name="Import_ErrorOtherMaster" xml:space="preserve">
     <value>Dit bestand komt van een ander masterbestand en kan dit bestand niet bijwerken.</value>
   </data>
+  <data name="Count_Folder_One" xml:space="preserve"><value>{0} map</value></data>
+  <data name="Count_Folder_Other" xml:space="preserve"><value>{0} mappen</value></data>
+  <data name="Count_Host_One" xml:space="preserve"><value>{0} host</value></data>
+  <data name="Count_Host_Other" xml:space="preserve"><value>{0} hosts</value></data>
+  <data name="Count_EmptyCredential_One" xml:space="preserve"><value>{0} lege credential</value></data>
+  <data name="Count_EmptyCredential_Other" xml:space="preserve"><value>{0} lege credentials</value></data>
+  <data name="Count_NewCredential_One" xml:space="preserve"><value>{0} nieuwe credential</value></data>
+  <data name="Count_NewCredential_Other" xml:space="preserve"><value>{0} nieuwe credentials</value></data>
+  <data name="Count_OpenSession_One" xml:space="preserve"><value>{0} open sessie</value></data>
+  <data name="Count_OpenSession_Other" xml:space="preserve"><value>{0} open sessies</value></data>
+  <data name="Count_FolderOrHost_One" xml:space="preserve"><value>{0} map of host</value></data>
+  <data name="Count_FolderOrHost_Other" xml:space="preserve"><value>{0} mappen of hosts</value></data>
+  <data name="Props_InheritNotSet" xml:space="preserve"><value>in geen map ingesteld</value></data>
 </root>

@@ -105,6 +105,12 @@ public sealed partial class MainViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsSessionsPage), nameof(IsVaultPage), nameof(IsSettingsPage))]
     private ShellPage _currentPage = ShellPage.Sessions;
 
+    // The side navigation binds CurrentPage two-way (keyboard / UI Automation select it without a click).
+    partial void OnCurrentPageChanged(ShellPage value)
+    {
+        if (value == ShellPage.Vault && !IsUnlocked) CurrentPage = ShellPage.Sessions;
+    }
+
     public bool IsSessionsPage => CurrentPage == ShellPage.Sessions;
 
     public bool IsVaultPage => CurrentPage == ShellPage.Vault;
@@ -119,7 +125,15 @@ public sealed partial class MainViewModel : ObservableObject
 
     public bool IsDarkTheme => ThemeService.Current == ThemeService.Dark;
 
-    public string Language => Loc.Instance.Language;
+    /// <summary>
+    /// Two-way bound by the title bar EN/NL toggle, so mouse, keyboard (arrow keys) and UI Automation
+    /// (SelectionItemPattern.Select) all switch the language: a RadioButton Command only runs on click.
+    /// </summary>
+    public string Language
+    {
+        get => Loc.Instance.Language;
+        set => SetLanguage(value);
+    }
 
     public string Version => _updates.CurrentVersion;
 
@@ -129,7 +143,8 @@ public sealed partial class MainViewModel : ObservableObject
         {
             if (_document is null) return string.Empty;
             var doc = _document.Document;
-            return Loc.Format("Status_DocumentSummary", doc.EnumerateFolders().Count(), doc.EnumerateHosts().Count());
+            return Loc.Format("Status_DocumentSummary",
+                Loc.Plural("Count_Folder", doc.EnumerateFolders().Count()), Loc.Plural("Count_Host", doc.EnumerateHosts().Count()));
         }
     }
 
@@ -268,7 +283,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (_document is null) return;
         var openSessions = Sessions.Count;
         if (openSessions > 0 &&
-            !_dialogs.Confirm(Loc.Get("Lock_Title"), Loc.Format("Lock_ClosesSessions", openSessions), Loc.Get("Lock_Confirm")))
+            !_dialogs.Confirm(Loc.Get("Lock_Title"), Loc.Format("Lock_ClosesSessions", Loc.Plural("Count_OpenSession", openSessions)), Loc.Get("Lock_Confirm")))
             return;
 
         // Locking keeps your work: pending changes are saved first.
@@ -331,7 +346,7 @@ public sealed partial class MainViewModel : ObservableObject
         Vault?.Reload();
         MarkDirty();
         _dialogs.Alert(Loc.Get("Import_Title"),
-            Loc.Format("Import_Result", result.Added, result.Updated, result.Removed, result.NewEmptySlots));
+            Loc.Format("Import_Result", result.Added, result.Updated, result.Removed, Loc.Plural("Count_NewCredential", result.NewEmptySlots)));
     }
 
     /// <summary>Called by the window before it closes. False = stay open.</summary>
@@ -408,7 +423,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (_document is null || SelectedNode is not { } node) return;
         var message = node.IsFolder
-            ? Loc.Format("Delete_FolderMessage", node.Name, node.SelfAndDescendants().Count(n => n.IsHost))
+            ? Loc.Format("Delete_FolderMessage", node.Name, Loc.Plural("Count_Host", node.SelfAndDescendants().Count(n => n.IsHost)))
             : Loc.Format("Delete_HostMessage", node.Name);
         if (!_dialogs.Confirm(Loc.Get("Delete_Title"), message, Loc.Get("Common_Delete"), danger: true)) return;
 
@@ -591,7 +606,7 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void SetLanguage(string? language)
     {
-        if (language is null) return;
+        if (language is null || language == Loc.Instance.Language) return;
         Loc.Instance.SetLanguage(language);
         _settings.Current.Language = Loc.Instance.Language;
         _settings.Save();

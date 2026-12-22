@@ -156,6 +156,13 @@ Public additions on top of the contract above (contract API exists as written).
 - **Updates** `Services/VelopackUpdateService` (Velopack 1.2.161): `GithubSource("https://github.com/rhisijmuiden/conduit", token, prerelease: Test)`, `ExplicitChannel` `prod` / `test`, `AllowVersionDowngrade` on Production (switching back from Test). Not installed via Velopack -> `IsInstalled=false` (App interface `IUpdateInstallState`), `CheckAsync` returns null and the Info dialog shows `Info_StatusNotInstalled`. Token: env `CONDUIT_UPDATE_TOKEN`, else `AppSettings.UpdateTokenProtected` (DPAPI, current user; no UI yet).
 - **Entry point**: `Program.Main` (`StartupObject`) runs `VelopackApp.Build().Run()` before WPF; `App.xaml` is a `Page` now, not the `ApplicationDefinition`.
 
+### Polish round (JuniorPiet)
+- **`tests/Conduit.App.Tests`** (`net10.0-windows`, WPF, xunit.v3, VSTest like the Core tests) **runs on Windows only**: its csproj sets `IsTestProject=false` when `$(OS) != Windows_NT`, so on Linux it only builds and `dotnet test Conduit.slnx` runs the Core suite. It creates the `App` once on an STA thread (`WpfApp.Run`, `Application.ResourceAssembly = Conduit`), loads `App.xaml` + `Themes/*.xaml`, builds `MainWindow`, the pages and every dialog in Dark/EN and Light/NL without showing them (template + measure), checks Dark/Light have the same keys, and holds regression tests for the items below. New window or dialog = add it to `XamlLoadTests`.
+- **Plurals**: `Loc.Plural(key, n)` formats `{key}_One` (n == 1) or `{key}_Other` with n as `{0}`. Count nouns are `Count_*` keys (`Count_Folder`, `Count_Host`, `Count_EmptyCredential`, `Count_NewCredential`, `Count_OpenSession`, `Count_FolderOrHost`); sentences take the formatted count as a placeholder (`Status_DocumentSummary` = `"{0}, {1}"`). No more `host(s)` / `map(pen)`. `check-strings.py` treats a literal passed to `Loc.Plural` as using both keys.
+- **Segmented controls**: RadioButtons bind `IsChecked` two-way (no `Command`), so keyboard, arrow keys and UI Automation `Select` act like a click. `MainViewModel.Language` has a setter; the side nav binds `CurrentPage` two-way (Vault falls back to Sessions while locked).
+- **Properties dialog**: after a failed OK, every edit re-validates (the message clears once fixed). The inheritance preview uses the unsaved name of the edited host/folder and says `Props_InheritNotSet` when a host inherits and no folder sets anything (instead of "set on the host").
+- `AppSettingsService(string path)` for tests; the default constructor still uses `%AppData%\Conduit\settings.json`.
+
 ## App notes by DesignPiet
 Seams in `src/Conduit.App` that the next Piet plugs into. Shell code only talks to these.
 

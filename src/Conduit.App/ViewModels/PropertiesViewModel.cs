@@ -209,6 +209,18 @@ public sealed partial class PropertiesViewModel : ObservableObject
         if (_loading) return;
         switch (e.PropertyName)
         {
+            case nameof(ErrorText):
+            case nameof(SelectedSection):
+            case nameof(InheritMoreText):
+                return;
+        }
+
+        // After a failed OK, re-check on every edit so a fixed field clears its message right away.
+        if (ErrorText is not null) ErrorText = Validate(out _);
+
+        switch (e.PropertyName)
+        {
+            case nameof(Name):
             case nameof(CredentialMode):
             case nameof(SelectedVaultCredential):
             case nameof(CustomUsername):
@@ -427,9 +439,12 @@ public sealed partial class PropertiesViewModel : ObservableObject
                 try
                 {
                     var r = ConnectionResolver.Resolve(_doc, h.Id);
-                    InheritRows.Add(new InheritRow(h.Name.Length == 0 ? Name : h.Name,
-                        CredentialText(r.Credentials), SourceText(r.Credentials.SourceFolderId, true),
-                        GatewayText(r), r.Gateway.Enabled ? SourceText(r.Gateway.SourceFolderId, true) : string.Empty));
+                    // The edited host shows its unsaved name; a null source means "set on the host" only when the
+                    // host itself does not inherit, otherwise nothing up the tree sets it.
+                    var hostName = h == _host && Name.Trim().Length > 0 ? Name.Trim() : h.Name;
+                    InheritRows.Add(new InheritRow(hostName,
+                        CredentialText(r.Credentials), SourceText(r.Credentials.SourceFolderId, h.Credentials.Mode != CredentialMode.Inherit),
+                        GatewayText(r), r.Gateway.Enabled ? SourceText(r.Gateway.SourceFolderId, h.Gateway.Mode != GatewayMode.Inherit) : string.Empty));
                 }
                 catch (KeyNotFoundException)
                 {
@@ -469,10 +484,14 @@ public sealed partial class PropertiesViewModel : ObservableObject
     private static string GatewayText(ResolvedConnection r) =>
         r.Gateway.Enabled ? $"{r.Gateway.Host}:{r.Gateway.Port}" : Loc.Get("Props_InheritDirect");
 
-    private string SourceText(Guid? folderId, bool fromHostWhenNull) =>
+    private string SourceText(Guid? folderId, bool setOnHost) =>
         folderId is { } id
-            ? Loc.Format("Props_InheritFromFolder", _folderName(id) ?? "?")
-            : fromHostWhenNull ? Loc.Get("Props_InheritOnHost") : string.Empty;
+            ? Loc.Format("Props_InheritFromFolder", FolderDisplayName(id))
+            : Loc.Get(setOnHost ? "Props_InheritOnHost" : "Props_InheritNotSet");
+
+    /// <summary>The folder being edited shows its unsaved name.</summary>
+    private string FolderDisplayName(Guid id) =>
+        _folder is { } f && f.Id == id && Name.Trim().Length > 0 ? Name.Trim() : _folderName(id) ?? "?";
 
     // ---------------- parsing ----------------
 

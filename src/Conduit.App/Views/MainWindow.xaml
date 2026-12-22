@@ -246,12 +246,10 @@
                             AutomationProperties.Name="{l:Loc Title_Language}">
                         <StackPanel Orientation="Horizontal">
                             <RadioButton Style="{StaticResource SegmentItem}" GroupName="TitleLang" Content="EN"
-                                         IsChecked="{Binding Language, Mode=OneWay, Converter={StaticResource EnumEquals}, ConverterParameter=en}"
-                                         Command="{Binding SetLanguageCommand}" CommandParameter="en"
+                                         IsChecked="{Binding Language, Mode=TwoWay, Converter={StaticResource EnumEquals}, ConverterParameter=en}"
                                          AutomationProperties.Name="{l:Loc Settings_LanguageEnglish}" />
                             <RadioButton Style="{StaticResource SegmentItem}" GroupName="TitleLang" Content="NL"
-                                         IsChecked="{Binding Language, Mode=OneWay, Converter={StaticResource EnumEquals}, ConverterParameter=nl}"
-                                         Command="{Binding SetLanguageCommand}" CommandParameter="nl"
+                                         IsChecked="{Binding Language, Mode=TwoWay, Converter={StaticResource EnumEquals}, ConverterParameter=nl}"
                                          AutomationProperties.Name="{l:Loc Settings_LanguageDutch}" />
                         </StackPanel>
                     </Border>
@@ -303,8 +301,8 @@
                     <StackPanel DockPanel.Dock="Bottom" Margin="8,6,8,10">
                         <Border Height="1" Background="{DynamicResource LineBrush}" Margin="4,0,4,8" />
                         <RadioButton Style="{StaticResource NavButton}" GroupName="SideNav"
-                                     IsChecked="{Binding CurrentPage, Mode=OneWay, Converter={StaticResource EnumEquals}, ConverterParameter=Vault}"
-                                     Command="{Binding ShowVaultCommand}" IsEnabled="{Binding IsUnlocked}"
+                                     IsChecked="{Binding CurrentPage, Mode=TwoWay, Converter={StaticResource EnumEquals}, ConverterParameter=Vault}"
+                                     IsEnabled="{Binding IsUnlocked}"
                                      AutomationProperties.Name="{l:Loc Nav_Vault}">
                             <StackPanel Orientation="Horizontal">
                                 <c:Icon Data="{StaticResource Icon.Key}" Margin="0,0,10,0" />
@@ -312,8 +310,7 @@
                             </StackPanel>
                         </RadioButton>
                         <RadioButton Style="{StaticResource NavButton}" GroupName="SideNav"
-                                     IsChecked="{Binding CurrentPage, Mode=OneWay, Converter={StaticResource EnumEquals}, ConverterParameter=Settings}"
-                                     Command="{Binding ShowSettingsCommand}"
+                                     IsChecked="{Binding CurrentPage, Mode=TwoWay, Converter={StaticResource EnumEquals}, ConverterParameter=Settings}"
                                      AutomationProperties.Name="{l:Loc Nav_Settings}">
                             <StackPanel Orientation="Horizontal">
                                 <c:Icon Data="{StaticResource Icon.Settings}" Margin="0,0,10,0" />

@@ -53,6 +53,14 @@ public sealed class Loc : INotifyPropertyChanged
 
     public static string Format(string key, params object?[] args) =>
         string.Format(Instance._culture, Get(key), args);
+
+    /// <summary>
+    /// Count with the right noun form: uses <c>{key}_One</c> for 1 and <c>{key}_Other</c> otherwise,
+    /// each formatted with <paramref name="count"/> as {0} (e.g. "1 folder", "3 folders"; NL "1 map", "3 mappen").
+    /// English and Dutch only need these two forms.
+    /// </summary>
+    public static string Plural(string key, int count) =>
+        Format(count == 1 ? key + "_One" : key + "_Other", count);
 }
 
 /// <summary>Usage: <c>Text="{l:Loc Menu_File}"</c>.</summary>
