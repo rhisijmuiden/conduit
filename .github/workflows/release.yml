@@ -1,0 +1,73 @@
+name: Release
+
+# main -> production channel ("prod"), test -> test channel ("test", pre-release).
+# Each run builds, tests, packs a Velopack Setup.exe and publishes it as a GitHub release.
+on:
+  push:
+    branches: [main, test]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Version and channel
+        id: meta
+        shell: pwsh
+        run: |
+          $channel = if ("${{ github.ref_name }}" -eq "main") { "prod" } else { "test" }
+          $version = "0.1.${{ github.run_number }}"
+          "channel=$channel" >> $env:GITHUB_OUTPUT
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "tag=v$version-$channel" >> $env:GITHUB_OUTPUT
+          "pre=$(if ($channel -eq 'test') { '--pre' } else { '' })" >> $env:GITHUB_OUTPUT
+
+      - name: Test (Core + App)
+        run: dotnet test Conduit.slnx -c Release
+
+      - name: Publish app
+        run: >
+          dotnet publish src/Conduit.App/Conduit.App.csproj -c Release -r win-x64 --self-contained true
+          -p:Version=${{ steps.meta.outputs.version }} -o publish
+
+      - name: Install vpk
+        run: dotnet tool install -g vpk --version 1.2.161
+
+      - name: Download previous release (for delta updates)
+        shell: pwsh
+        run: >
+          vpk download github --repoUrl https://github.com/${{ github.repository }}
+          --channel ${{ steps.meta.outputs.channel }} ${{ steps.meta.outputs.pre }}
+          --token ${{ secrets.GITHUB_TOKEN }} -o Releases
+        continue-on-error: true
+
+      - name: Pack installer
+        run: >
+          vpk pack --packId Conduit --packVersion ${{ steps.meta.outputs.version }}
+          --packDir publish --mainExe Conduit.exe --packTitle Conduit --packAuthors Reinder
+          --icon src/Conduit.App/Assets/conduit.ico --channel ${{ steps.meta.outputs.channel }} -o Releases
+
+      - name: Publish GitHub release
+        shell: pwsh
+        run: >
+          vpk upload github --repoUrl https://github.com/${{ github.repository }}
+          --channel ${{ steps.meta.outputs.channel }} ${{ steps.meta.outputs.pre }} --publish
+          --releaseName "Conduit ${{ steps.meta.outputs.version }} (${{ steps.meta.outputs.channel }})"
+          --tag ${{ steps.meta.outputs.tag }} --targetCommitish ${{ github.sha }}
+          --token ${{ secrets.GITHUB_TOKEN }} -o Releases
