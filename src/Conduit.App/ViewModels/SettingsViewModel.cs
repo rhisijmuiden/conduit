@@ -35,6 +35,22 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public string SettingsFilePath => _settings.FilePath;
 
+    /// <summary>True when a GitHub update token is stored (DPAPI) or set via the environment variable.</summary>
+    public bool HasUpdateToken => UpdateToken.Read(_settings.Current) is not null;
+
+    public string UpdateTokenStatus => UpdateToken.FromEnvironment
+        ? Loc.Get("Settings_UpdateTokenFromEnv")
+        : HasUpdateToken ? Loc.Get("Settings_UpdateTokenSaved") : Loc.Get("Settings_UpdateTokenNone");
+
+    /// <summary>Stores the token DPAPI-protected for the current Windows user. Empty clears it.</summary>
+    public void SetUpdateToken(string? token)
+    {
+        _settings.Current.UpdateTokenProtected = UpdateToken.Protect(token);
+        Persist();
+        OnPropertyChanged(nameof(HasUpdateToken));
+        OnPropertyChanged(nameof(UpdateTokenStatus));
+    }
+
     public void Refresh()
     {
         _refreshing = true;
@@ -42,6 +58,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         Language = Loc.Instance.Language;
         Channel = _settings.Current.Channel;
         ReopenLastFile = _settings.Current.ReopenLastFile;
+        OnPropertyChanged(nameof(HasUpdateToken));
+        OnPropertyChanged(nameof(UpdateTokenStatus));
         _refreshing = false;
     }
 

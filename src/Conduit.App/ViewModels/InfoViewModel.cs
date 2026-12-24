@@ -81,7 +81,7 @@ public sealed partial class InfoViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            StatusText = Loc.Format("Info_StatusFailed", ex.Message);
+            StatusText = IsNoAccess(ex) ? Loc.Get("Info_StatusNoAccess") : Loc.Format("Info_StatusFailed", ex.Message);
         }
         finally
         {
@@ -109,7 +109,7 @@ public sealed partial class InfoViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            StatusText = Loc.Format("Info_StatusFailed", ex.Message);
+            StatusText = IsNoAccess(ex) ? Loc.Get("Info_StatusNoAccess") : Loc.Format("Info_StatusFailed", ex.Message);
         }
         finally
         {
@@ -124,4 +124,8 @@ public sealed partial class InfoViewModel : ObservableObject
     private bool IsInstalled => _updates is not IUpdateInstallState { IsInstalled: false };
 
     private string IdleStatus() => IsInstalled ? Loc.Get("Info_StatusNotChecked") : Loc.Get("Info_StatusNotInstalled");
+
+    /// <summary>A private repository answers 404 (or 401/403) without a valid token.</summary>
+    private static bool IsNoAccess(Exception ex) =>
+        ex is System.Net.Http.HttpRequestException { StatusCode: System.Net.HttpStatusCode.NotFound or System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden };
 }
