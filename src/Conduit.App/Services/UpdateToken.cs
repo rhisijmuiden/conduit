@@ -19,7 +19,8 @@ public static class UpdateToken
         return Unprotect(settings.UpdateTokenProtected);
     }
 
-    // TODO(DesignPiet): no UI yet to enter the token; Settings page could offer a password field that calls Protect.
+    public static bool FromEnvironment => !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(EnvironmentVariable));
+
     public static string? Protect(string? token) =>
         string.IsNullOrWhiteSpace(token)
             ? null
