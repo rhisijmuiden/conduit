@@ -18,6 +18,9 @@
     return bytes;
   };
 
+  // Copied text can hide control characters; an ESC could end the shell's bracketed paste early and run the rest as a command.
+  const printable = (s) => s.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/g, '');
+
   const applyBackground = (theme) => {
     if (theme && theme.background) document.body.style.background = theme.background;
   };
@@ -52,14 +55,17 @@
     //   paste: Ctrl+V, Ctrl+Shift+V, Shift+Insert
     // keyCode follows the keyboard layout, code does not. preventDefault keeps the browser from pasting a second time.
     const KEY_C = 67, KEY_V = 86, KEY_INSERT = 45;
+    let copyHeld = false;   // the key that copied is still down: its repeats must not interrupt
     term.attachCustomKeyEventHandler((ev) => {
       if (ev.type !== 'keydown' || ev.altKey || ev.metaKey) return true;
       const ctrl = ev.ctrlKey, shift = ev.shiftKey, key = ev.keyCode;
+      if (!ev.repeat) copyHeld = false;
       if (ctrl && (key === KEY_C || (key === KEY_INSERT && !shift))) {
         if (term.hasSelection()) {
           send({ t: 'copy', d: term.getSelection() });
           term.clearSelection();   // the next Ctrl+C interrupts again
-        } else if (key === KEY_C && !shift) {
+          copyHeld = true;
+        } else if (key === KEY_C && !shift && !copyHeld) {
           return true;
         }
         ev.preventDefault();
@@ -96,7 +102,7 @@
       case 'init': create(m); break;
       case 'out': if (term) term.write(fromBase64(m.d)); break;
       case 'text': if (term) term.write(m.d); break;
-      case 'paste': if (term) term.paste(m.d); break;
+      case 'paste': if (term) term.paste(printable(m.d)); break;
       case 'theme': if (term) { term.options.theme = m.theme; applyBackground(m.theme); } break;
       case 'focus': if (term) term.focus(); break;
     }

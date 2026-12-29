@@ -35,7 +35,7 @@ const check = (name, actual, expected) => {
       addEventListener: (_, l) => listeners.push(l),
       postMessage: (m) => {
         window.seen.push(m);
-        if (m.t === 'paste') setTimeout(() => window.deliver({ t: 'paste', d: 'host text' }), 0);
+        if (m.t === 'paste') setTimeout(() => window.deliver({ t: 'paste', d: window.hostText || 'host text' }), 0);
       },
     };
   });
@@ -68,6 +68,17 @@ const check = (name, actual, expected) => {
   await selectWord();
   await page.mouse.click(box.x + 30, box.y + 8, { button: 'right' });
   check('right click copies the selection', await messages(), copied);
+
+  await selectWord();
+  await page.keyboard.down('Control');
+  for (let i = 0; i < 3; i++) await page.keyboard.down('KeyC');   // held: repeats
+  await page.keyboard.up('KeyC');
+  await page.keyboard.up('Control');
+  check('holding Ctrl+C copies and does not interrupt', await messages(), copied);
+
+  // Hidden control characters must not end a bracketed paste.
+  await page.evaluate(() => { window.hostText = 'a\x1b[201~b\x9b201~\x03\r\nc\td \u20ac'; window.deliver({ t: 'text', d: '\x1b[?2004h' }); });
+  check('control characters are left out of a paste', (await press('Control+KeyV')).pop(), { t: 'in', d: '\x1b[200~a[201~b201~\rc\td \u20ac\x1b[201~' });
 
   check('Ctrl+C without a selection interrupts', await press('Control+KeyC'), [{ t: 'in', d: '\x03' }]);
   check('Ctrl+Shift+C without a selection does nothing', await press('Control+Shift+KeyC'), []);
