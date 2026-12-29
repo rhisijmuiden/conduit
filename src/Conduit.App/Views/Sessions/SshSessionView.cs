@@ -30,6 +30,9 @@ public sealed class SshSessionView : SessionViewBase
     private SshClient? _client;
     private ShellStream? _shell;
     private List<IDisposable> _authResources = [];
+
+    /// <summary>The sign-in of <see cref="_client"/>. Can outlive a cancel: SSH.NET does not stop halfway.</summary>
+    private Task? _signIn;
     private CancellationTokenSource? _readCts;
     private OutputCoalescer? _output;
 
@@ -65,6 +68,7 @@ public sealed class SshSessionView : SessionViewBase
     protected override async Task ConnectCoreAsync(SessionConnectRequest request, CancellationToken ct)
     {
         await EnsureTerminalAsync();
+        ct.ThrowIfCancellationRequested();
         var terminal = _terminal!;
         CloseConnection();
 
@@ -121,17 +125,27 @@ public sealed class SshSessionView : SessionViewBase
         client.ErrorOccurred += (_, e) =>
         {
             _output?.FlushSoon();
-            Dispatcher.BeginInvoke(() => OnConnectionLost(e.Exception));
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (ReferenceEquals(_client, client)) OnConnectionLost(e.Exception);
+            });
         };
         _client = client;
 
         try
         {
             // SSH.NET raises HostKeyReceived on its own thread; keep the UI thread free for the prompt.
-            await Task.Run(() => client.ConnectAsync(connectCts.Token), ct);
+            var token = connectCts.Token;
+            var signIn = _signIn = Task.Run(() => client.ConnectAsync(token), CancellationToken.None);
+            await signIn.WaitAsync(token);   // gives up on time, also when SSH.NET itself keeps waiting
             ct.ThrowIfCancellationRequested();
             info.Timeout = ConnectTimeout;   // from here on no user is involved
             _shell = client.CreateShellStream("xterm-256color", (uint)terminal.Columns, (uint)terminal.Rows, 0, 0, 64 * 1024);
+        }
+        catch (Exception) when (!ReferenceEquals(_client, client))
+        {
+            // Closed or replaced meanwhile: the tab and its connection are no longer ours to change.
+            throw new OperationCanceledException(ct);
         }
         catch (SshConnectionException ex) when (ex.DisconnectReason == DisconnectReason.HostKeyNotVerifiable)
         {
@@ -312,7 +326,6 @@ public sealed class SshSessionView : SessionViewBase
     /// <summary>Private key first when present, then password, then keyboard-interactive.</summary>
     private AuthenticationMethod[] BuildAuthMethods(Credential cred, CancellationToken ct)
     {
-        DisposeAuthResources();
         var user = cred.Username!;
         var methods = new List<AuthenticationMethod>();
 
@@ -393,8 +406,26 @@ public sealed class SshSessionView : SessionViewBase
 
         var shell = _shell;
         var client = _client;
+        var signIn = _signIn;
+        var auth = _authResources;
         _shell = null;
         _client = null;
+        _signIn = null;
+        _authResources = [];
+
+        // Disposing a client halfway its sign-in would leave a signed-in connection open that nobody owns any more.
+        if (signIn is { IsCompleted: false })
+            _ = signIn.ContinueWith(t =>
+            {
+                _ = t.Exception;   // nobody is waiting for it any more
+                Release(shell, client, auth);
+            }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+        else
+            Release(shell, client, auth);
+    }
+
+    private static void Release(ShellStream? shell, SshClient? client, List<IDisposable> auth)
+    {
         try
         {
             shell?.Dispose();
@@ -408,13 +439,7 @@ public sealed class SshSessionView : SessionViewBase
         {
             // Already gone.
         }
-        DisposeAuthResources();
-    }
-
-    private void DisposeAuthResources()
-    {
-        foreach (var r in _authResources) r.Dispose();
-        _authResources = [];
+        foreach (var r in auth) r.Dispose();
     }
 
     private void OnThemeChanged(object? sender, EventArgs e) => _terminal?.ApplyTheme();
