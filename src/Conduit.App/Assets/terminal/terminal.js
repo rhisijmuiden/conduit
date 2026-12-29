@@ -47,15 +47,27 @@
     term.onBinary((d) => send({ t: 'in', d }));
     term.onResize(({ cols, rows }) => send({ t: 'resize', cols, rows }));
 
-    // Ctrl+Shift+C / Ctrl+Shift+V like most terminals; the host owns the clipboard.
+    // Windows Terminal style; the host owns the clipboard.
+    //   copy:  Ctrl+C with a selection (without one it stays the interrupt), Ctrl+Shift+C, Ctrl+Insert
+    //   paste: Ctrl+V, Ctrl+Shift+V, Shift+Insert
+    // keyCode follows the keyboard layout, code does not. preventDefault keeps the browser from pasting a second time.
+    const KEY_C = 67, KEY_V = 86, KEY_INSERT = 45;
     term.attachCustomKeyEventHandler((ev) => {
-      if (ev.type !== 'keydown' || !ev.ctrlKey || !ev.shiftKey) return true;
-      if (ev.code === 'KeyC') {
-        if (term.hasSelection()) send({ t: 'copy', d: term.getSelection() });
+      if (ev.type !== 'keydown' || ev.altKey || ev.metaKey) return true;
+      const ctrl = ev.ctrlKey, shift = ev.shiftKey, key = ev.keyCode;
+      if (ctrl && (key === KEY_C || (key === KEY_INSERT && !shift))) {
+        if (term.hasSelection()) {
+          send({ t: 'copy', d: term.getSelection() });
+          term.clearSelection();   // the next Ctrl+C interrupts again
+        } else if (key === KEY_C && !shift) {
+          return true;
+        }
+        ev.preventDefault();
         return false;
       }
-      if (ev.code === 'KeyV') {
-        send({ t: 'paste' });
+      if ((ctrl && key === KEY_V) || (shift && !ctrl && key === KEY_INSERT)) {
+        ev.preventDefault();
+        if (!ev.repeat) send({ t: 'paste' });
         return false;
       }
       return true;
