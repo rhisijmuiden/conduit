@@ -59,8 +59,12 @@ public class VncSessionTests
                 });
                 await session.CtrlAltDel.WaitAsync(Limit, TestContext.Current.CancellationToken);
 
-                session.Dispose();
-                await UntilAsync(() => view.State == SessionState.Disconnected);
+                // A server that logs off ends the session; a connection that breaks is an error. Disposing right away
+                // gives either of the two, depending on whether something of the page was still unread (TCP reset).
+                if (round == 0) session.Finish();
+                else session.Break();
+                await UntilEndedAsync(view);
+                Assert.Equal(round == 0 ? SessionState.Disconnected : SessionState.Failed, WpfApp.Run(() => view.State));
             }
         }
         finally
@@ -73,12 +77,12 @@ public class VncSessionTests
         }
     }
 
-    private static async Task UntilAsync(Func<bool> condition)
+    private static async Task UntilEndedAsync(VncSessionView view)
     {
         var end = DateTime.UtcNow + Limit;
-        while (!WpfApp.Run(condition))
+        while (WpfApp.Run(() => view.State) == SessionState.Connected)
         {
-            Assert.True(DateTime.UtcNow < end, "Timed out.");
+            Assert.True(DateTime.UtcNow < end, "The session is still shown as connected.");
             await Task.Delay(50, TestContext.Current.CancellationToken);
         }
     }
@@ -158,6 +162,14 @@ public class VncSessionTests
         public Task FrameHandled => _frame.Task;
 
         public Task CtrlAltDel => _keys.Task;
+
+        public void Finish() => _client.Client.Shutdown(SocketShutdown.Send);
+
+        public void Break()
+        {
+            _client.LingerState = new LingerOption(true, 0);   // close = reset
+            _client.Dispose();
+        }
 
         public void Dispose() => _client.Dispose();
 
