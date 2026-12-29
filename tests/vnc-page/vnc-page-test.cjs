@@ -152,8 +152,19 @@ const mainScenario = async (browser) => {
   await until(() => read('pasted'));
   check('clipboard to the server', Buffer.from(read('pasted'), 'latin1').toString('utf8') === 'local \u20ac tekst\n', JSON.stringify(read('pasted')));
 
-  // View only: nothing goes out, not even Ctrl+Alt+Del or the clipboard.
+  // Leaving the tab with Ctrl+Tab makes the screen view only while Ctrl is down: the server must hear that it went up.
+  await s.page.keyboard.down('Control');
+  await sleep(200);
+  const plainWrite = s.socket.write.bind(s.socket);
+  const out = [];
+  s.socket.write = (b) => { out.push(b); return plainWrite(b); };
   await s.post({ t: 'set', viewOnly: true });
+  const ctrlUp = [[4, 0, 0, 0, 0, 0, 0xFF, 0xE3], [255, 0, 0, 0, 0, 0, 0xFF, 0xE3]].map((k) => Buffer.from(k));
+  check('view only releases a held key first', await until(() => ctrlUp.some((k) => Buffer.concat(out).includes(k)), 2000), Buffer.concat(out).toString('hex'));
+  await s.page.keyboard.up('Control');
+  s.socket.write = plainWrite;
+
+  // View only: nothing goes out, not even Ctrl+Alt+Del or the clipboard.
   await sleep(200);
   let sentBytes = 0;
   const write = s.socket.write.bind(s.socket);
