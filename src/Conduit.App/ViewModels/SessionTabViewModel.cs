@@ -44,6 +44,26 @@ public sealed partial class SessionTabViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private bool _isActive;
 
+    /// <summary>The group this session is shown in, null for a session on its own.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsInGroup))]
+    private Guid? _groupId;
+
+    [ObservableProperty]
+    private string? _groupName;
+
+    /// <summary>This tab carries the name of the group in the tab strip.</summary>
+    [ObservableProperty]
+    private bool _isFirstInGroup;
+
+    public bool IsInGroup => GroupId is not null;
+
+    public void SetGroup(GroupViewModel? group)
+    {
+        GroupId = group?.Id;
+        GroupName = group?.Name;
+    }
+
     public string StateText => State switch
     {
         SessionState.Connecting => Loc.Get("Status_Connecting"),

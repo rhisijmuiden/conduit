@@ -44,6 +44,13 @@ public sealed class ConnectionDocument
     public Folder Root { get; set; } = new();
 
     public List<Credential> Vault { get; set; } = [];
+
+    /// <summary>Connections that belong together. Missing in files from before groups: then empty.</summary>
+    public List<ConnectionGroup> Groups { get; set; } = [];
+
+    /// <summary>Ids of groups that came from the master at the last import/update, like <see cref="MasterNodeIds"/>.</summary>
+    public List<Guid> MasterGroupIds { get; set; } = [];
+
     public DocumentSettings Settings { get; set; } = new();
 
     /// <summary>Addition: trusted SSH host keys, see <see cref="KnownHostQueries"/>.</summary>

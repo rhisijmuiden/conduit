@@ -19,6 +19,8 @@ internal static class Cloner
         MasterNodeIds = doc.MasterNodeIds is { } ids ? [.. ids] : [],
         Root = doc.Root is { } root ? Clone(root) : new Folder(),
         Vault = CloneList(doc.Vault, Clone),
+        Groups = CloneList(doc.Groups, Clone),
+        MasterGroupIds = doc.MasterGroupIds is { } groupIds ? [.. groupIds] : [],
         Settings = doc.Settings is { } s ? Clone(s) : new DocumentSettings(),
         KnownHosts = CloneList(doc.KnownHosts, Clone),
     };
@@ -47,6 +49,13 @@ internal static class Cloner
         Ssh = host.Ssh is { } ssh ? Clone(ssh) : new SshOptions(),
         Vnc = host.Vnc is { } vnc ? Clone(vnc) : new VncOptions(),
         Notes = host.Notes,
+    };
+
+    public static ConnectionGroup Clone(ConnectionGroup group) => new()
+    {
+        Id = group.Id,
+        Name = group.Name ?? "",
+        HostIds = group.HostIds is { } ids ? [.. ids] : [],
     };
 
     public static Credential Clone(Credential credential) => new()
