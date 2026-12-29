@@ -35,6 +35,13 @@ public static class AccountDestinations
     }
 
     /// <summary>
+    /// An account without a secret has to be accepted again: while it is empty, new hosts come in without a review, and
+    /// a file made by someone else could say that it was accepted.
+    /// </summary>
+    public static void ForgetEmpty(ConnectionDocument doc) =>
+        doc.Server?.CheckedAccounts.RemoveAll(id => doc.FindVaultCredential(id) is not { HasSecret: true });
+
+    /// <summary>
     /// Stored accounts this connection would use, of which the user never saw where they go. Always empty for a file
     /// without a server: there the user chose every destination.
     /// </summary>

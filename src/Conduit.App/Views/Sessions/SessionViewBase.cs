@@ -169,7 +169,7 @@ public abstract class SessionViewBase : UserControl, ISessionView
             SessionState.Disconnected => Loc.Get("Session_Disconnected"),
             _ => Title,
         };
-        _overlay.Show(headline, $"{c.Address}:{c.Port}", State == SessionState.Failed ? LastError : null,
+        _overlay.Show(headline, HostAddress.Display(c.Address, c.Port), State == SessionState.Failed ? LastError : null,
             busy: State == SessionState.Connecting,
             canReconnect: State is SessionState.Disconnected or SessionState.Failed && CanReconnect);
     }

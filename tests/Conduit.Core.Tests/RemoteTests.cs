@@ -166,6 +166,36 @@ public class RemoteTests
         Assert.Equal(("adm", null), (slot.Username, slot.Domain));
     }
 
+    [Theory]
+    [InlineData("10.1.2.3\u00000")]
+    [InlineData("dc01\u200B.acme.nl")]
+    [InlineData("10.1.2.3\u202E0")]
+    [InlineData("10.1.2.3 dc01.acme.nl")]
+    [InlineData("10.1.2.3\u31640")]
+    public void An_address_that_reads_as_another_is_refused(string address)
+    {
+        var s = new Sample();
+        var local = Linked(s);
+        s.Dc01.Address = address;
+        Assert.Throws<CorruptFileException>(() => ServerSync.Preview(local, Shared(s)));
+        s.Dc01.Address = "dc01";
+        s.Acme.Gateway.Host = address;
+        Assert.Throws<CorruptFileException>(() => ServerSync.Preview(local, Shared(s)));
+        Assert.Contains(address.Contains(' ') ? ' ' : '\uFFFD', HostAddress.Display(address, 22));
+    }
+
+    [Fact]
+    public void Foreign_letters_show_what_the_network_uses()
+    {
+        var s = new Sample();
+        var local = Linked(s);
+        s.Dc01.Address = "dc01.\u0430cme.nl";   // Cyrillic a
+        var change = ServerSync.Preview(local, Shared(s)).Changes.Single(c => c.Id == s.Dc01.Id);
+        Assert.Contains("xn--", change.Fields.Single(f => f.Field == ChangedField.Destination).After!.Value.Text);
+        Assert.Equal("dc01.acme.nl:3389", HostAddress.Display("dc01.acme.nl", 3389));
+        Assert.Equal("fe80::1:22", HostAddress.Display("fe80::1", 22));
+    }
+
     [Fact]
     public void Destinations_of_an_account_follow_inheritance_and_gateways()
     {

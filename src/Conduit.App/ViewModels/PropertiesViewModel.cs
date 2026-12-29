@@ -505,7 +505,7 @@ public sealed partial class PropertiesViewModel : ObservableObject
     }
 
     private static string GatewayText(ResolvedConnection r) =>
-        r.Gateway.Enabled ? $"{r.Gateway.Host}:{r.Gateway.Port}" : Loc.Get("Props_InheritDirect");
+        r.Gateway.Enabled ? HostAddress.Display(r.Gateway.Host, r.Gateway.Port) : Loc.Get("Props_InheritDirect");
 
     private string SourceText(Guid? folderId, bool setOnHost) =>
         folderId is { } id

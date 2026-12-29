@@ -596,13 +596,13 @@ public sealed partial class MainViewModel : ObservableObject
         var credential = resolved.Credentials.Credential;
         // VNC: many servers want no sign-in or only a password, so the session asks once it knows.
         var isVnc = host.Protocol == Protocol.Vnc;
-        var gatewayAddress = $"{resolved.Gateway.Host}:{resolved.Gateway.Port}";
+        var gatewayAddress = HostAddress.Display(resolved.Gateway.Host, resolved.Gateway.Port);
         var gatewayUsesSame = resolved.Gateway is { Enabled: true, Credentials: { } g }
             && (ReferenceEquals(g, resolved.Credentials) || SameSlot(g, resolved.Credentials));
         if (resolved.Credentials.MustPrompt && !isVnc)
         {
             credential = PromptCredential(Loc.Format("Prompt_ConnectionTitle", host.Name), resolved.Credentials,
-                address: $"{resolved.Address}:{resolved.Port}", askDomain: host.Protocol != Protocol.Ssh,
+                address: HostAddress.Display(resolved.Address, resolved.Port), askDomain: host.Protocol != Protocol.Ssh,
                 gateway: gatewayUsesSame ? gatewayAddress : null);
             if (credential is null) return;
         }
@@ -619,7 +619,12 @@ public sealed partial class MainViewModel : ObservableObject
             else gatewayCredential = gw.Credential;
         }
 
-        var request = new SessionConnectRequest(resolved, credential, gatewayCredential)
+        // A session keeps its request for Reconnect. Not the empty account itself: filled in later, it would go out
+        // from here without the question where it goes.
+        var forSession = doc.Server is not null && credential is { HasSecret: false } empty
+            ? new Credential { Id = empty.Id, Name = empty.Name, Kind = empty.Kind, Username = empty.Username, Domain = empty.Domain }
+            : credential;
+        var request = new SessionConnectRequest(resolved, forSession, gatewayCredential)
         {
             SaveCredential = isVnc && credential is { } slot && doc.FindVaultCredential(slot.Id) is not null
                 ? answer => SaveToVault(slot.Id, answer)
@@ -783,6 +788,7 @@ public sealed partial class MainViewModel : ObservableObject
             CloseAllSessions();
         _lockedWithSessions = null;
 
+        AccountDestinations.ForgetEmpty(session.Document);
         _document = session;
         FileName = session.FileName;
         ServerStatus = session.Document.Server is { } link ? new ServerStatusViewModel(link, _server.Clock) : null;

@@ -73,7 +73,7 @@ public sealed class SshSessionView : SessionViewBase
         CloseConnection();
 
         var conn = request.Connection;
-        var target = DisplayText.Clean($"{conn.Address}:{conn.Port}"); // no escape sequences from shared files
+        var target = DisplayText.Clean(HostAddress.Display(conn.Address, conn.Port), 500); // no escape sequences from shared files
         terminal.WriteText($"\r\n\x1b[90m{Loc.Format("Ssh_ConnectingTo", target)}\x1b[0m\r\n");
 
         var cred = request.Credential;
@@ -308,7 +308,7 @@ public sealed class SshSessionView : SessionViewBase
             if (status == HostKeyStatus.Trusted) return true;
 
             var owner = Application.Current?.MainWindow is { IsLoaded: true } w ? w : null;
-            var prompt = new HostKeyPromptWindow($"{host}:{port}", keyType, fingerprint, stored, status == HostKeyStatus.Vouched) { Owner = owner };
+            var prompt = new HostKeyPromptWindow(HostAddress.Display(host, port), keyType, fingerprint, stored, status == HostKeyStatus.Vouched) { Owner = owner };
             prompt.ShowDialog();
             switch (prompt.Decision)
             {

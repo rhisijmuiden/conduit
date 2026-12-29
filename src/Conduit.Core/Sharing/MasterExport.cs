@@ -232,14 +232,23 @@ public static class MasterExport
         void Check(Folder folder)
         {
             CheckNode(folder.Id, folder.Credentials, folder.Gateway);
+            CheckAddress(folder.Gateway?.Host, folder.Name);
             foreach (var host in folder.Hosts ?? [])
             {
                 if (host is null || !Enum.IsDefined(host.Protocol))
                     throw new CorruptFileException("The master file contains an invalid host.");
                 CheckNode(host.Id, host.Credentials, host.Gateway);
+                CheckAddress(host.Address, host.Name);
+                CheckAddress(host.Gateway?.Host, host.Name);
             }
             foreach (var child in folder.Folders ?? [])
                 Check(child ?? throw new CorruptFileException("The master file contains an invalid folder."));
+        }
+
+        static void CheckAddress(string? address, string? name)
+        {
+            if (!HostAddress.IsReadable(address))
+                throw new CorruptFileException($"The address or gateway of \"{name}\" contains spaces or invisible characters.");
         }
 
         void CheckNode(Guid id, CredentialRef? credentials, GatewaySettings? gateway)

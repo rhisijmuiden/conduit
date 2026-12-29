@@ -222,17 +222,17 @@ internal static class UpdatePreviewBuilder
             fields.Add(new FieldChange(ChangedField.Folder, ChangeValue.Of("/" + string.Join(" / ", before)), ChangeValue.Of("/" + string.Join(" / ", after))));
     }
 
-    private static ChangeValue Destination(ResolvedConnection c) => ChangeValue.Of($"{c.Address}:{c.Port}");
+    private static ChangeValue Destination(ResolvedConnection c) => ChangeValue.Of(HostAddress.Display(c.Address, c.Port));
 
     private static ChangeValue ProtocolOf(ResolvedConnection c) => ChangeValue.Of(c.Host.Protocol.ToString().ToUpperInvariant());
 
-    private static ChangeValue Route(ResolvedGateway g) => g.Enabled ? ChangeValue.Of($"{g.Host}:{g.Port}") : new ChangeValue(ChangeValueKind.Off);
+    private static ChangeValue Route(ResolvedGateway g) => g.Enabled ? ChangeValue.Of(HostAddress.Display(g.Host, g.Port)) : new ChangeValue(ChangeValueKind.Off);
 
     private static ChangeValue OnOff(bool on) => new(on ? ChangeValueKind.On : ChangeValueKind.Off);
 
     private static ChangeValue Describe(GatewaySettings g) => g.Mode switch
     {
-        GatewayMode.On => ChangeValue.Of($"{g.Host}:{g.Port}"),
+        GatewayMode.On => ChangeValue.Of(HostAddress.Display(g.Host, g.Port)),
         GatewayMode.Off => new ChangeValue(ChangeValueKind.Off),
         _ => new ChangeValue(ChangeValueKind.Inherit),
     };

@@ -728,6 +728,39 @@ public sealed class ServerFlowTests : IDisposable
     });
 
     [Fact]
+    public void A_file_that_says_an_empty_account_was_accepted_is_not_believed() => WpfApp.Run(() =>
+    {
+        var vm = Linked();
+        vm.CurrentDocument!.Server!.CheckedAccounts.Add(vm.CurrentDocument.Vault[0].Id);
+        vm.MarkDirty();
+        Wait(vm.SaveCommand.ExecuteAsync(null));
+        Assert.True(Wait(vm.AutoLockAsync()));
+        Unlock(vm);
+        Assert.Empty(vm.CurrentDocument!.Server!.CheckedAccounts);
+    });
+
+    [Fact]
+    public void An_open_vnc_tab_does_not_get_an_account_that_is_filled_in_later() => WpfApp.Run(() =>
+    {
+        _server.Master.Root.Folders[0].Hosts[0].Protocol = Protocol.Vnc;
+        var vm = Linked();
+        Wait(vm.ConnectAsync(vm.RootNodes[0].Children[0]));
+        FillAccount(vm);
+        Assert.False(Assert.Single(_sessions.Created).Request.Credential!.HasSecret);
+    });
+
+    [Fact]
+    public void Unusual_addresses_come_first_in_the_account_list() => WpfApp.Run(() =>
+    {
+        WpfApp.Use(ThemeService.Dark, "en");
+        var doc = _server.Master;
+        doc.Root.Folders[0].Hosts.Add(new HostEntry { Name = "odd", Address = "srv02.evil.example" });
+        doc.Root.Folders[0].Hosts.Add(new HostEntry { Name = "srv03", Address = "srv03.acme.example" });
+        var vm = new AccountCheckViewModel(doc.Vault[0], Conduit.Core.Resolution.AccountDestinations.Of(doc, doc.Vault[0].Id));
+        Assert.Equal(["odd", "srv01", "srv03"], vm.Rows.Select(r => r.Name));
+    });
+
+    [Fact]
     public void Locking_while_the_account_question_is_open_uses_nothing() => WpfApp.Run(() =>
     {
         var vm = Linked();

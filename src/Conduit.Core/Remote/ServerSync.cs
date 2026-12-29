@@ -61,8 +61,7 @@ public static class ServerSync
         var ssh = master.EnumerateHosts().Where(h => h.Host.Protocol == Protocol.Ssh)
             .Select(h => (Host: h.Host.Address?.Trim().ToLowerInvariant(), Port: h.Host.Port ?? ConnectionResolver.DefaultSshPort)).ToHashSet();
         var result = MasterExport.UpdateFromMaster(local, master);
-        // While an account is empty, new hosts come in without a review.
-        local.Server?.CheckedAccounts.RemoveAll(id => local.FindVaultCredential(id) is not { HasSecret: true });
+        AccountDestinations.ForgetEmpty(local);
         local.KnownHosts.RemoveAll(k => k.FromServer);
         var own = local.KnownHosts.Select(k => (k.Host, k.Port)).ToHashSet();
         foreach (var key in master.KnownHosts.Where(k => ssh.Contains((k.Host, k.Port)) && !own.Contains((k.Host, k.Port)))
