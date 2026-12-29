@@ -116,9 +116,14 @@ public static class RemoteJson
             Accounts = parsed.Accounts ?? [],
             KnownHosts = clean.KnownHosts,
         };
+        if (result.Accounts.Any(a => a?.Name is null) || result.KnownHosts.Contains(null!) || HasMissingNodes(result.Root))
+            throw new InvalidDataException("Not a connection list.");
         result.EnsureNoSecrets();
         return result;
     }
+
+    private static bool HasMissingNodes(Folder folder) =>
+        folder.Hosts.Contains(null!) || folder.Folders.Any(f => f is null || HasMissingNodes(f));
 
     public static byte[] Serialize(ServerInfo info) =>
         JsonSerializer.SerializeToUtf8Bytes(info, ConduitJsonContext.Default.ServerInfo);

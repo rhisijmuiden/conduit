@@ -43,6 +43,10 @@ public class RemoteTests
     [InlineData("{}")]
     [InlineData("<html>")]
     [InlineData("""{"documentId":"7f0b5f0e-0000-4000-8000-000000000001","root":{"credentials":{"mode":"Custom","inline":{"password":"x"}}}}""")]
+    [InlineData("""{"documentId":"7f0b5f0e-0000-4000-8000-000000000001","accounts":[null]}""")]
+    [InlineData("""{"documentId":"7f0b5f0e-0000-4000-8000-000000000001","accounts":[{"name":null}]}""")]
+    [InlineData("""{"documentId":"7f0b5f0e-0000-4000-8000-000000000001","knownHosts":[null]}""")]
+    [InlineData("""{"documentId":"7f0b5f0e-0000-4000-8000-000000000001","root":{"folders":[{"hosts":[null]}]}}""")]
     public void Unusable_json_is_refused(string json) =>
         Assert.Throws<InvalidDataException>(() => RemoteJson.DeserializeConnections(Encoding.UTF8.GetBytes(json)));
 

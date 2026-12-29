@@ -1,6 +1,6 @@
 # Connection server step 1 (sign in and read) Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** A colleague signs in with Entra ID and sees, in Conduit, exactly the server folders their groups may see.
 
@@ -42,19 +42,19 @@ Token: issuer and `tid` of the configured tenant, audience = the API client id, 
 
 ### Task 2: Server (`src/Conduit.Server`, `tests/Conduit.Server.Tests`)
 **Produces:** the API above and the commands `import`, `grant`, `revoke`, `grants`.
-- [ ] `AccessFilter.Filter(RemoteConnections all, IReadOnlyCollection<FolderGrant> grants, IReadOnlySet<Guid> groups, bool isAdmin) : RemoteConnections?` (null = no access). Tests: highest level wins, subtree, siblings hidden, notes and hosts of ancestors hidden, only referenced accounts and matching known hosts, and for every visible host the resolver gives the same result as on the full tree (random trees).
-- [ ] PostgreSQL store with embedded, numbered SQL migrations under an advisory lock; import replaces the tree in one transaction and keeps grants of folders that still exist.
-- [ ] Entra token validation, Graph group check (20 ids per call, 5 minute cache, certificate or secret), endpoints, HTTPS/headers/rate limit. Tests run with a local signing key and a fake group source.
-- [ ] Commands: `import <file.cdx> [--usernames] [--notes]` (password asked or from stdin; secrets stripped with `MasterExport.CreateShareable`), `grant <folder path> <group id> <connect|edit|manage>`, `revoke <folder path> <group id>`, `grants`.
-- [ ] `docs/SERVER.md`: configuration, Entra app registration, commands. CI job on Linux with PostgreSQL.
+- [x] `AccessFilter.Filter(RemoteConnections all, IReadOnlyCollection<FolderGrant> grants, IReadOnlySet<Guid> groups, bool isAdmin) : RemoteConnections?` (null = no access). Tests: highest level wins, subtree, siblings hidden, notes and hosts of ancestors hidden, only referenced accounts and matching known hosts, and for every visible host the resolver gives the same result as on the full tree (random trees).
+- [x] PostgreSQL store with embedded, numbered SQL migrations under an advisory lock; import replaces the tree in one transaction and keeps grants of folders that still exist.
+- [x] Entra token validation, Graph group check (20 ids per call, 5 minute cache, certificate or secret), endpoints, HTTPS/headers/rate limit. Tests run with a local signing key and a fake group source.
+- [x] Commands: `import <file.cdx> [--usernames] [--notes]` (password asked or from stdin; secrets stripped with `MasterExport.CreateShareable`), `grant <folder path> <group id> <connect|edit|manage>`, `revoke <folder path> <group id>`, `grants`.
+- [x] `docs/SERVER.md`: configuration, Entra app registration, commands. CI job on Linux with PostgreSQL.
 
 ### Task 3: Client (`src/Conduit.App`)
 **Consumes:** `Conduit.Core.Remote`, the API above.
-- [ ] `IServerClient` (`GetInfoAsync`, `GetConnectionsAsync`) over `HttpClient`; `IServerSignIn` with an MSAL + WAM implementation.
-- [ ] Start screen: **Connect to server** -> address -> sign in -> choose a master password -> linked file.
-- [ ] Opening a linked file shows the last tree at once and refreshes in the background; status bar shows server, state, last refresh, and Refresh / Sign in.
-- [ ] Changes that need a review go through `UpdateOverviewWindow`; others are applied silently.
-- [ ] Server folders and hosts are read-only; own accounts are filled in through the vault or at the first connection.
+- [x] `IServerClient` (`GetInfoAsync`, `GetConnectionsAsync`) over `HttpClient`; `IServerSignIn` with an MSAL + WAM implementation.
+- [x] Start screen: **Connect to server** -> address -> sign in -> choose a master password -> linked file.
+- [x] Opening a linked file shows the last tree at once and refreshes in the background; status bar shows server, state, last refresh, and Refresh / Sign in.
+- [x] Changes that need a review go through `UpdateOverviewWindow`; others are applied silently.
+- [x] Server folders and hosts are read-only; own accounts are filled in through the vault or at the first connection.
 
 ### Task 4: Optimise and security review
 - [ ] Measure a refresh with 5,000 hosts; review of all changed code; `docs/CONTRACT.md` updated.

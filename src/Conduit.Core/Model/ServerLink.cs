@@ -2,7 +2,7 @@ namespace Conduit.Core.Model;
 
 /// <summary>
 /// The connection server this file takes its folders and hosts from. Set when the file is created; the identity
-/// fields never change afterwards (see <c>ServerSync.CheckIdentity</c>). Holds no secrets.
+/// fields never change afterwards (see <c>ServerSync.SameIdentity</c>). Holds no secrets.
 /// </summary>
 public sealed class ServerLink
 {

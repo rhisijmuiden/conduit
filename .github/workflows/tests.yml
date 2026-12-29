@@ -1,6 +1,6 @@
-name: Server tests
+name: Tests
 
-# Core and Server on Linux, with a real PostgreSQL. The release workflow runs on Windows without a database.
+# Core and Server on Linux with a real PostgreSQL; the Windows app on Windows, the only place where its tests run.
 on:
   pull_request:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: server-tests-${{ github.ref }}
+  group: tests-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -49,3 +49,21 @@ jobs:
 
       - name: Test Server
         run: dotnet test tests/Conduit.Server.Tests -c Release
+
+  app:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Test App
+        run: dotnet test tests/Conduit.App.Tests -c Release

@@ -210,3 +210,13 @@ Measured on the dev box (4 cores, .NET 10, Release) with a generated document of
 - **Auto-lock** (`AutoLockService` -> `MainViewModel.AutoLockAsync`): on Windows lock, user switch, dropped remote session or sleep, and after `LockAfterIdleMinutes` (default 15, 0 = never) without input in the whole Windows session. It cancels open dialogs, saves, and wipes the document and master password. Connected sessions stay connected behind the lock screen; they only come back with the same file (path and `DocumentId`), any other file closes them. Their own credentials stay in memory as long as the tab exists. Code that shows a dialog must check afterwards that the document is still open.
 - **Text from files and servers** goes through `DisplayText.Clean` before it is shown in a security decision.
 - **New passwords** (create, change, export) are refused by `PasswordPolicy.IsTooCommon` when they are a well-known word with digits or symbols around it.
+
+## Connection server (step 1: sign in and read)
+Design: `docs/superpowers/specs/2026-12-29-connection-server-design.md`. Administrator guide: `docs/SERVER.md`.
+
+- **`Conduit.Core/Remote`** is the wire format of both sides. `RemoteAccount` has no field for a secret, and `EnsureNoSecrets` refuses a tree with a credential on a node, when sending and when reading.
+- **A linked file** is an ordinary `.cdx` with `ConnectionDocument.Server` (`ServerLink`). The server's tree is its master: `ServerSync.Preview` / `Apply` wrap `MasterExport`. Own accounts stay in the vault by slot id. Exports drop the link.
+- **`Conduit.Server`**: `AccessFilter` is the only place that decides what a user sees. A hidden folder above a visible one is sent as id and name, plus the settings a visible host inherits from it; tests compare the resolver's outcome with the full tree. Everything needs a signed-in user unless an endpoint says otherwise.
+- **`Conduit.App/Remote`**: `ServerReader` keeps the order identity check, sign-in, token. `IServerSignIn.SignInAsync` shows a window, so call it only after a click. Failures are always a `ServerException`.
+- **Refresh** changes the open document: go through `WhenFreeAsync` first and check `IsCurrent` after every await or dialog.
+- **Limits measured with 5,000 hosts**: filtering about 40 ms per request on the server, preview and apply about 200 ms in the app.

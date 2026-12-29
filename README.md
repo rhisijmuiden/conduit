@@ -3,6 +3,7 @@
 Remote connection manager for Windows: RDP (with RD Gateway), SSH and VNC from one place, organised in folders with inherited credentials. Works standalone with an encrypted connection file, and later with an optional central server with Entra ID sign-in.
 
 - Plan: [docs/PLAN.md](docs/PLAN.md)
+- Connection server (in development): [docs/SERVER.md](docs/SERVER.md)
 - Brand: [brand/BRAND.md](brand/BRAND.md)
 - Branches: `main` = production, `test` = test channel.
 
