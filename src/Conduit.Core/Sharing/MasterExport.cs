@@ -22,6 +22,10 @@ public sealed record MergeResult(int Added, int Updated, int Removed, int NewEmp
 
 public static class MasterExport
 {
+    /// <summary>Limits for a master file, far above real use, so a crafted one cannot freeze the app.</summary>
+    internal const int MaxNodes = 50_000;
+    internal const int MaxVault = 5_000;
+
     /// <summary>
     /// Deep copy without secrets. Every vault credential becomes an empty slot (same Id + Name; Username/Domain only
     /// with IncludeUsernames). Inline (Custom) credentials become new empty vault slots named "&lt;node&gt; credential"
@@ -112,6 +116,8 @@ public static class MasterExport
         var newRoot = Cloner.Clone(master.Root);
         var masterNodes = IndexNodes(newRoot);
 
+        EnsureSameKinds(local.Root, localNodes, newRoot, masterNodes);
+
         int added = 0, updated = 0, removed = 0;
         foreach (var (id, node) in masterNodes)
         {
@@ -142,6 +148,10 @@ public static class MasterExport
 
         foreach (var (node, parentId) in localOnly)
         {
+            // What came from the master is placed (or removed) by the master. Without this a host inside a moved
+            // folder would exist twice: at its old address, and at whatever address the master gives it.
+            if (node is Folder own)
+                Prune(own, id => masterNodes.ContainsKey(id) || previousMasterIds.Contains(id));
             var target = masterNodes.TryGetValue(parentId, out var p) && p.Node is Folder f ? f : newRoot;
             switch (node)
             {
@@ -182,6 +192,27 @@ public static class MasterExport
         bool IsLocalOnly(Guid id) => id != local.Root.Id && !masterNodes.ContainsKey(id) && !previousMasterIds.Contains(id);
     }
 
+    /// <summary>Removes all matching nodes below the folder. Local-only nodes inside them have their own place in the merge.</summary>
+    private static void Prune(Folder folder, Func<Guid, bool> remove)
+    {
+        folder.Hosts.RemoveAll(h => remove(h.Id));
+        folder.Folders.RemoveAll(f => remove(f.Id));
+        foreach (var child in folder.Folders)
+            Prune(child, remove);
+    }
+
+    /// <summary>An id means the same thing in both files: a host stays a host, the root stays the root.</summary>
+    private static void EnsureSameKinds(Folder localRoot, Dictionary<Guid, (object Node, Guid ParentId)> localNodes,
+        Folder masterRoot, Dictionary<Guid, (object Node, Guid ParentId)> masterNodes)
+    {
+        foreach (var (id, node) in masterNodes)
+        {
+            if (localNodes.TryGetValue(id, out var old)
+                && (old.Node.GetType() != node.Node.GetType() || (id == localRoot.Id) != (id == masterRoot.Id)))
+                throw new CorruptFileException("The master file reuses an id for something else.");
+        }
+    }
+
     /// <summary>
     /// A master file is untrusted input. Duplicate ids would let the preview show one host and the connection use
     /// another; missing nodes and undefined enum values would fail later on, at connect time.
@@ -190,6 +221,8 @@ public static class MasterExport
     {
         if (master.Root is null || master.Vault is null || master.Vault.Any(c => c is null))
             throw new CorruptFileException("The master file is incomplete.");
+        if (master.Vault.Count > MaxVault)
+            throw new CorruptFileException("The master file is too large.");
         var ids = new HashSet<Guid>();
         Check(master.Root);
 
@@ -208,6 +241,8 @@ public static class MasterExport
 
         void CheckNode(Guid id, CredentialRef? credentials, GatewaySettings? gateway)
         {
+            if (ids.Count >= MaxNodes)
+                throw new CorruptFileException("The master file is too large.");
             if (!ids.Add(id))
                 throw new CorruptFileException("The master file contains the same id twice.");
             if (!Enum.IsDefined(credentials?.Mode ?? default) || !Enum.IsDefined(gateway?.Mode ?? default)

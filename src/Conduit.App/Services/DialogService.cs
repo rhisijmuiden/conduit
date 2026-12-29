@@ -76,7 +76,7 @@ public class DialogService
     public void ShowInfo(InfoViewModel vm) => new InfoWindow(vm) { Owner = Owner }.ShowDialog();
 
     /// <summary>Any dialog on top of the main window, also a file picker or a question from a session.</summary>
-    public virtual bool IsDialogOpen => OpenDialogs.Any();
+    public virtual bool AnyOpen => OpenDialogs.AnyOpen();
 
     /// <summary>Cancels every open dialog (auto-lock). Returns when the code that opened them has continued.</summary>
     public virtual Task CancelAllAsync() => OpenDialogs.CancelAllAsync();

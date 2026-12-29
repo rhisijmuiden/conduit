@@ -57,7 +57,7 @@ public sealed class RdpSessionView : SessionViewBase, ILeavesFullScreen
         {
             if (_rdp.RdpClient is { FullScreen: true } client) client.FullScreen = false;
         }
-        catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException)
+        catch (Exception ex) when (ex is not OutOfMemoryException)   // AxHost throws types of its own
         {
             // Could not switch back: end the session rather than leave it readable while locked.
             DisconnectCore();

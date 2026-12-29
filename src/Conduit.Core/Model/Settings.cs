@@ -31,6 +31,18 @@ public sealed class SshOptions
     public bool AgentForwarding { get; set; }
 }
 
+public sealed class VncOptions
+{
+    /// <summary>Watch only: no keyboard, mouse or clipboard goes to the server.</summary>
+    public bool ViewOnly { get; set; }
+
+    /// <summary>Scale the remote screen to the tab. False = actual size with scrollbars.</summary>
+    public bool ScaleToFit { get; set; } = true;
+
+    /// <summary>Share the clipboard (text) in both directions.</summary>
+    public bool ShareClipboard { get; set; } = true;
+}
+
 /// <summary>Per-document UI state (optional).</summary>
 public sealed class DocumentSettings
 {

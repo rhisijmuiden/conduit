@@ -35,6 +35,23 @@ public sealed class ConnectionFileTests : IDisposable
     }
 
     [Fact]
+    public async Task Edits_and_a_wiped_password_during_a_save_do_not_reach_the_file()
+    {
+        var s = new Sample();
+        var path = PathOf("a.cdx");
+        var password = "master".ToCharArray();
+        var name = s.Dc01.Name;
+
+        var saving = ConnectionFile.SaveAsync(path, s.Doc, password, Ct);
+        Array.Clear(password);
+        s.Dc01.Name = "edited later";
+        await saving;
+
+        var loaded = await ConnectionFile.LoadAsync(path, Pw("master"), Ct);
+        Assert.Equal(name, loaded.FindHost(s.Dc01.Id)!.Name);
+    }
+
+    [Fact]
     public async Task File_is_not_plaintext()
     {
         var s = new Sample();

@@ -301,16 +301,17 @@ public sealed partial class MainViewModel : ObservableObject
     private async Task LockAsync()
     {
         await WhenSavedAsync();
-        if (_document is null) return;
+        if (_document is not { } document) return;
         var openSessions = Sessions.Count;
         if (openSessions > 0 &&
             !_dialogs.Confirm(Loc.Get("Lock_Title"), Loc.Format("Lock_ClosesSessions", Loc.Plural("Count_OpenSession", openSessions)), Loc.Get("Lock_Confirm")))
             return;
 
         // Locking keeps your work: pending changes are saved first.
-        if (IsDirty && !await SaveCoreAsync()) return;
-        if (_document is null) return;
-        var path = _document.FilePath;
+        while (IsDirty && ReferenceEquals(document, _document))   // again when something changed during the save
+            if (!await SaveCoreAsync()) return;
+        if (!ReferenceEquals(document, _document)) return;   // auto-locked meanwhile
+        var path = document.FilePath;
         CloseDocumentCore();
         Unlock.ShowOpen(path);
     }
@@ -332,18 +333,26 @@ public sealed partial class MainViewModel : ObservableObject
         _autoLocking = true;
         try
         {
-            await _dialogs.CancelAllAsync();
-            if (_document is null) return true;
-            if (!ReferenceEquals(document, _document) || IsSaving) return false;
-            if (IsDirty && !await SaveCoreAsync(quiet: true)) return false;
-            if (!ReferenceEquals(document, _document)) return _document is null;
-
-            foreach (var tab in Sessions.ToList())
+            // The user can come back at every await below: a new dialog or edit means another round. A native dialog
+            // that refuses to close does not stop the lock.
+            for (var round = 0; ; round++)
             {
-                // Still signing in: it could ask for a password or a host key on top of the lock screen.
-                if (tab.State == SessionState.Connecting) tab.Session.Disconnect();
-                if (tab.Session is ILeavesFullScreen session) session.LeaveFullScreen();
+                StopConnecting();   // could ask for a password or a host key on top of the lock screen
+                await _dialogs.CancelAllAsync();
+                if (!ReferenceEquals(document, _document)) return _document is null;
+                if (IsSaving) return false;
+                if (IsDirty)
+                {
+                    if (round >= 5 || !await SaveCoreAsync(quiet: true)) return false;
+                    continue;
+                }
+                if (!_dialogs.AnyOpen || round >= 5) break;
             }
+
+            // No await from here on, so nothing can come in between.
+            StopConnecting();
+            foreach (var session in Sessions.Select(t => t.Session).OfType<ILeavesFullScreen>().ToList())
+                session.LeaveFullScreen();
             var connected = Sessions.Count(t => t.IsConnected);
             _lockedWithSessions = Sessions.Count > 0 ? (document.FilePath, document.Document.DocumentId) : null;
             var path = document.FilePath;
@@ -357,6 +366,12 @@ public sealed partial class MainViewModel : ObservableObject
         {
             _autoLocking = false;
         }
+    }
+
+    private void StopConnecting()
+    {
+        foreach (var tab in Sessions.Where(t => t.State == SessionState.Connecting).ToList())
+            tab.Session.Disconnect();
     }
 
     /// <summary>The user is back and the file could not be locked.</summary>
@@ -510,7 +525,7 @@ public sealed partial class MainViewModel : ObservableObject
         var message = node.IsFolder
             ? Loc.Format("Delete_FolderMessage", node.Name, Loc.Plural("Count_Host", node.SelfAndDescendants().Count(n => n.IsHost)))
             : Loc.Format("Delete_HostMessage", node.Name);
-        if (!_dialogs.Confirm(Loc.Get("Delete_Title"), message, Loc.Get("Common_Delete"), danger: true)) return;
+        if (!_dialogs.Confirm(Loc.Get("Delete_Title"), message, Loc.Get("Common_Delete"), danger: true) || _document is null) return;
 
         var parentModel = node.Parent?.Folder ?? _document.Document.Root;
         switch (node.Model)
@@ -567,9 +582,12 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         var credential = resolved.Credentials.Credential;
-        if (resolved.Credentials.MustPrompt)
+        // VNC: many servers want no sign-in or only a password, so the session asks once it knows.
+        var isVnc = host.Protocol == Protocol.Vnc;
+        if (resolved.Credentials.MustPrompt && !isVnc)
         {
-            credential = PromptCredential(Loc.Format("Prompt_ConnectionTitle", host.Name), resolved.Credentials, askDomain: host.Protocol != Protocol.Ssh);
+            credential = PromptCredential(Loc.Format("Prompt_ConnectionTitle", host.Name), resolved.Credentials,
+                address: $"{resolved.Address}:{resolved.Port}", askDomain: host.Protocol != Protocol.Ssh);
             if (credential is null) return;
         }
 
@@ -585,7 +603,12 @@ public sealed partial class MainViewModel : ObservableObject
             else gatewayCredential = gw.Credential;
         }
 
-        var request = new SessionConnectRequest(resolved, credential, gatewayCredential);
+        var request = new SessionConnectRequest(resolved, credential, gatewayCredential)
+        {
+            SaveCredential = isVnc && credential is { } slot && doc.FindVaultCredential(slot.Id) is not null
+                ? answer => SaveToVault(slot.Id, answer)
+                : null,
+        };
         var view = _sessionFactory.Create(request);
         var tab = new SessionTabViewModel(view, request, FolderName);
         tab.StateChangedOnUi += (_, _) => UpdateConnectedFlags();
@@ -607,25 +630,30 @@ public sealed partial class MainViewModel : ObservableObject
         a.Credential is { } x && b.Credential is { } y && x.Id == y.Id;
 
     /// <summary>Asks for a credential. When it fills an empty vault slot, the user can keep it in the vault.</summary>
-    private Credential? PromptCredential(string title, ResolvedCredential resolved, bool askDomain = true)
+    private Credential? PromptCredential(string title, ResolvedCredential resolved, string? address = null, bool askDomain = true)
     {
         var slot = resolved.Credential;
         var message = slot is not null && !string.IsNullOrEmpty(slot.Name)
             ? Loc.Format("Prompt_SlotMessage", slot.Name)
             : Loc.Get("Prompt_Message");
+        // The name of a host says nothing about where the password goes; the address does.
+        if (address is not null) message += $"\n\n{Loc.Format("Prompt_Address", DisplayText.Clean(address, 500))}";
         var answer = _dialogs.AskCredential(title, message, slot, canSaveToVault: slot is not null && slot.Id != Guid.Empty, askDomain);
         if (answer is null) return null;
 
-        // Filling an empty slot (e.g. after importing a colleague's master file): keep it when the user asked to.
-        if (answer.SaveToVault && slot is not null && _document?.Document.FindVaultCredential(slot.Id) is { } stored)
-        {
-            stored.Username = answer.Credential.Username;
-            stored.Domain = answer.Credential.Domain;
-            stored.Password = answer.Credential.Password;
-            MarkDirty();
-            Vault?.Reload();
-        }
+        if (answer.SaveToVault && slot is not null) SaveToVault(slot.Id, answer.Credential);
         return answer.Credential;
+    }
+
+    /// <summary>Filling an empty slot (e.g. after importing a colleague's master file): keep it when the user asked to.</summary>
+    private void SaveToVault(Guid slotId, Credential answer)
+    {
+        if (_document?.Document.FindVaultCredential(slotId) is not { } stored) return;
+        stored.Username = answer.Username;
+        stored.Domain = answer.Domain;
+        stored.Password = answer.Password;
+        MarkDirty();
+        Vault?.Reload();
     }
 
     [RelayCommand]
@@ -758,12 +786,13 @@ public sealed partial class MainViewModel : ObservableObject
     {
         await WhenSavedAsync();
         if (_document is null) return true;
-        if (IsDirty)
+        while (IsDirty)
         {
             var choice = _dialogs.Ask(Loc.Get("Unsaved_Title"), Loc.Format("Unsaved_Message", FileName),
                 Loc.Get("Common_Save"), Loc.Get("Unsaved_Discard"));
             if (choice == DialogChoice.Cancel) return false;
-            if (choice == DialogChoice.Primary && !await SaveCoreAsync()) return false;
+            if (choice != DialogChoice.Primary) break;
+            if (!await SaveCoreAsync()) return false;
         }
         CloseDocumentCore();
         return true;
@@ -816,9 +845,10 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>One save at a time: two would write the same temporary file.</summary>
     private readonly SemaphoreSlim _saveGate = new(1, 1);
+    private int _runningSaves;
 
     /// <summary>Counts edits, so an edit made while a save is running is not marked as saved.</summary>
-    private int _edits;
+    private int _changeVersion;
 
     /// <summary>
     /// A server refresh saves without being asked. Closing the file wipes the master password, so that has to wait for it.
@@ -832,13 +862,17 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Runs a save-like action. False when it failed (the user has been told, unless <paramref name="quiet"/>).</summary>
     private async Task<bool> RunSavingAsync(Func<Task> action, bool quiet = false)
     {
-        await _saveGate.WaitAsync();
+        var document = _document;
+        _runningSaves++;
         IsSaving = true;
-        var edits = _edits;
+        Exception error;
+        await _saveGate.WaitAsync();   // one at a time: two saves of the same file would write over each other
         try
         {
+            if (!ReferenceEquals(document, _document)) return false;   // closed or locked while waiting
+            var version = _changeVersion;
             await action();
-            IsDirty = _edits != edits;
+            if (_changeVersion == version) IsDirty = false;   // else something changed during the save
             return true;
         }
         catch (InvalidOperationException) when (quiet)   // the document changed while it was being written: try again later
@@ -847,14 +881,16 @@ public sealed partial class MainViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            if (!quiet) _dialogs.Alert(Loc.Get("File_SaveFailedTitle"), Loc.Format("File_SaveFailed", ex.Message));
-            return false;
+            error = ex;
         }
         finally
         {
-            IsSaving = false;
             _saveGate.Release();
+            IsSaving = --_runningSaves > 0;
         }
+        // Not saving any more while this is open, so auto-lock can close it and try again.
+        if (!quiet) _dialogs.Alert(Loc.Get("File_SaveFailedTitle"), Loc.Format("File_SaveFailed", error.Message));
+        return false;
     }
 
     private void CaptureDocumentSettings()
@@ -867,7 +903,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     public void MarkDirty()
     {
-        _edits++;
+        _changeVersion++;
         IsDirty = true;
         OnPropertyChanged(nameof(DocumentSummaryText));
     }

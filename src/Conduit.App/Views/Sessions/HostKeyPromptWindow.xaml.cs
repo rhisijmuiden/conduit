@@ -20,8 +20,8 @@ public partial class HostKeyPromptWindow : DialogWindow
         var mismatch = stored is not null;
         var otherType = stored is not null && stored.KeyType != keyType;
         Title = Loc.Get(mismatch ? "HostKey_MismatchTitle" : "HostKey_UnknownTitle");
-        MessageText.Text = Loc.Format(otherType ? "HostKey_OtherTypeMessage" : mismatch ? "HostKey_MismatchMessage" : "HostKey_UnknownMessage", DisplayText.Clean(hostAndPort));
-        HostText.Text = DisplayText.Clean(hostAndPort);
+        MessageText.Text = Loc.Format(otherType ? "HostKey_OtherTypeMessage" : mismatch ? "HostKey_MismatchMessage" : "HostKey_UnknownMessage", DisplayText.Clean(hostAndPort, 500));
+        HostText.Text = DisplayText.Clean(hostAndPort, 500);
         KeyTypeText.Text = DisplayText.Clean(keyType);
         FingerprintText.Text = "SHA256:" + fingerprint;
 

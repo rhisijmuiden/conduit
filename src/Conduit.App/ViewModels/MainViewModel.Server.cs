@@ -257,7 +257,7 @@ public sealed partial class MainViewModel
         for (var waited = TimeSpan.Zero; ReferenceEquals(document, _document); waited += BlockedCheck)
         {
             var filling = reason != RefreshReason.Clicked && CurrentPage == ShellPage.Vault && IsDirty;
-            if (!_autoLocking && !IsSaving && !filling && !_dialogs.IsDialogOpen) return true;
+            if (!_autoLocking && !IsSaving && !filling && !_dialogs.AnyOpen) return true;
             if (waited >= MaxBlockedWait) return false;
             await Task.Delay(BlockedCheck, ct);
         }

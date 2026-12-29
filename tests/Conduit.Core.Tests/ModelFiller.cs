@@ -15,11 +15,12 @@ internal static class ModelFiller
 
     public static T Fill<T>() where T : new() => (T)Fill(typeof(T), depth: 0);
 
-    public static object Fill(Type type, int depth)
+    /// <summary>Every property differs from <paramref name="current"/>, or from the defaults when that is null.</summary>
+    public static object Fill(Type type, int depth, object? current = null)
     {
         var obj = Activator.CreateInstance(type)!;
         foreach (var p in Properties(type))
-            p.SetValue(obj, ValueFor(p.PropertyType, p.GetValue(obj), depth));
+            p.SetValue(obj, ValueFor(p.PropertyType, p.GetValue(current ?? obj), depth));
         return obj;
     }
 
@@ -57,7 +58,7 @@ internal static class ModelFiller
                 list.Add(ValueFor(item, null, depth + 1));
             return list;
         }
-        if (IsModelType(underlying)) return Fill(underlying, depth + 1);
+        if (IsModelType(underlying)) return Fill(underlying, depth + 1, current);
         throw new NotSupportedException($"ModelFiller does not know {type}. Add it here.");
     }
 }

@@ -275,6 +275,91 @@ public sealed class AutoLockTests : IDisposable
     }
 
     [Fact]
+    public void Save_failed_message_does_not_block_the_lock()
+    {
+        WpfApp.Run(() =>
+        {
+            var (vm, _, path) = OpenFileWithSession();
+            var blocker = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.None);
+            Task<bool>? locking = null;
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
+            timer.Tick += (_, _) =>
+            {
+                if (!OpenDialogs.AnyOpen()) return;
+                timer.Stop();
+                blocker.Dispose();
+                locking = vm.AutoLockAsync();   // closes the message and saves again
+            };
+            timer.Start();
+            try
+            {
+                Wait(vm.SaveCommand.ExecuteAsync(null));
+                Assert.NotNull(locking);
+                Assert.True(Wait(locking));
+                Assert.True(vm.IsLocked);
+            }
+            finally
+            {
+                timer.Stop();
+                blocker.Dispose();
+            }
+        });
+    }
+
+    [Fact]
+    public void Edit_during_a_save_is_not_lost()
+    {
+        WpfApp.Run(() =>
+        {
+            var (vm, _, path) = OpenFileWithSession();
+            var locking = vm.AutoLockAsync();   // the save is running now
+            vm.CurrentDocument!.Root.Hosts[0].Name = "renamed";
+            vm.MarkDirty();
+            Assert.True(Wait(locking));
+            Unlock(vm);
+            Assert.Equal("renamed", Assert.Single(vm.CurrentDocument!.Root.Hosts).Name);
+        });
+    }
+
+    [Fact]
+    public void Overlapping_saves_and_a_lock_leave_a_file_that_opens()
+    {
+        WpfApp.Run(() =>
+        {
+            var (vm, _, path) = OpenFileWithSession();
+            var saves = new[] { vm.SaveCommand.ExecuteAsync(null), vm.SaveAndCloseVaultCommand.ExecuteAsync(null) };
+            var locked = Wait(vm.AutoLockAsync());
+            Wait(Task.WhenAll(saves));
+            if (!locked) Assert.True(Wait(vm.AutoLockAsync()));
+            Unlock(vm);
+            Assert.Single(vm.CurrentDocument!.Root.Hosts);
+        });
+    }
+
+    [Fact]
+    public void No_host_key_is_accepted_while_locked()
+    {
+        ConnectionDocument? open = new();
+        open.TrustHostKey("srv01", 22, "ssh-ed25519", "abc");
+        var store = new DocumentHostKeyStore(() => open, () => { });
+        Assert.Equal(HostKeyStatus.Trusted, store.Check("srv01", 22, "ssh-ed25519", "abc", out _));
+        open = null;
+        Assert.Null(store.Check("srv01", 22, "ssh-ed25519", "abc", out _));
+    }
+
+    [Theory]
+    [InlineData("\u001b[24;80R", true)]
+    [InlineData("\u001b[?1;2c", true)]
+    [InlineData("\u001b[?2026;2$y", true)]
+    [InlineData("\u001b]11;rgb:0707/0a0a/0d0d\u001b\\", true)]
+    [InlineData("s", false)]
+    [InlineData("\r", false)]
+    [InlineData("\u001b[200~secret\u001b[201~", false)]
+    [InlineData("\u001b[24;80Rsecret", false)]
+    public void Hidden_terminal_only_sends_its_own_replies(string data, bool passes) =>
+        Assert.Equal(passes, SshSessionView.TerminalReply.IsMatch(data));
+
+    [Fact]
     public void Content_is_collapsed_while_locked()
     {
         // RDP and terminal windows are native: anything visible would be drawn over the lock screen.

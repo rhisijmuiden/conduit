@@ -84,6 +84,9 @@
                                                         <DataTrigger Binding="{Binding IsFolder}" Value="True">
                                                             <Setter Property="Data" Value="{StaticResource Icon.Folder}" />
                                                         </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IsCredential}" Value="True">
+                                                            <Setter Property="Data" Value="{StaticResource Icon.Key}" />
+                                                        </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
                                             </c:Icon.Style>

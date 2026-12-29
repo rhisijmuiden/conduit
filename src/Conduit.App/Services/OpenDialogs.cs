@@ -18,35 +18,22 @@ internal static class OpenDialogs
     {
         for (var attempt = 0; attempt < 20; attempt++)
         {
-            var closed = CloseWpfDialogs() + CloseNativeDialogs();
+            if (!AnyOpen()) return;
+            foreach (var dialog in WpfDialogs()) dialog.Close();
+            foreach (var hwnd in NativeDialogs()) PostMessage(hwnd, WmClose, 0, 0);
             // Lets the modal loops end and the callers of ShowDialog run on.
             await Dispatcher.Yield(DispatcherPriority.Background);
-            if (closed == 0) return;
             await Task.Delay(100);
         }
     }
 
-    /// <summary>A dialog of the app or of Windows is open on the UI thread.</summary>
-    public static bool Any() =>
-        (Application.Current?.Windows.OfType<DialogWindow>().Any(w => w.IsVisible) ?? false) || NativeDialogs().Count > 0;
+    public static bool AnyOpen() => WpfDialogs().Count > 0 || NativeDialogs().Count > 0;
 
-    private static int CloseWpfDialogs()
-    {
-        var dialogs = Application.Current?.Windows.OfType<DialogWindow>().Where(w => w.IsVisible).ToList() ?? [];
-        // Newest first: a dialog on top of another one belongs to it.
-        for (var i = dialogs.Count - 1; i >= 0; i--) dialogs[i].Close();
-        return dialogs.Count;
-    }
+    /// <summary>Newest first: a dialog on top of another one belongs to it.</summary>
+    private static List<DialogWindow> WpfDialogs() =>
+        Application.Current?.Windows.OfType<DialogWindow>().Where(w => w.IsVisible).Reverse().ToList() ?? [];
 
     /// <summary>File pickers and other Windows dialogs on the UI thread. WM_CLOSE is their Cancel.</summary>
-    private static int CloseNativeDialogs()
-    {
-        var count = 0;
-        foreach (var hwnd in NativeDialogs())
-            if (PostMessage(hwnd, WmClose, 0, 0)) count++;
-        return count;
-    }
-
     private static List<nint> NativeDialogs()
     {
         var found = new List<nint>();
@@ -54,8 +41,7 @@ internal static class OpenDialogs
         {
             var name = new char[16];
             var length = GetClassName(hwnd, name, name.Length);
-            if (IsWindowVisible(hwnd) && name.AsSpan(0, length).SequenceEqual(NativeDialogClass))
-                found.Add(hwnd);
+            if (IsWindowVisible(hwnd) && name.AsSpan(0, length).SequenceEqual(NativeDialogClass)) found.Add(hwnd);
             return true;
         }, 0);
         return found;

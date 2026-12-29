@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Threading;
 using Conduit.App.Localization;
 using Conduit.App.Remote;
 using Conduit.App.Services;
@@ -23,6 +24,8 @@ public partial class App : Application
         base.OnStartup(e);
         if (!_startup) return;
 
+        DispatcherUnhandledException += OnUnhandledException;
+
         var settings = new AppSettingsService();
         Loc.Instance.SetLanguage(settings.Current.Language);
         ThemeService.Apply(settings.Current.Theme);
@@ -45,5 +48,26 @@ public partial class App : Application
         var autoLock = new AutoLockService(settings, vm.AutoLockAsync, vm.ReportAutoLockFailed);
         autoLock.Start();
         Exit += (_, _) => autoLock.Dispose();
+    }
+
+    private bool _reportingError;
+
+    /// <summary>
+    /// Last resort: keep running, so open sessions and unsaved changes survive a bug or a damaged file. Only the type
+    /// of the error is shown; its text can hold host names. An error while reporting one ends the app.
+    /// </summary>
+    private void OnUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        if (e.Exception is OutOfMemoryException || _reportingError || MainWindow is not { IsLoaded: true }) return;
+        e.Handled = true;
+        _reportingError = true;
+        try
+        {
+            new DialogService().Alert(Loc.Get("Error_Title"), Loc.Format("Error_Message", e.Exception.GetType().Name));
+        }
+        finally
+        {
+            _reportingError = false;
+        }
     }
 }

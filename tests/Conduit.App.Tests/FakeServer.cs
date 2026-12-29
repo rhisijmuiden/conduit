@@ -91,7 +91,7 @@ internal sealed class FakeDialogs : DialogService
     /// <summary>Runs while a question is on the screen.</summary>
     public Action? DuringUpdate { get; set; }
 
-    public override bool IsDialogOpen => Open;
+    public override bool AnyOpen => Open;
 
     public override void Alert(string title, string message) => Alerts.Add(message);
 

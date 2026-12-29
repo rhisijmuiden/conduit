@@ -22,6 +22,7 @@ public sealed class HostEntry
     public GatewaySettings Gateway { get; set; } = new();
     public RdpOptions Rdp { get; set; } = new();
     public SshOptions Ssh { get; set; } = new();
+    public VncOptions Vnc { get; set; } = new();
     public string? Notes { get; set; }
 }
 

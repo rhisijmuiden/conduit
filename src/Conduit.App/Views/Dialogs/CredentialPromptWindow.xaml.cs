@@ -5,15 +5,22 @@ using Conduit.Core.Model;
 
 namespace Conduit.App.Views.Dialogs;
 
-/// <summary>Connect-time credential prompt. Pre-fills username/domain from the (possibly empty) vault slot.</summary>
+/// <summary>
+/// Connect-time credential prompt. Pre-fills username/domain from the (possibly empty) vault slot. With
+/// <c>passwordOnly</c> (classic VNC password) there are no account fields and the password is required.
+/// </summary>
 public partial class CredentialPromptWindow : DialogWindow
 {
     private readonly Credential? _prefill;
+    private readonly bool _passwordOnly;
 
-    public CredentialPromptWindow(string title, string message, Credential? prefill, bool canSaveToVault, bool askDomain = true)
+    public CredentialPromptWindow(string title, string message, Credential? prefill, bool canSaveToVault, bool askDomain = true,
+        bool passwordOnly = false)
     {
         InitializeComponent();
         _prefill = prefill;
+        _passwordOnly = passwordOnly;
+        if (passwordOnly) AccountRow.Visibility = Visibility.Collapsed;
         Title = title;
         MessageText.Text = message;
         UsernameInput.Text = prefill?.Username ?? string.Empty;
@@ -27,7 +34,7 @@ public partial class CredentialPromptWindow : DialogWindow
         }
         Loaded += (_, _) =>
         {
-            if (UsernameInput.Text.Length == 0) UsernameInput.Focus();
+            if (UsernameInput.Text.Length == 0 && !passwordOnly) UsernameInput.Focus();
             else PasswordInput.Focus();
         };
         Closed += (_, _) => PasswordInput.Clear();
@@ -37,7 +44,12 @@ public partial class CredentialPromptWindow : DialogWindow
 
     private void Ok_Click(object sender, RoutedEventArgs e)
     {
-        if (UsernameInput.Text.Trim().Length == 0)
+        if (_passwordOnly && PasswordInput.Password.Length == 0)
+        {
+            PasswordInput.Focus();
+            return;
+        }
+        if (!_passwordOnly && UsernameInput.Text.Trim().Length == 0)
         {
             UsernameInput.Focus();
             return;
@@ -48,7 +60,8 @@ public partial class CredentialPromptWindow : DialogWindow
         {
             Id = Guid.NewGuid(),
             Name = _prefill?.Name ?? string.Empty,
-            Username = UsernameInput.Text.Trim(),
+            // Password only: the hidden fields still hold what the slot had, so saving does not wipe it.
+            Username = UsernameInput.Text.Trim().Length == 0 ? null : UsernameInput.Text.Trim(),
             Domain = DomainInput.Text.Trim().Length == 0 ? null : DomainInput.Text.Trim(),
             Password = PasswordInput.Password.Length == 0 ? null : PasswordInput.Password,
         };
