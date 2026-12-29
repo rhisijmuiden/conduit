@@ -460,7 +460,9 @@
   <data name="Group_Selected_Other" xml:space="preserve"><value>{0} connections selected</value></data>
   <data name="Group_ErrorName" xml:space="preserve"><value>Give the group a name.</value></data>
   <data name="Group_Status" xml:space="preserve"><value>{0} of {1} connected</value></data>
-  <data name="Group_ClosePanel" xml:space="preserve"><value>Close group panel</value></data>
+  <data name="Group_CloseBar" xml:space="preserve"><value>Close group bar</value></data>
+  <data name="Group_ScrollLeft" xml:space="preserve"><value>Scroll left</value></data>
+  <data name="Group_ScrollRight" xml:space="preserve"><value>Scroll right</value></data>
   <data name="Group_NoHosts" xml:space="preserve"><value>This group has no connections yet.</value></data>
   <data name="Group_AddHosts" xml:space="preserve"><value>Add connections</value></data>
   <data name="Group_ConnectAll" xml:space="preserve"><value>Connect all</value></data>
