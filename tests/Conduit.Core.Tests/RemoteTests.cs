@@ -167,6 +167,37 @@ public class RemoteTests
     }
 
     [Fact]
+    public void Destinations_of_an_account_follow_inheritance_and_gateways()
+    {
+        var s = new Sample();
+        var local = Linked(s);
+        local.Server = new ServerLink();
+        s.Acme.Gateway.UseConnectionCredentials = true;
+        ServerSync.Apply(local, Shared(s));
+        var slot = local.Vault.Single(c => c.Id == s.AdmAcme.Id);
+        var all = AccountDestinations.Of(local, slot.Id);
+        var dc = all.Single(d => d.Connection.Host.Id == s.Dc01.Id);
+        Assert.Equal((true, true), (dc.ForHost, dc.ForGateway));
+        Assert.Equal(["Acme"], dc.Path);
+        Assert.DoesNotContain(all, d => d.Connection.Host.Id == s.Lab01.Id);
+
+        var connection = ConnectionResolver.Resolve(local, s.Dc01.Id);
+        Assert.Empty(AccountDestinations.Unchecked(local, connection));   // empty: asked for at the connection itself
+        slot.Password = "own-pw";
+        Assert.Equal(slot, Assert.Single(AccountDestinations.Unchecked(local, connection)));
+        local.Server.CheckedAccounts.Add(slot.Id);
+        Assert.Empty(AccountDestinations.Unchecked(local, connection));
+        ServerSync.Apply(local, Shared(s));
+        Assert.Single(local.Server.CheckedAccounts);
+        slot.Password = null;
+        ServerSync.Apply(local, Shared(s));
+        Assert.Empty(local.Server.CheckedAccounts);
+        local.Server = null;
+        slot.Password = "own-pw";
+        Assert.Empty(AccountDestinations.Unchecked(local, connection));
+    }
+
+    [Fact]
     public void A_list_that_could_not_be_opened_again_is_refused()
     {
         var s = new Sample();

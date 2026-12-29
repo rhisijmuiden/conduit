@@ -73,6 +73,9 @@ public class DialogService
     /// <summary>Shows what an update from a master file changes. True = apply it.</summary>
     public virtual bool ConfirmUpdate(UpdateOverviewViewModel vm) => new UpdateOverviewWindow(vm) { Owner = Owner }.ShowDialog() == true;
 
+    /// <summary>Shows where a filled-in account goes before its first use. True = use it.</summary>
+    public virtual bool ConfirmAccount(AccountCheckViewModel vm) => new AccountCheckWindow(vm) { Owner = Owner }.ShowDialog() == true;
+
     public void ShowInfo(InfoViewModel vm) => new InfoWindow(vm) { Owner = Owner }.ShowDialog();
 
     /// <summary>Any dialog on top of the main window, also a file picker or a question from a session.</summary>

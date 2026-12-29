@@ -124,6 +124,7 @@ internal static class Cloner
         Account = s.Account,
         ETag = s.ETag,
         LastRefreshUtc = s.LastRefreshUtc,
+        CheckedAccounts = s.CheckedAccounts is { } accounts ? [.. accounts] : [],
     };
 
     private static KnownHost Clone(KnownHost k) => new()

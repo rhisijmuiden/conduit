@@ -6,6 +6,7 @@ using Conduit.App.Views;
 using Conduit.App.Views.Dialogs;
 using Conduit.App.Views.Sessions;
 using Conduit.Core.Model;
+using Conduit.Core.Resolution;
 using Conduit.Core.Remote;
 using Conduit.Core.Sharing;
 
@@ -160,7 +161,10 @@ public class XamlLoadTests
             foreach (var preview in new[] { TestDocs.RiskyUpdate(), new UpdatePreview(new MergeResult(0, 0, 0, 0), []) })
                 Build(new UpdateOverviewWindow(new UpdateOverviewViewModel(preview, "acme.cdx")));
             Build(new UpdateOverviewWindow(UpdateOverviewViewModel.ForServer(TestDocs.RiskyUpdate(), "Acme Conduit")));
+            foreach (var account in doc.Vault)
+                Build(new AccountCheckWindow(new AccountCheckViewModel(account, AccountDestinations.Of(doc, account.Id))));
             Build(new HostKeyPromptWindow("srv01:22", "ssh-ed25519", "AAAA", stored: null));
+            Build(new HostKeyPromptWindow("srv01:22", "ssh-ed25519", "AAAA", stored: null, vouched: true));
             Build(new HostKeyPromptWindow("srv01:22", "rsa-sha2-512", "AAAA", stored: new KnownHost { KeyType = "ssh-ed25519", Fingerprint = "BBBB" }));
             Build(new HostKeyPromptWindow("srv01:22", "ssh-ed25519", "AAAA", stored: new KnownHost { KeyType = "ssh-ed25519", Fingerprint = "BBBB" }));
         });

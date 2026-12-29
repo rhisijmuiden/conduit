@@ -495,4 +495,11 @@
   <data name="Vault_BodyLinked" xml:space="preserve"><value>Vul je eigen accounts één keer in. Ze blijven in dit bestand op je pc en gaan nooit naar de server.</value></data>
   <data name="Vault_EmptyLinked" xml:space="preserve"><value>De server vraagt nog niet om accounts.</value></data>
   <data name="Vault_NameHintLinked" xml:space="preserve"><value>Deze naam komt van de server en is voor iedereen hetzelfde. Je gebruikersnaam en wachtwoord zijn alleen van jou.</value></data>
+  <data name="Account_CheckTitle" xml:space="preserve"><value>Eerste gebruik van dit account</value></data>
+  <data name="Account_CheckSummary" xml:space="preserve"><value>De server gebruikt dit account voor {0}.</value></data>
+  <data name="Account_CheckHint" xml:space="preserve"><value>Je wachtwoord gaat naar de adressen hieronder. Staat er een tussen die je niet kent? Annuleer dan en vraag het je beheerder. Je ziet dit één keer per account.</value></data>
+  <data name="Account_CheckGateways" xml:space="preserve"><value>Gaat ook naar gateway: {0}</value></data>
+  <data name="Account_CheckGateway" xml:space="preserve"><value>Gateway: {0}</value></data>
+  <data name="Account_CheckListName" xml:space="preserve"><value>Hosts die dit account gebruiken</value></data>
+  <data name="Account_CheckUse" xml:space="preserve"><value>Account gebruiken</value></data>
 </root>

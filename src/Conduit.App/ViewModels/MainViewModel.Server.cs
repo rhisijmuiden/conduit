@@ -5,6 +5,7 @@ using Conduit.App.Remote;
 using Conduit.App.Services;
 using Conduit.Core.Model;
 using Conduit.Core.Remote;
+using Conduit.Core.Resolution;
 using Conduit.Core.Sharing;
 using Conduit.Core.Storage;
 
@@ -204,6 +205,25 @@ public sealed partial class MainViewModel
         _declined = null;
         await StoreAsync(document, link, status, tree.Connections, tree.ETag, account);
         status.Set(ServerState.UpToDate);
+    }
+
+    /// <summary>
+    /// The server decides where an account goes. Changes are reviewed in the update overview, but only for accounts
+    /// that are filled in; so once it is, the user sees the whole list before the first use.
+    /// </summary>
+    private async Task<bool> CheckAccountsAsync(DocumentSession document, IReadOnlyList<Credential> accounts)
+    {
+        var doc = document.Document;
+        var hadEdits = IsDirty;
+        foreach (var account in accounts)
+        {
+            if (!_dialogs.ConfirmAccount(new AccountCheckViewModel(account, AccountDestinations.Of(doc, account.Id)))) return false;
+            if (!IsCurrent(document)) return false;
+            doc.Server!.CheckedAccounts.Add(account.Id);
+            MarkDirty();
+        }
+        if (!hadEdits) await SaveRefreshAsync(document);
+        return IsCurrent(document);
     }
 
     /// <summary>Nothing changed on the server.</summary>

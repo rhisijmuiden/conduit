@@ -689,6 +689,55 @@ public sealed class ServerFlowTests : IDisposable
 
         Wait(vm.ConnectAsync(vm.RootNodes[0].Children[0]));
         Assert.Equal(2, _dialogs.CredentialPrompts);   // not again
+        Assert.Equal(2, _dialogs.AccountChecks.Count);   // both accounts are now used from the vault
+    });
+
+    [Fact]
+    public void A_filled_account_is_only_used_after_seeing_where_it_goes() => WpfApp.Run(() =>
+    {
+        _server.Master.Root.Folders[0].Gateway.Host = "gw.example.com";
+        var vm = Linked();
+        ChangeServer(m => m.Root.Folders[0].Hosts.Add(new HostEntry { Name = "new", Address = "203.0.113.9" }));
+        Tick(vm);   // the account is still empty, so nothing is asked
+        Assert.Empty(_dialogs.Updates);
+        FillAccount(vm);
+
+        _dialogs.UseAccounts = false;
+        Wait(vm.ConnectAsync(vm.RootNodes[0].Children[0]));
+        Assert.Empty(_sessions.Created);
+        var check = Assert.Single(_dialogs.AccountChecks);
+        Assert.Contains(check.Rows, r => r.Address == "203.0.113.9:3389");
+        Assert.Contains("gw.example.com:443", check.GatewaysText);
+
+        _dialogs.UseAccounts = true;
+        Wait(vm.ConnectAsync(vm.RootNodes[0].Children[0]));
+        Assert.Single(_sessions.Created);
+        Assert.False(vm.IsDirty);
+        Assert.Single(OnDisk(FilePath).Server!.CheckedAccounts);
+        Wait(vm.ConnectAsync(vm.RootNodes[0].Children[0]));
+        Assert.Equal(2, _dialogs.AccountChecks.Count);   // once is enough
+
+        // Emptied: new hosts come in without a review again, so filling it in asks again.
+        Assert.Single(vm.Vault!.Items).Password = null;
+        Wait(vm.SaveCommand.ExecuteAsync(null));
+        ChangeServer(m => m.Root.Folders[0].Hosts.Add(new HostEntry { Name = "newer", Address = "203.0.113.10" }));
+        Tick(vm);
+        FillAccount(vm);
+        Wait(vm.ConnectAsync(vm.RootNodes[0].Children[0]));
+        Assert.Equal(3, _dialogs.AccountChecks.Count);
+    });
+
+    [Fact]
+    public void Locking_while_the_account_question_is_open_uses_nothing() => WpfApp.Run(() =>
+    {
+        var vm = Linked();
+        FillAccount(vm);
+        Task<bool>? locking = null;
+        _dialogs.DuringAccount = () => locking = vm.AutoLockAsync();
+        Wait(vm.ConnectAsync(vm.RootNodes[0].Children[0]));
+        Assert.True(Wait(locking!));
+        Assert.Empty(_sessions.Created);
+        Assert.Empty(OnDisk(FilePath).Server!.CheckedAccounts);
     });
 
     [Fact]

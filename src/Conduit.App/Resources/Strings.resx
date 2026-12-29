@@ -495,4 +495,11 @@
   <data name="Vault_BodyLinked" xml:space="preserve"><value>Fill in your own accounts once. They stay in this file on your PC and never go to the server.</value></data>
   <data name="Vault_EmptyLinked" xml:space="preserve"><value>The server does not ask for any accounts yet.</value></data>
   <data name="Vault_NameHintLinked" xml:space="preserve"><value>This name comes from the server and is the same for everyone. Your username and password are only yours.</value></data>
+  <data name="Account_CheckTitle" xml:space="preserve"><value>First use of this account</value></data>
+  <data name="Account_CheckSummary" xml:space="preserve"><value>The server uses this account for {0}.</value></data>
+  <data name="Account_CheckHint" xml:space="preserve"><value>Your password goes to the addresses below. Do you see one you do not know? Then cancel and ask your administrator. You see this once for each account.</value></data>
+  <data name="Account_CheckGateways" xml:space="preserve"><value>Also goes to gateway: {0}</value></data>
+  <data name="Account_CheckGateway" xml:space="preserve"><value>Gateway: {0}</value></data>
+  <data name="Account_CheckListName" xml:space="preserve"><value>Hosts that use this account</value></data>
+  <data name="Account_CheckUse" xml:space="preserve"><value>Use account</value></data>
 </root>

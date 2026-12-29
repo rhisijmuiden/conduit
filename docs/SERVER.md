@@ -99,7 +99,8 @@ for everything, or a folder id when two folders have the same path. The highest 
 version all levels only read.
 
 **Protect this server like a domain controller.** It holds no passwords, but it decides where colleagues connect to.
-Conduit asks a colleague to check a changed destination or gateway, a renamed account and every new SSH host key, and signs
+Conduit shows a colleague where an account goes before its first use, asks them to check a changed destination or gateway,
+a renamed account and every new SSH host key, and signs
 in to a new server address only after a click. Tell colleagues to type only the address you gave them: a false server can
 pass on their sign-in and read the folders they may see.
 

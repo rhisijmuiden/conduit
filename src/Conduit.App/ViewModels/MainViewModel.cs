@@ -584,6 +584,14 @@ public sealed partial class MainViewModel : ObservableObject
             _dialogs.Alert(Loc.Get("Connect_Title"), Loc.Format("Connect_NoAddress", host.Name));
             return;
         }
+        host = resolved.Host;
+
+        if (AccountDestinations.Unchecked(doc, resolved) is { Count: > 0 } accounts)
+        {
+            // Saving gives a server refresh room to change the host, so look everything up again.
+            if (await CheckAccountsAsync(_document, accounts)) await ConnectAsync(node);
+            return;
+        }
 
         var credential = resolved.Credentials.Credential;
         // VNC: many servers want no sign-in or only a password, so the session asks once it knows.

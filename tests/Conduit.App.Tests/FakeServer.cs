@@ -118,6 +118,17 @@ internal sealed class FakeDialogs : DialogService
 
     public override (char[] Current, char[] New)? AskChangePassword() => (NewPassword.Current.ToCharArray(), NewPassword.New.ToCharArray());
 
+    public List<AccountCheckViewModel> AccountChecks { get; } = [];
+    public bool UseAccounts { get; set; } = true;
+    public Action? DuringAccount { get; set; }
+
+    public override bool ConfirmAccount(AccountCheckViewModel vm)
+    {
+        AccountChecks.Add(vm);
+        DuringAccount?.Invoke();
+        return UseAccounts;
+    }
+
     public override bool ShowProperties(PropertiesViewModel vm)
     {
         Properties = vm;

@@ -19,4 +19,10 @@ public sealed class ServerLink
     /// <summary>ETag of the last applied tree.</summary>
     public string? ETag { get; set; }
     public DateTimeOffset? LastRefreshUtc { get; set; }
+
+    /// <summary>
+    /// Filled-in accounts of which the user saw and accepted where they go. Later changes go through the update
+    /// overview; an account that is emptied has to be accepted again.
+    /// </summary>
+    public List<Guid> CheckedAccounts { get; set; } = [];
 }
