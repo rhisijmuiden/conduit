@@ -1,3 +1,4 @@
+using System.IO;
 using System.Runtime.ExceptionServices;
 using System.Windows;
 using System.Windows.Threading;
@@ -38,6 +39,9 @@ internal static class WpfApp
 
     private static Dispatcher Start()
     {
+        // Not the folder of an installed Conduit on this computer. WebView2 puts this above the folder the app asks for.
+        if (Environment.GetEnvironmentVariable("WEBVIEW2_USER_DATA_FOLDER") is null)
+            Environment.SetEnvironmentVariable("WEBVIEW2_USER_DATA_FOLDER", Path.Combine(Path.GetTempPath(), "conduit-tests-webview2"));
         Dispatcher? dispatcher = null;
         ExceptionDispatchInfo? error = null;
         using var ready = new ManualResetEventSlim();

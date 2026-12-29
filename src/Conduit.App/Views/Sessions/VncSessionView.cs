@@ -422,7 +422,7 @@ public sealed class VncSessionView : SessionViewBase
                     _clipboard.PutLocal(text);
             };
             web.PasteRequested += () =>
-                Web?.Paste(SharesClipboard && _view.State == SessionState.Connected ? _clipboard.TakeLocal() : null);
+                Web?.Paste(SharesClipboard && _view.IsVisible && _view.State == SessionState.Connected ? _clipboard.TakeLocal() : null);
             web.Crashed += () => End(new ScreenUnavailableException(new InvalidOperationException(Loc.Get("Vnc_ScreenCrashed"))));
             return web;
         }

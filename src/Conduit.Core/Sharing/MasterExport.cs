@@ -69,9 +69,10 @@ public static class MasterExport
                 .Select(r => r.VaultId!.Value).ToHashSet();
             export.Vault.RemoveAll(c => !used.Contains(c.Id));
 
-            // Host keys carry host names too: only keep those of exported SSH hosts.
+            // Host keys carry host names too: only keep those of exported SSH and VNC hosts.
             export.KnownHosts.RemoveAll(k => !export.EnumerateHosts().Any(x =>
-                x.Host.Protocol == Protocol.Ssh && k.IsFor(x.Host.Address, x.Host.Port ?? ConnectionResolver.DefaultSshPort)));
+                x.Host.Protocol is Protocol.Ssh or Protocol.Vnc
+                && k.IsFor(x.Host.Address, x.Host.Port ?? ConnectionResolver.DefaultPort(x.Host.Protocol))));
         }
 
         export.MasterNodeIds = AllNodeIds(export.Root).ToList();
