@@ -184,7 +184,6 @@
   <data name="Props_InheritNoHosts" xml:space="preserve"><value>Deze map heeft nog geen hosts.</value></data>
   <data name="Props_InheritOnHost" xml:space="preserve"><value>ingesteld op de host</value></data>
   <data name="Props_KeepPassword" xml:space="preserve"><value>Laat leeg om het opgeslagen wachtwoord te houden.</value></data>
-  <data name="Props_NoOptions" xml:space="preserve"><value>Nog geen opties voor dit protocol.</value></data>
   <data name="Props_PortDefault" xml:space="preserve"><value>standaard {0}</value></data>
   <data name="Props_Printers" xml:space="preserve"><value>Printers</value></data>
   <data name="Props_ResourcesHeading" xml:space="preserve"><value>Lokale bronnen</value></data>
@@ -203,6 +202,10 @@
   <data name="Props_TitleNewHost" xml:space="preserve"><value>Nieuwe host</value></data>
   <data name="Props_VaultCredential" xml:space="preserve"><value>Credential</value></data>
   <data name="Props_VaultEmpty" xml:space="preserve"><value>De kluis is leeg. Voeg eerst credentials toe op de pagina Credentialkluis.</value></data>
+  <data name="Props_VncClipboard" xml:space="preserve"><value>Klembord delen (tekst)</value></data>
+  <data name="Props_VncDisplayHeading" xml:space="preserve"><value>Extern scherm</value></data>
+  <data name="Props_VncDisplayHint" xml:space="preserve"><value>Je kunt dit ook tijdens een sessie aanpassen. Uit toont het scherm op ware grootte, met schuifbalken.</value></data>
+  <data name="Props_VncViewOnly" xml:space="preserve"><value>Alleen kijken: toetsenbord, muis en klembord gaan niet naar de server</value></data>
   <data name="Props_Width" xml:space="preserve"><value>Breedte</value></data>
   <data name="Quick_Name" xml:space="preserve"><value>Snel verbinden</value></data>
   <data name="Quick_NoResults" xml:space="preserve"><value>Geen host met deze naam of dit adres.</value></data>
@@ -337,7 +340,38 @@
   <data name="Vault_RevealPassword" xml:space="preserve"><value>Wachtwoord tonen</value></data>
   <data name="Vault_Title" xml:space="preserve"><value>Credentialkluis</value></data>
   <data name="Vault_UsedBy" xml:space="preserve"><value>Gebruikt door {0}</value></data>
-  <data name="Vnc_NotAvailable" xml:space="preserve"><value>VNC-sessies zijn in deze versie nog niet beschikbaar.</value></data>
+  <data name="Vnc_CtrlAltDel" xml:space="preserve"><value>Ctrl+Alt+Del</value></data>
+  <data name="Vnc_CtrlAltDelName" xml:space="preserve"><value>Ctrl+Alt+Del naar de server sturen</value></data>
+  <data name="Vnc_Encrypted" xml:space="preserve"><value>Versleuteld</value></data>
+  <data name="Vnc_EncryptedTooltip" xml:space="preserve"><value>Scherm, toetsenbord en klembord zijn versleuteld. De server heeft zich bewezen met een certificaat dat jij of Windows vertrouwt.</value></data>
+  <data name="Vnc_ErrorAuth" xml:space="preserve"><value>Aanmelden mislukt: de server accepteert de gebruikersnaam of het wachtwoord niet, of er waren te veel pogingen.</value></data>
+  <data name="Vnc_ErrorClosed" xml:space="preserve"><value>De server verbrak de verbinding voordat de sessie begon.</value></data>
+  <data name="Vnc_ErrorNotTrusted" xml:space="preserve"><value>Server niet vertrouwd. De verbinding is geannuleerd.</value></data>
+  <data name="Vnc_ErrorProtocol" xml:space="preserve"><value>De server stuurde iets wat Conduit niet begrijpt. Controleer of deze poort van een VNC-server is.</value></data>
+  <data name="Vnc_ErrorRefused" xml:space="preserve"><value>De server weigerde de verbinding.</value></data>
+  <data name="Vnc_ErrorSecurity" xml:space="preserve"><value>Deze server biedt alleen aanmeldmethoden aan die Conduit niet ondersteunt.</value></data>
+  <data name="Vnc_ErrorTls" xml:space="preserve"><value>De versleutelde verbinding (TLS) kon niet worden opgezet.</value></data>
+  <data name="Vnc_ExposedConfirm" xml:space="preserve"><value>Toch aanmelden</value></data>
+  <data name="Vnc_ExposedMessage" xml:space="preserve"><value>{0} accepteert alleen een aanmelding die je gebruikersnaam en wachtwoord niet beschermt op het netwerk. Wie meeluistert, kan ze lezen. Ga alleen verder op een netwerk dat je vertrouwt, of via een VPN.</value></data>
+  <data name="Vnc_ExposedTitle" xml:space="preserve"><value>Onbeveiligde aanmelding</value></data>
+  <data name="Vnc_FitToWindow" xml:space="preserve"><value>Passend in venster</value></data>
+  <data name="Vnc_FitTooltip" xml:space="preserve"><value>Schaal het externe scherm naar dit tabblad. Uit toont de ware grootte.</value></data>
+  <data name="Vnc_NoIdentityConfirm" xml:space="preserve"><value>Toch verbinden</value></data>
+  <data name="Vnc_NoIdentityMessage" xml:space="preserve"><value>{0} maakte zich eerder bekend en doet dat nu niet meer. Iemand kan de verbinding onderscheppen, of de beveiliging van de server is aangepast. Ga alleen verder als je weet waarom.</value></data>
+  <data name="Vnc_NoIdentityTitle" xml:space="preserve"><value>Server maakt zich niet meer bekend</value></data>
+  <data name="Vnc_NotEncrypted" xml:space="preserve"><value>Niet versleuteld</value></data>
+  <data name="Vnc_NotEncryptedTooltip" xml:space="preserve"><value>Wie meeluistert op het netwerk, kan het scherm zien en meelezen wat je typt. Gebruik dit alleen op een netwerk dat je vertrouwt, of via een VPN.</value></data>
+  <data name="Vnc_PasswordPrompt" xml:space="preserve"><value>Deze server vraagt om het VNC-wachtwoord. Het wordt alleen voor deze sessie gebruikt.</value></data>
+  <data name="Vnc_ScreenCrashed" xml:space="preserve"><value>Het onderdeel dat het scherm toont, werkt niet meer.</value></data>
+  <data name="Vnc_ScreenFailed" xml:space="preserve"><value>Het externe scherm kon niet worden getoond: {0}</value></data>
+  <data name="Vnc_ScreenName" xml:space="preserve"><value>Extern scherm van {0}</value></data>
+  <data name="Vnc_SignInOnlyTooltip" xml:space="preserve"><value>De aanmelding was versleuteld, maar de sessie is dat niet. Wie meeluistert op het netwerk, kan het scherm zien en meelezen wat je typt.</value></data>
+  <data name="Vnc_Unverified" xml:space="preserve"><value>Versleuteld, server niet gecontroleerd</value></data>
+  <data name="Vnc_UnverifiedTooltip" xml:space="preserve"><value>Scherm, toetsenbord en klembord zijn versleuteld, maar de server heeft niet bewezen wie hij is. Iemand ertussen kan zich voordoen als de server.</value></data>
+  <data name="Vnc_ViewOnly" xml:space="preserve"><value>Alleen kijken</value></data>
+  <data name="Vnc_ViewOnlyTooltip" xml:space="preserve"><value>Meekijken zonder bediening: toetsenbord, muis en klembord gaan niet naar de server.</value></data>
+  <data name="Vnc_WebViewMissing" xml:space="preserve"><value>VNC-sessies hebben de Microsoft Edge WebView2 Runtime nodig. Installeer deze en probeer het opnieuw.</value></data>
+  <data name="Vnc_WithReason" xml:space="preserve"><value>{0} Melding van de server: {1}</value></data>
   <data name="Import_ErrorOtherMaster" xml:space="preserve">
     <value>Dit bestand komt van een ander masterbestand en kan dit bestand niet bijwerken.</value>
   </data>

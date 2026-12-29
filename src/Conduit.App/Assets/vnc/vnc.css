@@ -1,0 +1,7 @@
+/* Colours come from the current Conduit theme (vnc.js sets the variables). */
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--background); }
+#screen { position: absolute; inset: 0; }
+#screen ::-webkit-scrollbar { width: 12px; height: 12px; }
+#screen ::-webkit-scrollbar-track, #screen ::-webkit-scrollbar-corner { background: transparent; }
+#screen ::-webkit-scrollbar-thumb { background: var(--thumb); border: 3px solid var(--background); border-radius: 6px; }
+#screen ::-webkit-scrollbar-thumb:hover { background: var(--thumb-hover); }
