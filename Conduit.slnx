@@ -2,9 +2,11 @@
   <Folder Name="/src/">
     <Project Path="src/Conduit.App/Conduit.App.csproj" />
     <Project Path="src/Conduit.Core/Conduit.Core.csproj" />
+    <Project Path="src/Conduit.Server/Conduit.Server.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Conduit.App.Tests/Conduit.App.Tests.csproj" />
     <Project Path="tests/Conduit.Core.Tests/Conduit.Core.Tests.csproj" />
+    <Project Path="tests/Conduit.Server.Tests/Conduit.Server.Tests.csproj" />
   </Folder>
 </Solution>
