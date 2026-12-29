@@ -9,7 +9,7 @@
                 xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
                 mc:Ignorable="b"
                 b:DataContext="{b:DesignInstance Type=vm:UpdateOverviewViewModel}"
-                Title="{l:Loc Import_Title}" Width="760" Height="640" SizeToContent="Manual">
+                Title="{Binding Title, Mode=OneWay}" Width="760" Height="640" SizeToContent="Manual">
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -42,7 +42,7 @@
         <!-- changes; virtualized, a first import can add thousands of hosts -->
         <Border Grid.Row="1" Background="{DynamicResource BgBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0">
             <Grid>
-                <ItemsControl ItemsSource="{Binding Changes}" AutomationProperties.Name="{l:Loc Update_ChangesName}"
+                <ItemsControl ItemsSource="{Binding Changes}" AutomationProperties.Name="{Binding ChangesName, Mode=OneWay}"
                               VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"
                               ScrollViewer.CanContentScroll="True">
                     <ItemsControl.Template>

@@ -27,7 +27,16 @@ public sealed partial class VaultViewModel : ObservableObject
     private void OnLanguageChanged(object? sender, EventArgs e)
     {
         foreach (var item in Items) item.RefreshText();
+        OnPropertyChanged(nameof(BodyText));
+        OnPropertyChanged(nameof(EmptyText));
     }
+
+    /// <summary>The names of the accounts come from a server; the colleague fills in the rest.</summary>
+    public bool IsLinked => _doc.Server is not null;
+
+    public string BodyText => Loc.Get(IsLinked ? "Vault_BodyLinked" : "Vault_Body");
+
+    public string EmptyText => Loc.Get(IsLinked ? "Vault_EmptyLinked" : "Vault_Empty");
 
     public ObservableCollection<CredentialItemViewModel> Items { get; } = [];
 
@@ -46,12 +55,14 @@ public sealed partial class VaultViewModel : ObservableObject
         Items.Clear();
         var usage = _doc.CountCredentialUsage();   // one tree walk for the whole vault
         foreach (var c in _doc.Vault.OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase))
-            Items.Add(new CredentialItemViewModel(c, usage.GetValueOrDefault(c.Id), _markDirty));
+            Items.Add(new CredentialItemViewModel(c, usage.GetValueOrDefault(c.Id), _markDirty, IsLinked));
         Selected = Items.FirstOrDefault(i => i.Model.Id == selectedId) ?? Items.FirstOrDefault();
         OnPropertyChanged(nameof(IsEmpty));
     }
 
-    [RelayCommand]
+    private bool CanAdd => !IsLinked;
+
+    [RelayCommand(CanExecute = nameof(CanAdd))]
     private void Add()
     {
         var credential = new Credential { Name = Loc.Get("Vault_NewName") };
@@ -63,10 +74,12 @@ public sealed partial class VaultViewModel : ObservableObject
         OnPropertyChanged(nameof(IsEmpty));
     }
 
-    [RelayCommand(CanExecute = nameof(HasSelection))]
+    private bool CanDelete => Selected is { CanDelete: true };
+
+    [RelayCommand(CanExecute = nameof(CanDelete))]
     private void Delete()
     {
-        if (Selected is not { } item) return;
+        if (Selected is not { CanDelete: true } item) return;
         var message = item.UsageCount > 0
             ? Loc.Format("Vault_DeleteInUse", item.Name, Loc.Plural("Count_FolderOrHost", item.UsageCount))
             : Loc.Format("Vault_DeleteMessage", item.Name);
@@ -89,11 +102,12 @@ public sealed partial class CredentialItemViewModel : ObservableObject
     private readonly Action _markDirty;
     private CredentialKind _kind;   // kept here, so clearing the key while editing does not change an unset kind
 
-    public CredentialItemViewModel(Credential model, int usageCount, Action markDirty)
+    public CredentialItemViewModel(Credential model, int usageCount, Action markDirty, bool isFromServer = false)
     {
         Model = model;
         _kind = model.EffectiveKind;
         UsageCount = usageCount;
+        IsFromServer = isFromServer;
         _markDirty = markDirty;
     }
 
@@ -101,7 +115,19 @@ public sealed partial class CredentialItemViewModel : ObservableObject
 
     public int UsageCount { get; }
 
-    public void RefreshText() => OnPropertyChanged(nameof(UsageText));
+    /// <summary>The server decides the name, and which folders and hosts use it.</summary>
+    public bool IsFromServer { get; }
+
+    /// <summary>An account the server still uses would come back empty at the next refresh.</summary>
+    public bool CanDelete => !IsFromServer || UsageCount == 0;
+
+    public string NameHint => Loc.Get(IsFromServer ? "Vault_NameHintLinked" : "Vault_NameHint");
+
+    public void RefreshText()
+    {
+        OnPropertyChanged(nameof(UsageText));
+        OnPropertyChanged(nameof(NameHint));
+    }
 
     public string UsageText => UsageCount == 0 ? Loc.Get("Vault_NotUsed") : Loc.Format("Vault_UsedBy", Loc.Plural("Count_FolderOrHost", UsageCount));
 
@@ -111,7 +137,7 @@ public sealed partial class CredentialItemViewModel : ObservableObject
     public string Name
     {
         get => Model.Name;
-        set { if (Model.Name != value) { Model.Name = value; Changed(); } }
+        set { if (!IsFromServer && Model.Name != value) { Model.Name = value; Changed(); } }
     }
 
     public CredentialKind Kind

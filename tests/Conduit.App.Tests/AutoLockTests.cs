@@ -146,7 +146,7 @@ public sealed class AutoLockTests : IDisposable
         WpfApp.Use(ThemeService.Dark, "en");
         var sessions = new FakeSessions();
         var path = System.IO.Path.Combine(_dir, "test.cdx");
-        var vm = new MainViewModel(TestDocs.TempSettings(), new DialogService(), sessions, new FakeUpdates());
+        var vm = new MainViewModel(TestDocs.TempSettings(), new DialogService(), sessions, new FakeUpdates(), FakeServer.Services());
         Create(vm, path);
         var host = new HostEntry
         {
