@@ -1,5 +1,5 @@
 Microsoft Authentication Library for .NET: Microsoft.Identity.Client, Microsoft.Identity.Client.Broker,
-Microsoft.Identity.Client.NativeInterop (msalruntime.dll)Microsoft.IdentityModel.Abstractions.
+Microsoft.Identity.Client.NativeInterop (msalruntime.dll) and Microsoft.IdentityModel.Abstractions.
 https://github.com/AzureAD/microsoft-authentication-library-for-dotnet
 
 MIT License
