@@ -45,6 +45,7 @@ internal static class Cloner
         Gateway = Clone(host.Gateway),
         Rdp = host.Rdp is { } rdp ? Clone(rdp) : new RdpOptions(),
         Ssh = host.Ssh is { } ssh ? Clone(ssh) : new SshOptions(),
+        Vnc = host.Vnc is { } vnc ? Clone(vnc) : new VncOptions(),
         Notes = host.Notes,
     };
 
@@ -97,6 +98,13 @@ internal static class Cloner
         TerminalFont = o.TerminalFont,
         FontSize = o.FontSize,
         AgentForwarding = o.AgentForwarding,
+    };
+
+    private static VncOptions Clone(VncOptions o) => new()
+    {
+        ViewOnly = o.ViewOnly,
+        ScaleToFit = o.ScaleToFit,
+        ShareClipboard = o.ShareClipboard,
     };
 
     private static DocumentSettings Clone(DocumentSettings s) => new()

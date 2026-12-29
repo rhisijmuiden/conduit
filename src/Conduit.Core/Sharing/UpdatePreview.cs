@@ -159,6 +159,8 @@ internal static class UpdatePreviewBuilder
                 fields.Add(new FieldChange(ChangedField.LocalDrives, old is null ? null : OnOff(drivesBefore), OnOff(drives)));
             if (old is { Protocol: Protocol.Rdp } && host.Protocol == Protocol.Rdp)
                 Compare(fields, ChangedField.Clipboard, OnOff(old.Rdp.RedirectClipboard), OnOff(host.Rdp.RedirectClipboard));
+            if (old is { Protocol: Protocol.Vnc } && host.Protocol == Protocol.Vnc)
+                Compare(fields, ChangedField.Clipboard, OnOff(old.Vnc.ShareClipboard), OnOff(host.Vnc.ShareClipboard));
 
             var ownChange = old is not null && !ModelComparer.SameOwnContent(old, host);
             if (ownChange && fields.Count == 0)

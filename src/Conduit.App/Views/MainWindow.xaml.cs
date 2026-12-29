@@ -8,6 +8,7 @@ using System.Windows.Media;
 using CommunityToolkit.Mvvm.Input;
 using Conduit.App.Localization;
 using Conduit.App.ViewModels;
+using Conduit.Core.Model;
 
 namespace Conduit.App.Views;
 
@@ -36,18 +37,24 @@ public partial class MainWindow : Window
     {
         void Bind(ICommand command, Key key, ModifierKeys modifiers = ModifierKeys.None) =>
             InputBindings.Add(new KeyBinding(command, key, modifiers));
+        // Ctrl+W, Ctrl+S ... belong to the remote computer while its screen has the keyboard. Ctrl+Tab stays ours: the way out.
+        void BindOutsideScreen(ICommand command, Key key, ModifierKeys modifiers) =>
+            Bind(new RelayCommand(() => command.Execute(null), () => !RemoteScreenHasKeyboard() && command.CanExecute(null)), key, modifiers);
 
-        Bind(_vm.NewFileCommand, Key.N, ModifierKeys.Control);
-        Bind(_vm.OpenFileCommand, Key.O, ModifierKeys.Control);
-        Bind(_vm.SaveCommand, Key.S, ModifierKeys.Control);
-        Bind(_vm.SaveAsCommand, Key.S, ModifierKeys.Control | ModifierKeys.Shift);
-        Bind(_vm.LockCommand, Key.L, ModifierKeys.Control);
-        Bind(new RelayCommand(FocusQuickConnect), Key.K, ModifierKeys.Control);
+        BindOutsideScreen(_vm.NewFileCommand, Key.N, ModifierKeys.Control);
+        BindOutsideScreen(_vm.OpenFileCommand, Key.O, ModifierKeys.Control);
+        BindOutsideScreen(_vm.SaveCommand, Key.S, ModifierKeys.Control);
+        BindOutsideScreen(_vm.SaveAsCommand, Key.S, ModifierKeys.Control | ModifierKeys.Shift);
+        BindOutsideScreen(_vm.LockCommand, Key.L, ModifierKeys.Control);
+        BindOutsideScreen(new RelayCommand(FocusQuickConnect), Key.K, ModifierKeys.Control);
         Bind(_vm.NextSessionCommand, Key.Tab, ModifierKeys.Control);
         Bind(_vm.PreviousSessionCommand, Key.Tab, ModifierKeys.Control | ModifierKeys.Shift);
-        Bind(_vm.CloseSessionCommand, Key.W, ModifierKeys.Control);
-        Bind(new RelayCommand(OpenFileMenu), Key.F, ModifierKeys.Alt);
+        BindOutsideScreen(_vm.CloseSessionCommand, Key.W, ModifierKeys.Control);
+        BindOutsideScreen(new RelayCommand(OpenFileMenu), Key.F, ModifierKeys.Alt);
     }
+
+    private bool RemoteScreenHasKeyboard() =>
+        _vm.ActiveSession?.Protocol == Protocol.Vnc && Keyboard.FocusedElement is Microsoft.Web.WebView2.Wpf.WebView2;
 
     private void FocusQuickConnect()
     {

@@ -302,8 +302,11 @@
                             </StackPanel>
                         </StackPanel>
                     </StackPanel>
-                    <TextBlock Text="{l:Loc Props_NoOptions}" Style="{StaticResource MutedText}"
-                               Visibility="{Binding IsVnc, Converter={StaticResource BoolToVis}}" />
+                    <StackPanel Visibility="{Binding IsVnc, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="{l:Loc Props_VncDisplayHeading}" Style="{StaticResource SectionHeading}" />
+                        <TextBlock Text="{l:Loc Props_VncDisplayHint}" Style="{StaticResource MutedText}" Margin="0,0,0,14" />
+                        <CheckBox Content="{l:Loc Vnc_FitToWindow}" IsChecked="{Binding VncScaleToFit}" />
+                    </StackPanel>
                 </StackPanel>
 
                 <!-- Local resources (host) -->
@@ -319,8 +322,10 @@
                     <StackPanel Visibility="{Binding IsSsh, Converter={StaticResource BoolToVis}}">
                         <CheckBox Content="{l:Loc Props_AgentForwarding}" IsChecked="{Binding AgentForwarding}" />
                     </StackPanel>
-                    <TextBlock Text="{l:Loc Props_NoOptions}" Style="{StaticResource MutedText}"
-                               Visibility="{Binding IsVnc, Converter={StaticResource BoolToVis}}" />
+                    <StackPanel Visibility="{Binding IsVnc, Converter={StaticResource BoolToVis}}">
+                        <CheckBox Content="{l:Loc Props_VncClipboard}" IsChecked="{Binding VncShareClipboard}" />
+                        <CheckBox Content="{l:Loc Props_VncViewOnly}" IsChecked="{Binding VncViewOnly}" />
+                    </StackPanel>
                 </StackPanel>
 
                 <!-- Access (connection server, later) -->

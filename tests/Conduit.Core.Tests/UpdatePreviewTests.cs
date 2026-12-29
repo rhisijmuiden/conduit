@@ -205,6 +205,16 @@ public class UpdatePreviewTests
     }
 
     [Fact]
+    public void Vnc_clipboard_is_named()
+    {
+        var vnc = new HostEntry { Name = "screen", Address = "screen", Protocol = Protocol.Vnc };
+        _s.Acme.Hosts.Add(vnc);
+        MasterExport.UpdateFromMaster(_local, MasterExport.CreateShareable(_s.Doc, new ExportOptions()));
+        vnc.Vnc.ShareClipboard = false;
+        Assert.Equal(ChangeValueKind.Off, Field(Of(Preview(), vnc.Id), ChangedField.Clipboard).After!.Value.Kind);
+    }
+
+    [Fact]
     public void Large_update_stays_fast()
     {
         var folder = _s.Doc.Root.Folders[0];

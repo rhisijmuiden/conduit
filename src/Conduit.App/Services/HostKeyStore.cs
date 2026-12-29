@@ -3,7 +3,7 @@ using Conduit.Core.Model;
 
 namespace Conduit.App.Services;
 
-/// <summary>Trusted SSH host keys. Implementations are called from the UI thread.</summary>
+/// <summary>Trusted SSH host keys and VNC server identities. Implementations are called from the UI thread.</summary>
 public interface IHostKeyStore
 {
     /// <param name="stored">On a mismatch: the key trusted before, possibly of another type.</param>

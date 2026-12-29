@@ -21,6 +21,7 @@ internal static class ModelComparer
         && Same(a.Gateway, b.Gateway)
         && Same(a.Rdp, b.Rdp)
         && Same(a.Ssh, b.Ssh)
+        && Same(a.Vnc, b.Vnc)
         && a.Notes == b.Notes;
 
     public static bool SameOwnContent(Folder a, Folder b) =>
@@ -70,4 +71,9 @@ internal static class ModelComparer
         a.TerminalFont == b.TerminalFont
         && a.FontSize == b.FontSize
         && a.AgentForwarding == b.AgentForwarding);
+
+    private static bool Same(VncOptions? a, VncOptions? b) => Both(a, b, static (a, b) =>
+        a.ViewOnly == b.ViewOnly
+        && a.ScaleToFit == b.ScaleToFit
+        && a.ShareClipboard == b.ShareClipboard);
 }
