@@ -1,0 +1,134 @@
+using System.Security.Authentication;
+using System.Security.Cryptography;
+using System.Threading.RateLimiting;
+using Conduit.Server.Access;
+using Conduit.Server.Storage;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.RateLimiting;
+using Npgsql;
+
+namespace Conduit.Server;
+
+/// <summary>Builds and runs the web server.</summary>
+internal static class ServerApp
+{
+    /// <summary>All requests from one address, before the token is checked. Colleagues can share an address.</summary>
+    internal const int RequestsPerMinutePerAddress = 300;
+    internal const int RequestsPerMinutePerUser = 60;
+
+    public static async Task<int> RunAsync()
+    {
+        try
+        {
+            await using var app = Build(ServerConfig.CreateBuilder());
+            await Migrator.MigrateAsync(app.Services.GetRequiredService<NpgsqlDataSource>(), CancellationToken.None);
+            await app.RunAsync();
+            return 0;
+        }
+        catch (Exception ex) when (ex is ConfigurationException or NpgsqlException or TimeoutException or SchemaException)
+        {
+            await Console.Error.WriteLineAsync(ex.Message);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or CryptographicException or FormatException)
+        {
+            // Address in use, or an unusable address or certificate in the Kestrel section.
+            await Console.Error.WriteLineAsync($"The server cannot start: {ex.Message}");
+        }
+        return 1;
+    }
+
+    /// <param name="overrides">Last word on the services, for tests.</param>
+    public static WebApplication Build(WebApplicationBuilder builder, Action<IServiceCollection>? overrides = null)
+    {
+        var config = ServerConfig.Load(builder.Configuration);
+
+        builder.WebHost.ConfigureKestrel(kestrel =>
+        {
+            kestrel.AddServerHeader = false;
+            kestrel.Limits.MaxRequestBodySize = 16 * 1024;   // the API only reads
+            kestrel.ConfigureHttpsDefaults(https => https.SslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13);
+        });
+
+        var services = builder.Services;
+        services.AddSingleton(config);
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton(_ => NpgsqlDataSource.Create(config.ConnectionString));
+        services.AddSingleton<IConnectionStore, ConnectionStore>();
+        services.AddProblemDetails();
+        services.AddRateLimiter(_ => { });   // the limits are set where they are used, below
+
+        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+            .AddJwtBearer(options => TokenValidation.Configure(options, config));
+        // Also for endpoints that forget to ask for it.
+        services.AddAuthorizationBuilder()
+            .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+
+        services.AddSingleton<IGraphTokenSource, GraphTokenSource>();
+        services.AddHttpClient<GraphGroupSource>(http =>
+        {
+            http.BaseAddress = new Uri("https://graph.microsoft.com/v1.0/");
+            http.Timeout = TimeSpan.FromSeconds(10);
+        });
+        services.AddSingleton<IGroupSource>(s => new CachedGroupSource(
+            (user, groups, ct) => s.GetRequiredService<GraphGroupSource>().GetMemberGroupsAsync(user, groups, ct),
+            s.GetRequiredService<TimeProvider>()));
+
+        overrides?.Invoke(services);
+
+        var app = builder.Build();
+        if (config.BehindTlsProxy)
+            app.UseForwardedHeaders(ForwardedHeaders(config));
+        app.Use(AddSecurityHeaders);
+        app.UseExceptionHandler();
+        app.UseStatusCodePages();
+        app.UseRateLimiter(PerMinute(RequestsPerMinutePerAddress, http => http.Connection.RemoteIpAddress?.ToString() ?? ""));
+        app.UseAuthentication();
+        app.UseRateLimiter(PerMinute(RequestsPerMinutePerUser, http => http.User.FindFirst("oid")?.Value));
+        app.UseAuthorization();
+        Endpoints.Map(app, config);
+        return app;
+    }
+
+    private static Task AddSecurityHeaders(HttpContext http, RequestDelegate next)
+    {
+        // OnStarting: the exception handler clears headers that were set before.
+        http.Response.OnStarting(() =>
+        {
+            var headers = http.Response.Headers;
+            headers.XContentTypeOptions = "nosniff";
+            headers.ContentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'";
+            headers["Referrer-Policy"] = "no-referrer";
+            if (headers.CacheControl.Count == 0)
+                headers.CacheControl = "no-store";
+            if (http.Request.IsHttps)
+                headers.StrictTransportSecurity = "max-age=31536000";
+            return Task.CompletedTask;
+        });
+        return next(http);
+    }
+
+    /// <summary>Without <c>Server:ProxyAddresses</c> only a proxy on this machine is believed.</summary>
+    private static ForwardedHeadersOptions ForwardedHeaders(ServerConfig config)
+    {
+        var options = new ForwardedHeadersOptions
+        {
+            ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor
+                | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto,
+        };
+        foreach (var address in config.ProxyAddresses)
+            options.KnownProxies.Add(address);
+        return options;
+    }
+
+    /// <param name="key">Who the request counts for; null = not counted here.</param>
+    private static RateLimiterOptions PerMinute(int limit, Func<HttpContext, string?> key) => new()
+    {
+        RejectionStatusCode = StatusCodes.Status429TooManyRequests,
+        GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(http => key(http) is { } k
+            ? RateLimitPartition.GetFixedWindowLimiter(k,
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = limit, Window = TimeSpan.FromMinutes(1) })
+            : RateLimitPartition.GetNoLimiter("")),
+    };
+}
