@@ -15,17 +15,25 @@ internal static class WpfApp
 {
     private static readonly Lazy<Dispatcher> Ui = new(Start, LazyThreadSafetyMode.ExecutionAndPublication);
 
+    /// <summary>
+    /// One test at a time. A test that waits keeps the UI thread going, and a test of another class would run in the
+    /// middle of it and change the theme or language.
+    /// </summary>
+    private static readonly Lock Turn = new();
+
     public static void Run(Action body) => Run(() => { body(); return 0; });
 
     public static T Run<T>(Func<T> body)
     {
         T result = default!;
         ExceptionDispatchInfo? error = null;
-        Ui.Value.Invoke(() =>
-        {
-            try { result = body(); }
-            catch (Exception ex) { error = ExceptionDispatchInfo.Capture(ex); }
-        });
+        if (Ui.Value.CheckAccess()) return body();   // already has the turn
+        lock (Turn)
+            Ui.Value.Invoke(() =>
+            {
+                try { result = body(); }
+                catch (Exception ex) { error = ExceptionDispatchInfo.Capture(ex); }
+            });
         error?.Throw();
         return result;
     }

@@ -17,7 +17,7 @@ public class UpdateOverviewTests
             Assert.False(vm.CanApply);
 
             var row = vm.Changes.Single(c => c.Name == "srv01");
-            Assert.Equal("Uses your saved credential: ADM Acme", row.WarningText);
+            Assert.Equal("Uses your saved credential: ADM Acme (ACME\\adm)", row.WarningText);
             Assert.Equal(new UpdateFieldRow("Address", "srv01.acme.example:3389", "203.0.113.9:3389"), Assert.Single(row.Fields));
 
             vm.IsReviewed = true;
