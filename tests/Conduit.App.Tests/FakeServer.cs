@@ -114,6 +114,10 @@ internal sealed class FakeDialogs : DialogService
         return ApplyUpdates;
     }
 
+    public (string Current, string New) NewPassword { get; set; }
+
+    public override (char[] Current, char[] New)? AskChangePassword() => (NewPassword.Current.ToCharArray(), NewPassword.New.ToCharArray());
+
     public override bool ShowProperties(PropertiesViewModel vm)
     {
         Properties = vm;

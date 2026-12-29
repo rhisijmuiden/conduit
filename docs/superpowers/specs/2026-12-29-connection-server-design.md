@@ -31,7 +31,7 @@ Passwords on the server, proxying sessions, session recording, several tenants o
 
 ## Build order
 1. Sign in and read (this plan). Trees and access rights are loaded with server commands.
-2. Own accounts: linking UI polish, per-destination confirmation outside updates.
+2. Own accounts: linking UI polish, per-destination confirmation outside updates. **Release condition: colleagues get no server before this is done.** Until then an account that is filled in on the Vault page can go to hosts whose address was never shown.
 3. Editing from Conduit, conflicts, moving an own file to the server.
 4. Admin page, log, updates with signature check, Proxmox installation.
 5. Security review, then colleagues.

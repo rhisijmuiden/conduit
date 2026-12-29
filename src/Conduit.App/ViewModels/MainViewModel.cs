@@ -308,9 +308,12 @@ public sealed partial class MainViewModel : ObservableObject
             return;
 
         // Locking keeps your work: pending changes are saved first.
+        await WhenSavedAsync();   // a server refresh can have started a save while the question was open
         while (IsDirty && ReferenceEquals(document, _document))   // again when something changed during the save
+        {
             if (!await SaveCoreAsync()) return;
-        await WhenSavedAsync();   // a server refresh can have started one while the question was open
+            await WhenSavedAsync();
+        }
         if (!ReferenceEquals(document, _document)) return;   // auto-locked meanwhile
         var path = document.FilePath;
         CloseDocumentCore();
@@ -888,7 +891,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             return false;
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)   // whatever it is, it must not stop auto-lock for good
+        catch (Exception ex) when (ex is not (OutOfMemoryException or WrongPasswordException))   // whatever it is, it must not stop auto-lock for good
         {
             error = ex;
         }

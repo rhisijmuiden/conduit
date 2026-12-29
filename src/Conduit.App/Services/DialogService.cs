@@ -89,7 +89,7 @@ public class DialogService
     }
 
     /// <summary>Asks current + new master password. Caller owns and must clear both arrays.</summary>
-    public (char[] Current, char[] New)? AskChangePassword()
+    public virtual (char[] Current, char[] New)? AskChangePassword()
     {
         var dlg = new ChangePasswordWindow { Owner = Owner };
         return dlg.ShowDialog() == true && dlg.Current is not null && dlg.New is not null ? (dlg.Current, dlg.New) : null;

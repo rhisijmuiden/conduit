@@ -589,6 +589,17 @@ public sealed class ServerFlowTests : IDisposable
     });
 
     [Fact]
+    public void Wrong_current_password_says_so() => WpfApp.Run(() =>
+    {
+        var vm = Linked();
+        _dialogs.NewPassword = ("not this one", "another long password");
+        Wait(vm.ChangeMasterPasswordCommand.ExecuteAsync(null));
+        Assert.Equal(Loc.Get("ChangePassword_WrongCurrent"), Assert.Single(_dialogs.Alerts));
+        Assert.False(vm.IsSaving);
+        OnDisk(FilePath);   // still opens with the old password
+    });
+
+    [Fact]
     public void Locking_waits_for_the_save_of_a_refresh() => WpfApp.Run(() =>
     {
         var vm = Linked();
