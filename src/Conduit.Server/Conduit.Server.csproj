@@ -14,6 +14,8 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Storage\Migrations\*.sql" LogicalName="Migrations.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Admin\Page\*" LogicalName="Admin.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\brand\logo.svg" LogicalName="Admin.logo.svg" />
     <InternalsVisibleTo Include="Conduit.Server.Tests" />
   </ItemGroup>
 

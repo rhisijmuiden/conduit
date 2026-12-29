@@ -12,6 +12,9 @@ internal static class Problems
     public static IResult DatabaseUnavailable() =>
         Create(StatusCodes.Status503ServiceUnavailable, "database_unavailable", "The database is not available right now.");
 
+    public static IResult NotConfigured() =>
+        Create(StatusCodes.Status503ServiceUnavailable, "not_configured", "This server is not set up yet.");
+
     private static IResult Create(int status, string code, string title) =>
         Results.Problem(statusCode: status, title: title, extensions: new Dictionary<string, object?> { ["code"] = code });
 }

@@ -3,6 +3,7 @@ using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Threading.RateLimiting;
 using Conduit.Server.Access;
+using Conduit.Server.Admin;
 using Conduit.Server.Storage;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -19,13 +20,26 @@ internal static class ServerApp
     internal const int RequestsPerMinutePerAddress = 300;
     internal const int RequestsPerMinutePerUser = 60;
 
-    public static async Task<int> RunAsync()
+    /// <param name="overrides">Last word on the services, for tests.</param>
+    public static async Task<int> RunAsync(Action<IServiceCollection>? overrides = null)
     {
         try
         {
-            await using var app = Build(ServerConfig.CreateBuilder());
-            await Migrator.MigrateAsync(app.Services.GetRequiredService<NpgsqlDataSource>(), CancellationToken.None);
-            await app.RunAsync();
+            var sessions = new AdminSessions(TimeProvider.System);
+            var restart = new RestartSignal();
+            do
+            {
+                await using var app = Build(ServerConfig.CreateBuilder(), services =>
+                {
+                    services.AddSingleton(sessions);   // whoever saved the settings stays signed in
+                    services.AddSingleton(restart);
+                    services.Configure<HostOptions>(o => o.ShutdownTimeout = TimeSpan.FromSeconds(5));
+                    overrides?.Invoke(services);
+                });
+                await Migrator.MigrateAsync(app.Services.GetRequiredService<NpgsqlDataSource>(), CancellationToken.None);
+                await app.RunAsync();
+            }
+            while (restart.Take());
             return 0;
         }
         catch (Exception ex) when (ex is ConfigurationException or NpgsqlException or TimeoutException or SchemaException)
@@ -48,7 +62,7 @@ internal static class ServerApp
         builder.WebHost.ConfigureKestrel(kestrel =>
         {
             kestrel.AddServerHeader = false;
-            kestrel.Limits.MaxRequestBodySize = 16 * 1024;   // the API only reads
+            kestrel.Limits.MaxRequestBodySize = 16 * 1024;   // nothing here takes more
             kestrel.ConfigureHttpsDefaults(https => https.SslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13);
         });
 
@@ -57,6 +71,11 @@ internal static class ServerApp
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton(_ => NpgsqlDataSource.Create(config.ConnectionString));
         services.AddSingleton<IConnectionStore, ConnectionStore>();
+        services.AddSingleton<ISetupCodes, SetupCodes>();
+        services.AddSingleton<AdminSessions>();
+        services.AddSingleton<RestartSignal>();
+        services.AddSingleton<Func<ServerConfig, IGraphTokenSource>>(c => new GraphTokenSource(c));
+        services.AddHttpClient<EntraCheck>(http => http.Timeout = TimeSpan.FromSeconds(10));
         services.AddProblemDetails();
         services.AddRateLimiter(_ => { });   // the limits are set where they are used, below
 
@@ -92,6 +111,7 @@ internal static class ServerApp
         app.UseRateLimiter(PerMinute(RequestsPerMinutePerUser, http => http.User.FindFirst("oid")?.Value));
         app.UseAuthorization();
         Endpoints.Map(app, config);
+        AdminEndpoints.Map(app, config);
         return app;
     }
 
@@ -102,7 +122,8 @@ internal static class ServerApp
         {
             var headers = http.Response.Headers;
             headers.XContentTypeOptions = "nosniff";
-            headers.ContentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'";
+            if (headers.ContentSecurityPolicy.Count == 0)
+                headers.ContentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'";
             headers["Referrer-Policy"] = "no-referrer";
             if (headers.CacheControl.Count == 0)
                 headers.CacheControl = "no-store";

@@ -18,7 +18,8 @@ Create one app registration (single tenant). Conduit and the server share it.
 | Certificates & secrets | A certificate (preferred) or a client secret. The server uses it to look up group membership |
 | Authentication | Mobile and desktop applications: redirect URIs `ms-appx-web://Microsoft.AAD.BrokerPlugin/<client id>` (Windows sign-in) and `http://localhost` (sign-in through the browser, when Windows sign-in is not available) |
 
-Then write down the tenant id, the client id, and the **object id** of every group you want to give access.
+The settings page (below) shows these values ready to copy. Write down the **object id** of every group you want to give
+access.
 
 Groups are looked up in Microsoft Graph, including nested groups. An answer is used for at most 5 minutes, so removing
 someone from a group takes effect within 5 minutes. Someone whose account is disabled in Entra ID can still read until
@@ -40,6 +41,16 @@ Settings come from `appsettings.json` next to the program, then the JSON file na
 `CONDUIT_CONFIG`, then environment variables (`Entra__TenantId` for `Entra:TenantId`); the last one wins. Keep secrets in
 a file that only the service account can read, not in the program folder. A wrong or missing setting stops the server
 with a message that names the setting.
+
+**Settings page.** Set `Server:SettingsFile` to a path the service account can write, for example
+`/var/lib/conduit/settings.json`. The tenant, app registration, client secret and administrator group are then set in the
+browser: run `Conduit.Server setup-code` on the server, open `https://<server>/admin/` and enter the code. The code works
+once, for 15 minutes; the page stays open for an hour. The server tries the settings on Microsoft before it saves them,
+and uses them at once. Until they are set, colleagues get "not set up yet". The page is there for everyone who can reach the server, but
+opens only with a code. The file holds the client secret and is readable for the service account only: include it in backups
+you protect. It wins over the other files, environment variables win over it.
+
+Without `Server:SettingsFile` there is no page and all settings come from the files:
 
 ```json
 {
@@ -66,6 +77,7 @@ with a message that names the setting.
 | Setting | |
 |---|---|
 | `Server:Name` | Name that colleagues see. Default `Conduit` |
+| `Server:SettingsFile` | Optional. File that the settings page writes; turns the page on |
 | `Server:BehindTlsProxy` | `true` allows plain HTTP on other addresses than localhost, because a reverse proxy handles HTTPS. Only on a network you trust. The proxy must send `X-Forwarded-Proto`; requests that did not come in over HTTPS are refused |
 | `Server:ProxyAddresses` | List of IP addresses of that proxy. Needed when it runs on another machine; otherwise every request is refused |
 | `ConnectionStrings:Conduit` | PostgreSQL connection string |
@@ -81,6 +93,7 @@ Without arguments the program runs the server. Commands use the same configurati
 while the server is running.
 
 ```
+Conduit.Server setup-code
 Conduit.Server import <file.cdx> [--usernames] [--notes] [--replace]
 Conduit.Server grant <folder> <group id> <connect|edit|manage>
 Conduit.Server revoke <folder> <group id>
@@ -118,7 +131,7 @@ The exit code is 0 when done, 1 when it failed and 2 for wrong use.
 | `GET /api/v1/connections` | yes | The visible folders, with an `ETag` |
 
 Errors are `application/problem+json`. 401: no valid sign-in. 403 `no_access`. 429: more than 60 requests a minute by one
-user, or 300 from one address. 503 `groups_unavailable` or `database_unavailable`.
+user, or 300 from one address. 503 `groups_unavailable`, `database_unavailable` or `not_configured`.
 
 To see why a sign-in is refused, set `Logging:LogLevel:Microsoft.AspNetCore.Authentication` to `Information` for a while.
 

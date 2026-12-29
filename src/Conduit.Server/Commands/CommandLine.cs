@@ -3,6 +3,7 @@ using Conduit.Core.Remote;
 using Conduit.Core.Sharing;
 using Conduit.Core.Storage;
 using Conduit.Server.Access;
+using Conduit.Server.Admin;
 using Conduit.Server.Storage;
 using Npgsql;
 
@@ -13,6 +14,7 @@ internal sealed class CommandLine(TextWriter output, TextWriter error, Func<char
 {
     private const string Usage = """
         Conduit.Server                                      run the server
+        Conduit.Server setup-code                           make a one-time code for the settings page (/admin/)
         Conduit.Server import <file.cdx> [--usernames] [--notes] [--replace]
                                                             load the folders and hosts of a file; asks for its
                                                             password, or reads it from the input
@@ -46,6 +48,14 @@ internal sealed class CommandLine(TextWriter output, TextWriter error, Func<char
                 case ["revoke", var folder, var group]:
                     var groupId = ParseGroup(group);
                     await WithStoreAsync(store => RevokeAsync(store, folder, groupId, ct), ct);
+                    return 0;
+                case ["setup-code"]:
+                    await using (var database = NpgsqlDataSource.Create(connectionString()))
+                    {
+                        await Migrator.MigrateAsync(database, ct);
+                        await output.WriteLineAsync(await new SetupCodes(database).CreateAsync(ct));
+                    }
+                    await output.WriteLineAsync($"Enter it on https://<this server>/admin/ within {SetupCodes.Lifetime.TotalMinutes} minutes. It works once.");
                     return 0;
                 case ["grants"]:
                     await WithStoreAsync(store => ListAsync(store, ct), ct);

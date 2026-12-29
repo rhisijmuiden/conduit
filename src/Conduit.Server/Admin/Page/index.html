@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Conduit server</title>
+  <link rel="icon" href="/admin/logo.svg">
+  <link rel="stylesheet" href="/admin/app.css">
+  <script src="/admin/app.js" defer></script>
+</head>
+<body>
+  <noscript>This page needs JavaScript. / Deze pagina heeft JavaScript nodig.</noscript>
+
+  <main id="signin" class="signin" hidden>
+    <form id="code-form" class="card narrow">
+      <img src="/admin/logo.svg" alt="" width="48" height="48">
+      <h1 data-t="signin_title"></h1>
+      <p data-t="signin_body"></p>
+      <pre><code>conduit-server setup-code</code></pre>
+      <label for="code" data-t="signin_code"></label>
+      <input id="code" class="mono" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="40" required>
+      <p class="message" id="code-message" role="alert"></p>
+      <button class="primary" data-t="signin_open"></button>
+    </form>
+  </main>
+
+  <div id="shell" class="shell" hidden>
+    <nav aria-label="Conduit">
+      <div class="brand"><img src="/admin/logo.svg" alt="" width="28" height="28"><span id="nav-name">Conduit</span></div>
+      <a href="#microsoft" data-t="nav_microsoft"></a>
+      <a href="#guide" data-t="nav_guide"></a>
+      <a href="#info" data-t="nav_info"></a>
+      <span class="grow"></span>
+      <button id="signout" class="quiet" data-t="signout"></button>
+    </nav>
+
+    <main>
+      <section id="microsoft">
+        <h1 data-t="ms_title"></h1>
+        <p class="lead" data-t="ms_body"></p>
+        <p id="state" class="state" role="status"></p>
+        <form id="settings-form" class="card" novalidate>
+          <label for="name" data-t="ms_name"></label>
+          <input id="name" maxlength="100" autocomplete="off">
+          <p class="hint" data-t="ms_name_hint"></p>
+
+          <label for="tenant" data-t="ms_tenant"></label>
+          <input id="tenant" class="mono" maxlength="253" autocomplete="off" spellcheck="false" placeholder="contoso.onmicrosoft.com">
+          <p class="hint" data-t="ms_tenant_hint"></p>
+
+          <label for="client" data-t="ms_client"></label>
+          <input id="client" class="mono" maxlength="36" autocomplete="off" spellcheck="false" placeholder="00000000-0000-0000-0000-000000000000">
+
+          <label for="secret" data-t="ms_secret"></label>
+          <input id="secret" type="password" class="mono" maxlength="500" autocomplete="new-password">
+          <p class="hint" id="secret-hint"></p>
+
+          <label for="group" data-t="ms_group"></label>
+          <div class="row">
+            <input id="group" maxlength="100" autocomplete="off" spellcheck="false">
+            <button type="button" id="search" data-t="ms_search"></button>
+          </div>
+          <p class="hint" data-t="ms_group_hint"></p>
+          <div id="groups" class="options" role="group" hidden></div>
+          <div id="chosen" class="chosen" hidden>
+            <span><strong id="chosen-name"></strong><br><span id="chosen-id" class="mono small"></span></span>
+            <button type="button" id="clear" class="quiet" data-t="ms_group_clear"></button>
+          </div>
+
+          <p class="message" id="settings-message" role="alert"></p>
+          <button class="primary" id="save" data-t="ms_save"></button>
+        </form>
+      </section>
+
+      <section id="guide">
+        <h1 data-t="guide_title"></h1>
+        <p class="lead" data-t="guide_body"></p>
+        <ol id="steps" class="card steps"></ol>
+        <p><a class="external" href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" target="_blank" rel="noreferrer noopener" data-t="guide_link"></a></p>
+      </section>
+
+      <section id="info">
+        <h1 data-t="info_title"></h1>
+        <dl class="card">
+          <dt data-t="info_version"></dt><dd id="version" class="mono"></dd>
+          <dt data-t="info_language"></dt>
+          <dd class="row"><button type="button" data-lang="en">English</button><button type="button" data-lang="nl">Nederlands</button></dd>
+          <dt data-t="info_theme"></dt>
+          <dd class="row"><button type="button" data-mode="dark" data-t="theme_dark"></button><button type="button" data-mode="light" data-t="theme_light"></button></dd>
+        </dl>
+        <p class="lead" data-t="info_updates"></p>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

@@ -18,6 +18,9 @@ internal sealed class ServerConfig
     /// <summary>Path of an extra JSON file, so settings can live outside the program folder.</summary>
     public const string ConfigFileVariable = "CONDUIT_CONFIG";
 
+    /// <summary>Setting with the path of the file that the settings page writes. Without it there is no page.</summary>
+    private const string SettingsFileKey = "Server:SettingsFile";
+
     public required string Name { get; init; }
     public required string ConnectionString { get; init; }
     public required Guid TenantId { get; init; }
@@ -28,10 +31,24 @@ internal sealed class ServerConfig
     /// <summary>Preferred over <see cref="ClientSecret"/> when both are set.</summary>
     public X509Certificate2? ClientCertificate { get; init; }
 
+    /// <summary>Full path, or null when the settings page is off.</summary>
+    public string? SettingsPath { get; init; }
+
+    /// <summary>Microsoft sign-in is not set up yet, so there is only the settings page.</summary>
+    public bool NeedsSetup { get; init; }
+
     public bool BehindTlsProxy { get; init; }
     public IReadOnlyList<IPAddress> ProxyAddresses { get; init; } = [];
 
     public string Scope => $"api://{ClientId}/{TokenValidation.RequiredScope}";
+
+    /// <summary>The same server with other Microsoft settings, to try them.</summary>
+    public ServerConfig With(Guid tenantId, Guid clientId, string? clientSecret, Guid? adminGroupId) => new()
+    {
+        Name = Name, ConnectionString = ConnectionString, TenantId = tenantId, ClientId = clientId, AdminGroupId = adminGroupId,
+        ClientSecret = clientSecret, ClientCertificate = ClientCertificate, SettingsPath = SettingsPath,
+        BehindTlsProxy = BehindTlsProxy, ProxyAddresses = ProxyAddresses,
+    };
 
     public static WebApplicationBuilder CreateBuilder()
     {
@@ -45,6 +62,11 @@ internal sealed class ServerConfig
                     throw new ConfigurationException([$"{ConfigFileVariable}: the file does not exist."]);
                 builder.Configuration.AddJsonFile(Path.GetFullPath(path), optional: false, reloadOnChange: false);
                 builder.Configuration.AddEnvironmentVariables();   // still win over files
+            }
+            if (builder.Configuration[SettingsFileKey] is { Length: > 0 } settings)
+            {
+                builder.Configuration.AddJsonFile(Path.GetFullPath(settings), optional: true, reloadOnChange: false);
+                builder.Configuration.AddEnvironmentVariables();
             }
             return builder;
         }
@@ -79,20 +101,26 @@ internal sealed class ServerConfig
             problems.Add("Plain HTTP is only allowed on localhost. Use an https:// address with a certificate, "
                 + "or set Server:BehindTlsProxy to true when a reverse proxy on a trusted network handles TLS.");
 
+        // With a settings page, wrong Microsoft settings are repaired there. The server itself must start for that.
+        var settingsPath = config[SettingsFileKey] is { Length: > 0 } file ? Path.GetFullPath(file) : null;
+        var entraProblems = settingsPath is null ? problems : [];
+
         var secret = config["Entra:ClientSecret"] is { Length: > 0 } s ? s : null;
-        var certificate = LoadCertificate(config, problems);
+        var certificate = LoadCertificate(config, entraProblems);
         if (secret is null && string.IsNullOrEmpty(config["Entra:CertificatePath"]))
-            problems.Add("Entra:CertificatePath or Entra:ClientSecret is required to check group membership.");
+            entraProblems.Add("Entra:CertificatePath or Entra:ClientSecret is required to check group membership.");
 
         var result = new ServerConfig
         {
             Name = config["Server:Name"] is { Length: > 0 } name ? name : "Conduit",
             ConnectionString = ReadConnectionString(config, problems),
-            TenantId = ReadId(config, "Entra:TenantId", problems) ?? Guid.Empty,
-            ClientId = ReadId(config, "Entra:ClientId", problems) ?? Guid.Empty,
-            AdminGroupId = ReadId(config, "Entra:AdminGroupId", problems, optional: true),
+            TenantId = ReadId(config, "Entra:TenantId", entraProblems) ?? Guid.Empty,
+            ClientId = ReadId(config, "Entra:ClientId", entraProblems) ?? Guid.Empty,
+            AdminGroupId = ReadId(config, "Entra:AdminGroupId", entraProblems, optional: true),
             ClientSecret = secret,
             ClientCertificate = certificate,
+            SettingsPath = settingsPath,
+            NeedsSetup = settingsPath is not null && entraProblems.Count > 0,
             BehindTlsProxy = behindProxy,
             ProxyAddresses = proxies,
         };

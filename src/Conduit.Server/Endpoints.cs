@@ -12,13 +12,19 @@ internal static class Endpoints
 {
     private const string Json = "application/json; charset=utf-8";
 
+    public static string Version { get; } = typeof(Endpoints).Assembly.GetName().Version?.ToString(3) ?? "";
+
     public static void Map(WebApplication app, ServerConfig config)
     {
-        var version = typeof(Endpoints).Assembly.GetName().Version?.ToString(3) ?? "";
-        var info = RemoteJson.Serialize(new ServerInfo(config.Name, version, ServerInfo.CurrentApiVersion,
+        app.MapGet("/healthz", HealthAsync).AllowAnonymous();
+        if (config.NeedsSetup)
+        {
+            app.MapGet("/api/v1/{**call}", Problems.NotConfigured).AllowAnonymous();
+            return;
+        }
+        var info = RemoteJson.Serialize(new ServerInfo(config.Name, Version, ServerInfo.CurrentApiVersion,
             config.TenantId.ToString(), config.ClientId.ToString(), config.Scope));
 
-        app.MapGet("/healthz", HealthAsync).AllowAnonymous();
         app.MapGet("/api/v1/info", () => Results.Bytes(info, Json)).AllowAnonymous();
         app.MapGet("/api/v1/connections", ConnectionsAsync);   // signed in: the fallback policy
     }
