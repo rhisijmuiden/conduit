@@ -275,6 +275,38 @@ public sealed class AutoLockTests : IDisposable
     }
 
     [Fact]
+    public void Save_failed_message_does_not_block_the_lock()
+    {
+        WpfApp.Run(() =>
+        {
+            var (vm, _, path) = OpenFileWithSession();
+            var blocker = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.None);
+            Task<bool>? locking = null;
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
+            timer.Tick += (_, _) =>
+            {
+                if (!OpenDialogs.AnyOpen()) return;
+                timer.Stop();
+                blocker.Dispose();
+                locking = vm.AutoLockAsync();   // closes the message and saves again
+            };
+            timer.Start();
+            try
+            {
+                Wait(vm.SaveCommand.ExecuteAsync(null));
+                Assert.NotNull(locking);
+                Assert.True(Wait(locking));
+                Assert.True(vm.IsLocked);
+            }
+            finally
+            {
+                timer.Stop();
+                blocker.Dispose();
+            }
+        });
+    }
+
+    [Fact]
     public void Edit_during_a_save_is_not_lost()
     {
         WpfApp.Run(() =>

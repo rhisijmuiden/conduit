@@ -56,6 +56,12 @@ public sealed class SshSessionView : SessionViewBase
 
     protected override bool CanReconnect => !_terminalFailed;
 
+    /// <summary>For the server to answer at all, and for every request without the user.</summary>
+    private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(20);
+
+    /// <summary>SSH.NET counts the time a host key or sign-in question is open as waiting for the server.</summary>
+    private static readonly TimeSpan SignInTimeout = TimeSpan.FromMinutes(3);
+
     protected override async Task ConnectCoreAsync(SessionConnectRequest request, CancellationToken ct)
     {
         await EnsureTerminalAsync();
@@ -78,7 +84,7 @@ public sealed class SshSessionView : SessionViewBase
         {
             info = new ConnectionInfo(conn.Address, conn.Port, cred.Username, BuildAuthMethods(cred, ct))
             {
-                Timeout = TimeSpan.FromSeconds(20),
+                Timeout = SignInTimeout,
             };
         }
         catch (Exception ex) when (ex is SshException or InvalidOperationException or ArgumentException or IOException)
@@ -89,9 +95,26 @@ public sealed class SshSessionView : SessionViewBase
 
         var client = new SshClient(info) { KeepAliveInterval = TimeSpan.FromSeconds(30) };
         // Raised for every key exchange, also in the middle of a session (rekey): the accepted key is not asked again.
+        // The server must answer within ConnectTimeout; after that the user gets the time to check a key or find a code.
+        using var connectCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        connectCts.CancelAfter(ConnectTimeout);
+        var answered = false;
         string? accepted = null;
         client.HostKeyReceived += (_, e) =>
         {
+            if (!answered)
+            {
+                answered = true;
+                try
+                {
+                    connectCts.CancelAfter(Timeout.InfiniteTimeSpan);
+                }
+                catch (ObjectDisposedException)
+                {
+                    e.CanTrust = false;   // too late, already given up
+                    return;
+                }
+            }
             e.CanTrust = e.FingerPrintSHA256 == accepted || VerifyHostKey(conn.Address, conn.Port, e, ct);
             if (e.CanTrust) accepted = e.FingerPrintSHA256;
         };
@@ -105,14 +128,21 @@ public sealed class SshSessionView : SessionViewBase
         try
         {
             // SSH.NET raises HostKeyReceived on its own thread; keep the UI thread free for the prompt.
-            await Task.Run(() => client.ConnectAsync(ct), ct);
+            await Task.Run(() => client.ConnectAsync(connectCts.Token), ct);
             ct.ThrowIfCancellationRequested();
+            info.Timeout = ConnectTimeout;   // from here on no user is involved
             _shell = client.CreateShellStream("xterm-256color", (uint)terminal.Columns, (uint)terminal.Rows, 0, 0, 64 * 1024);
         }
         catch (SshConnectionException ex) when (ex.DisconnectReason == DisconnectReason.HostKeyNotVerifiable)
         {
             CloseConnection();
             FailInTerminal(Loc.Get("Ssh_HostKeyRejected"));
+            return;
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            CloseConnection();
+            FailInTerminal(Loc.Get("Ssh_Timeout"));
             return;
         }
         catch (Exception ex) when (ex is SshException or SocketException or IOException or TimeoutException or ProxyException)
@@ -313,7 +343,8 @@ public sealed class SshSessionView : SessionViewBase
                     ? password
                     : AskServerPrompt(e.Instruction, p.Request, ct) ?? string.Empty;   // empty = cancelled, sign-in fails
         };
-        _authResources.Add(kbd);
+        // Not in _authResources: SSH.NET answers on a pool thread, and disposing the method while a question is still
+        // open (timeout, lock) makes that thread throw, which ends the whole app. It holds only a wait handle.
         methods.Add(kbd);
 
         // Agent forwarding (SshOptions.AgentForwarding) is not supported by SSH.NET 2026.0.1; the option is ignored.

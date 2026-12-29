@@ -816,6 +816,7 @@ public sealed partial class MainViewModel : ObservableObject
         var document = _document;
         _runningSaves++;
         IsSaving = true;
+        Exception error;
         await _saveGate.WaitAsync();   // one at a time: two saves of the same file would write over each other
         try
         {
@@ -827,14 +828,16 @@ public sealed partial class MainViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            if (!quiet) _dialogs.Alert(Loc.Get("File_SaveFailedTitle"), Loc.Format("File_SaveFailed", ex.Message));
-            return false;
+            error = ex;
         }
         finally
         {
             _saveGate.Release();
             IsSaving = --_runningSaves > 0;
         }
+        // Not saving any more while this is open, so auto-lock can close it and try again.
+        if (!quiet) _dialogs.Alert(Loc.Get("File_SaveFailedTitle"), Loc.Format("File_SaveFailed", error.Message));
+        return false;
     }
 
     private void CaptureDocumentSettings()
