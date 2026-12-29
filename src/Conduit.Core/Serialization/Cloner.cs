@@ -17,6 +17,7 @@ internal static class Cloner
         DocumentId = doc.DocumentId,
         MasterDocumentId = doc.MasterDocumentId,
         MasterNodeIds = doc.MasterNodeIds is { } ids ? [.. ids] : [],
+        Server = doc.Server is { } server ? Clone(server) : null,
         Root = doc.Root is { } root ? Clone(root) : new Folder(),
         Vault = CloneList(doc.Vault, Clone),
         Settings = doc.Settings is { } s ? Clone(s) : new DocumentSettings(),
@@ -103,6 +104,18 @@ internal static class Cloner
     {
         OpenHostIds = s.OpenHostIds is { } ids ? [.. ids] : [],
         SelectedNodeId = s.SelectedNodeId,
+    };
+
+    private static ServerLink Clone(ServerLink s) => new()
+    {
+        Url = s.Url ?? "",
+        Name = s.Name ?? "",
+        TenantId = s.TenantId ?? "",
+        ClientId = s.ClientId ?? "",
+        Scope = s.Scope ?? "",
+        Account = s.Account,
+        ETag = s.ETag,
+        LastRefreshUtc = s.LastRefreshUtc,
     };
 
     private static KnownHost Clone(KnownHost k) => new()

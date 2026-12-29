@@ -37,6 +37,7 @@ public static class MasterExport
         export.DocumentId = Guid.NewGuid();
         export.MasterDocumentId = source.MasterDocumentId ?? source.DocumentId;
         export.Settings = new DocumentSettings();
+        export.Server = null;
 
         if (options.FolderIds is { } folderIds)
             FilterFolders(export.Root, folderIds, includeAll: folderIds.Contains(export.Root.Id));
