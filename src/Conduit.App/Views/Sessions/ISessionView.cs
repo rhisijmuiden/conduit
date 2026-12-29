@@ -43,6 +43,12 @@ public interface ISessionView : IDisposable
     void Disconnect();
 }
 
+/// <summary>Optional: a session that can draw outside its tab, and must stop doing so when the shell locks.</summary>
+public interface ILeavesFullScreen
+{
+    void LeaveFullScreen();
+}
+
 /// <summary>Creates the right host per protocol. The shell only talks to this seam.</summary>
 public interface ISessionFactory
 {

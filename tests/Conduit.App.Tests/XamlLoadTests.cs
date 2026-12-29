@@ -88,8 +88,8 @@ public class XamlLoadTests
             Build(new PropertiesWindow(new PropertiesViewModel(doc, newHost, names, isNew: true)));
             Build(new PropertiesWindow(new PropertiesViewModel(doc, acme.Hosts[0], names, isNew: false)));
             Build(new PropertiesWindow(new PropertiesViewModel(doc, acme, names, isNew: false)));
-            Build(new HostKeyPromptWindow("srv01:22", "ssh-ed25519", "AAAA", storedFingerprint: null));
-            Build(new HostKeyPromptWindow("srv01:22", "ssh-ed25519", "AAAA", storedFingerprint: "BBBB"));
+            Build(new HostKeyPromptWindow("srv01:22", "ssh-ed25519", "AAAA", stored: null));
+            Build(new HostKeyPromptWindow("srv01:22", "ssh-ed25519", "AAAA", stored: new KnownHost { KeyType = "ssh-ed25519", Fingerprint = "BBBB" }));
         });
     }
 

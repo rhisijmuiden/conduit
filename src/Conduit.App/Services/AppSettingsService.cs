@@ -17,6 +17,12 @@ public sealed class AppSettings
     public bool ReopenLastFile { get; set; } = true;
     public string? LastFile { get; set; }
     public List<string> RecentFiles { get; set; } = [];
+
+    /// <summary>Lock the open file when Windows locks, the user is switched or the PC goes to sleep.</summary>
+    public bool LockWithWindows { get; set; } = true;
+
+    /// <summary>Lock the open file after this many minutes without keyboard or mouse input. 0 = never.</summary>
+    public int LockAfterIdleMinutes { get; set; } = 15;
     public double SidebarWidth { get; set; } = 300;
 }
 

@@ -5,6 +5,18 @@ using Conduit.Core.Updates;
 
 namespace Conduit.App.ViewModels;
 
+/// <summary>One choice for "lock after ... without activity". 0 minutes = never.</summary>
+public sealed class IdleLockOption(int minutes) : ObservableObject
+{
+    public int Minutes { get; } = minutes;
+
+    public string Text => Minutes == 0 ? Loc.Get("Settings_LockIdleNever") : Loc.Plural("Settings_LockIdleMinutes", Minutes);
+
+    public void RefreshText() => OnPropertyChanged(nameof(Text));
+
+    public override string ToString() => Text;   // read by screen readers
+}
+
 /// <summary>Settings page: theme, language, update channel, start behaviour. Changes apply immediately.</summary>
 public sealed partial class SettingsViewModel : ObservableObject
 {
@@ -18,6 +30,10 @@ public sealed partial class SettingsViewModel : ObservableObject
         _settings = settings;
         _updates = updates;
         _changed = changed;
+        var minutes = Math.Max(0, settings.Current.LockAfterIdleMinutes);
+        IdleLockOptions = new[] { 5, 15, 30, 60, minutes }.Where(m => m > 0).Distinct().Order().Append(0)
+            .Select(m => new IdleLockOption(m)).ToList();
+        _idleLock = IdleLockOptions.First(o => o.Minutes == minutes);
         Refresh();
     }
 
@@ -32,6 +48,15 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     [ObservableProperty]
     private bool _reopenLastFile;
+
+    [ObservableProperty]
+    private bool _lockWithWindows;
+
+    [ObservableProperty]
+    private IdleLockOption _idleLock;
+
+    /// <summary>Also holds a value that was typed into settings.json by hand.</summary>
+    public IReadOnlyList<IdleLockOption> IdleLockOptions { get; }
 
     public string SettingsFilePath => _settings.FilePath;
 
@@ -58,6 +83,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         Language = Loc.Instance.Language;
         Channel = _settings.Current.Channel;
         ReopenLastFile = _settings.Current.ReopenLastFile;
+        LockWithWindows = _settings.Current.LockWithWindows;
+        foreach (var option in IdleLockOptions) option.RefreshText();   // language
         OnPropertyChanged(nameof(HasUpdateToken));
         OnPropertyChanged(nameof(UpdateTokenStatus));
         _refreshing = false;
@@ -91,6 +118,20 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         if (_refreshing) return;
         _settings.Current.ReopenLastFile = value;
+        Persist();
+    }
+
+    partial void OnLockWithWindowsChanged(bool value)
+    {
+        if (_refreshing) return;
+        _settings.Current.LockWithWindows = value;
+        Persist();
+    }
+
+    partial void OnIdleLockChanged(IdleLockOption value)
+    {
+        if (_refreshing || value is null) return;
+        _settings.Current.LockAfterIdleMinutes = value.Minutes;
         Persist();
     }
 

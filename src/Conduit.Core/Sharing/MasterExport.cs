@@ -1,5 +1,7 @@
 using Conduit.Core.Model;
+using Conduit.Core.Resolution;
 using Conduit.Core.Serialization;
+using Conduit.Core.Storage;
 
 namespace Conduit.Core.Sharing;
 
@@ -61,10 +63,27 @@ public static class MasterExport
             var used = AllRefs(export.Root).Where(r => r.Mode == CredentialMode.Vault && r.VaultId is not null)
                 .Select(r => r.VaultId!.Value).ToHashSet();
             export.Vault.RemoveAll(c => !used.Contains(c.Id));
+
+            // Host keys carry host names too: only keep those of exported SSH hosts.
+            export.KnownHosts.RemoveAll(k => !export.EnumerateHosts().Any(x =>
+                x.Host.Protocol == Protocol.Ssh && k.IsFor(x.Host.Address, x.Host.Port ?? ConnectionResolver.DefaultSshPort)));
         }
 
         export.MasterNodeIds = AllNodeIds(export.Root).ToList();
         return export;
+    }
+
+    /// <summary>
+    /// What <see cref="UpdateFromMaster"/> would do, without touching <paramref name="local"/>. Show this before
+    /// updating: a master file decides where your stored credentials are sent. Throws like UpdateFromMaster.
+    /// </summary>
+    public static UpdatePreview PreviewUpdate(ConnectionDocument local, ConnectionDocument master)
+    {
+        ArgumentNullException.ThrowIfNull(local);
+        var before = Cloner.Clone(local);
+        var after = Cloner.Clone(local);
+        var totals = UpdateFromMaster(after, master);
+        return UpdatePreviewBuilder.Build(before, after, totals);
     }
 
     /// <summary>
@@ -74,6 +93,8 @@ public static class MasterExport
     /// parent is gone. Local vault secrets are kept (slot matched by Id, name updated); new slots are added empty;
     /// local-only slots are kept.
     /// </summary>
+    /// <exception cref="InvalidOperationException">The file belongs to another master.</exception>
+    /// <exception cref="CorruptFileException">The master file is damaged or crafted.</exception>
     public static MergeResult UpdateFromMaster(ConnectionDocument local, ConnectionDocument master)
     {
         ArgumentNullException.ThrowIfNull(local);
@@ -82,6 +103,8 @@ public static class MasterExport
         var masterId = master.MasterDocumentId ?? master.DocumentId;
         if (local.MasterDocumentId is { } existing && existing != masterId)
             throw new InvalidOperationException("This master file belongs to a different master document.");
+
+        EnsureValid(master);
 
         var previousMasterIds = local.MasterNodeIds.ToHashSet();
         var localNodes = IndexNodes(local.Root);
@@ -155,6 +178,40 @@ public static class MasterExport
         return new MergeResult(added, updated, removed, newSlots);
 
         bool IsLocalOnly(Guid id) => id != local.Root.Id && !masterNodes.ContainsKey(id) && !previousMasterIds.Contains(id);
+    }
+
+    /// <summary>
+    /// A master file is untrusted input. Duplicate ids would let the preview show one host and the connection use
+    /// another; missing nodes and undefined enum values would fail later on, at connect time.
+    /// </summary>
+    private static void EnsureValid(ConnectionDocument master)
+    {
+        if (master.Root is null || master.Vault is null || master.Vault.Any(c => c is null))
+            throw new CorruptFileException("The master file is incomplete.");
+        var ids = new HashSet<Guid>();
+        Check(master.Root);
+
+        void Check(Folder folder)
+        {
+            CheckNode(folder.Id, folder.Credentials, folder.Gateway);
+            foreach (var host in folder.Hosts ?? [])
+            {
+                if (host is null || !Enum.IsDefined(host.Protocol))
+                    throw new CorruptFileException("The master file contains an invalid host.");
+                CheckNode(host.Id, host.Credentials, host.Gateway);
+            }
+            foreach (var child in folder.Folders ?? [])
+                Check(child ?? throw new CorruptFileException("The master file contains an invalid folder."));
+        }
+
+        void CheckNode(Guid id, CredentialRef? credentials, GatewaySettings? gateway)
+        {
+            if (!ids.Add(id))
+                throw new CorruptFileException("The master file contains the same id twice.");
+            if (!Enum.IsDefined(credentials?.Mode ?? default) || !Enum.IsDefined(gateway?.Mode ?? default)
+                || !Enum.IsDefined(gateway?.Credentials?.Mode ?? default))
+                throw new CorruptFileException("The master file contains an invalid setting.");
+        }
     }
 
     private static void StripSlot(Credential slot, bool keepUsername)

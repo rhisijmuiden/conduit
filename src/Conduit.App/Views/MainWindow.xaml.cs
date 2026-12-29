@@ -24,6 +24,10 @@ public partial class MainWindow : Window
         RegisterShortcuts();
         StateChanged += (_, _) => UpdateMaximizeState();
         Loaded += (_, _) => UpdateMaximizeState();
+        Activated += (_, _) =>
+        {
+            if (_vm.IsLocked) LockScreen.TakeFocus();
+        };
     }
 
     // ---------------- keyboard ----------------

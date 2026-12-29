@@ -418,8 +418,8 @@
                     </GridSplitter.Template>
                 </GridSplitter>
 
-                <!-- Content -->
-                <Grid Grid.Column="2">
+                <!-- Content. Collapsed while locked: open sessions are native windows and would show through the lock screen. -->
+                <Grid Grid.Column="2" Visibility="{Binding IsUnlocked, Converter={StaticResource BoolToVis}}">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="40" />
                         <RowDefinition Height="*" />
@@ -548,7 +548,7 @@
                 </Grid>
 
                 <!-- Lock / start screen over the body -->
-                <v:UnlockView Grid.ColumnSpan="3" Visibility="{Binding IsLocked, Converter={StaticResource BoolToVis}}" />
+                <v:UnlockView x:Name="LockScreen" Grid.ColumnSpan="3" Visibility="{Binding IsLocked, Converter={StaticResource BoolToVis}}" />
             </Grid>
         </Grid>
     </Border>

@@ -246,12 +246,12 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (_document is null) return;
         var path = _dialogs.PickSaveFile(_document.FileName, "Dialog_SaveAsTitle");
-        if (path is null) return;
+        if (path is null || _document is not { } document) return;   // auto-lock can close the file while a dialog is open
         await RunSavingAsync(async () =>
         {
             CaptureDocumentSettings();
-            await _document.SaveAsAsync(path, null);
-            FileName = _document.FileName;
+            await document.SaveAsAsync(path, null);
+            FileName = document.FileName;
             _settings.AddRecent(path);
             RefreshRecent();
         });
@@ -260,11 +260,11 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(IsUnlocked))]
     private async Task ChangeMasterPasswordAsync()
     {
-        if (_document is null) return;
+        if (_document is not { } document) return;
         if (_dialogs.AskChangePassword() is not { } pw) return;
         try
         {
-            if (await RunSavingAsync(() => _document.ChangePasswordAsync(pw.Current, pw.New)))
+            if (await RunSavingAsync(() => document.ChangePasswordAsync(pw.Current, pw.New)))
                 _dialogs.Alert(Loc.Get("ChangePassword_Title"), Loc.Get("ChangePassword_Done"));
         }
         catch (WrongPasswordException)
@@ -293,6 +293,56 @@ public sealed partial class MainViewModel : ObservableObject
         Unlock.ShowOpen(path);
     }
 
+    private bool _autoLocking;
+
+    /// <summary>Path and id of the auto-locked file whose sessions are still connected.</summary>
+    private (string Path, Guid DocumentId)? _lockedWithSessions;
+
+    /// <summary>
+    /// Locks without asking: saves pending changes, cancels open dialogs, wipes the file and its password from memory.
+    /// Unlike <see cref="LockAsync"/> the connected sessions keep running behind the lock screen, so a job on a server
+    /// survives a coffee break. False = not possible now (still saving, or the file cannot be saved).
+    /// </summary>
+    public async Task<bool> AutoLockAsync()
+    {
+        if (_document is not { } document) return true;
+        if (_autoLocking || IsSaving) return false;
+        _autoLocking = true;
+        try
+        {
+            await _dialogs.CancelAllAsync();
+            if (_document is null) return true;
+            if (!ReferenceEquals(document, _document) || IsSaving) return false;
+            if (IsDirty && !await SaveCoreAsync(quiet: true)) return false;
+            if (!ReferenceEquals(document, _document)) return _document is null;
+
+            foreach (var tab in Sessions.ToList())
+            {
+                // Still signing in: it could ask for a password or a host key on top of the lock screen.
+                if (tab.State == SessionState.Connecting) tab.Session.Disconnect();
+                if (tab.Session is ILeavesFullScreen session) session.LeaveFullScreen();
+            }
+            var connected = Sessions.Count(t => t.IsConnected);
+            _lockedWithSessions = Sessions.Count > 0 ? (document.FilePath, document.Document.DocumentId) : null;
+            var path = document.FilePath;
+            ForgetDocument();
+            Unlock.ShowOpen(path, connected == 0
+                ? Loc.Get("AutoLock_Notice")
+                : Loc.Format("AutoLock_NoticeSessions", Loc.Plural("Count_OpenSession", connected)));
+            return true;
+        }
+        finally
+        {
+            _autoLocking = false;
+        }
+    }
+
+    /// <summary>The user is back and the file could not be locked.</summary>
+    public void ReportAutoLockFailed()
+    {
+        if (_document is not null) _dialogs.Alert(Loc.Get("AutoLock_FailedTitle"), Loc.Format("AutoLock_Failed", FileName));
+    }
+
     [RelayCommand(CanExecute = nameof(IsUnlocked))]
     private void Export()
     {
@@ -303,7 +353,7 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(IsUnlocked))]
     private async Task ImportFromMasterAsync()
     {
-        if (_document is null) return;
+        if (_document is not { } document) return;
         var path = _dialogs.PickOpenFile("Dialog_ImportTitle");
         if (path is null) return;
         if (_dialogs.AskPassword(Loc.Get("Import_PasswordTitle"), Loc.Format("Import_PasswordMessage", Path.GetFileName(path))) is not { } pw)
@@ -329,13 +379,20 @@ public sealed partial class MainViewModel : ObservableObject
             SecretText.Clear(pw);
         }
 
-        if (!_dialogs.Confirm(Loc.Get("Import_Title"), Loc.Get("Import_Confirm"), Loc.Get("Import_Apply")))
-            return;
-
+        // A master file decides where your stored credentials are sent, so show what it changes first.
         MergeResult result;
         try
         {
-            result = MasterExport.UpdateFromMaster(_document.Document, master);
+            if (!ReferenceEquals(document, _document)) return;   // auto-locked while the file was loading
+            var preview = MasterExport.PreviewUpdate(document.Document, master);
+            if (!_dialogs.ConfirmUpdate(new UpdateOverviewViewModel(preview, Path.GetFileName(path)))) return;
+            if (!ReferenceEquals(document, _document)) return;
+            result = MasterExport.UpdateFromMaster(document.Document, master);
+        }
+        catch (CorruptFileException)
+        {
+            _dialogs.Alert(Loc.Get("Import_Title"), Loc.Get("Unlock_ErrorCorrupt"));
+            return;
         }
         catch (InvalidOperationException)
         {
@@ -353,6 +410,7 @@ public sealed partial class MainViewModel : ObservableObject
     public async Task<bool> CanCloseAsync()
     {
         if (!await CloseDocumentAsync()) return false;
+        CloseAllSessions();   // sessions of an auto-locked file
         _settings.Save();
         return true;
     }
@@ -557,7 +615,7 @@ public sealed partial class MainViewModel : ObservableObject
     private void CloseSession(SessionTabViewModel? tab)
     {
         tab ??= ActiveSession;
-        if (tab is null) return;
+        if (tab is null || IsLocked) return;   // Ctrl+W still arrives on the lock screen
         var index = Sessions.IndexOf(tab);
         tab.Session.Disconnect();
         Sessions.Remove(tab);
@@ -574,7 +632,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void CycleSession(int delta)
     {
-        if (Sessions.Count == 0) return;
+        if (Sessions.Count == 0 || IsLocked) return;
         var i = ActiveSession is null ? 0 : Sessions.IndexOf(ActiveSession);
         ActivateSession(Sessions[(i + delta + Sessions.Count) % Sessions.Count]);
     }
@@ -642,6 +700,13 @@ public sealed partial class MainViewModel : ObservableObject
 
     private async Task OnUnlockedAsync(DocumentSession session)
     {
+        // Sessions kept through an auto-lock only come back with the file they were opened from. Unlocking any other
+        // file (a new one, a copy, the .bak with an old password) must not give access to them.
+        if (_lockedWithSessions is { } locked &&
+            !(string.Equals(locked.Path, session.FilePath, StringComparison.OrdinalIgnoreCase) && locked.DocumentId == session.Document.DocumentId))
+            CloseAllSessions();
+        _lockedWithSessions = null;
+
         _document = session;
         FileName = session.FileName;
         Vault = new VaultViewModel(session.Document, _dialogs, MarkDirty);
@@ -672,6 +737,13 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void CloseDocumentCore()
     {
+        CloseAllSessions();
+        ForgetDocument();
+    }
+
+    private void CloseAllSessions()
+    {
+        _lockedWithSessions = null;
         foreach (var tab in Sessions.ToList())
         {
             tab.Session.Disconnect();
@@ -679,6 +751,12 @@ public sealed partial class MainViewModel : ObservableObject
         }
         Sessions.Clear();
         ActiveSession = null;
+    }
+
+    /// <summary>Wipes the password and drops everything that shows the file's content. Sessions are left alone.</summary>
+    private void ForgetDocument()
+    {
+        QuickQuery = string.Empty;   // also closes the result list
         RootNodes.Clear();
         SelectedNode = null;
         Vault = null;
@@ -690,18 +768,18 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(WindowTitle));
     }
 
-    private async Task<bool> SaveCoreAsync()
+    private async Task<bool> SaveCoreAsync(bool quiet = false)
     {
         if (_document is null) return false;
         return await RunSavingAsync(async () =>
         {
             CaptureDocumentSettings();
             await _document.SaveAsync();
-        });
+        }, quiet);
     }
 
-    /// <summary>Runs a save-like action. False when it failed (the user has been told).</summary>
-    private async Task<bool> RunSavingAsync(Func<Task> action)
+    /// <summary>Runs a save-like action. False when it failed (the user has been told, unless <paramref name="quiet"/>).</summary>
+    private async Task<bool> RunSavingAsync(Func<Task> action, bool quiet = false)
     {
         IsSaving = true;
         try
@@ -712,7 +790,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            _dialogs.Alert(Loc.Get("File_SaveFailedTitle"), Loc.Format("File_SaveFailed", ex.Message));
+            if (!quiet) _dialogs.Alert(Loc.Get("File_SaveFailedTitle"), Loc.Format("File_SaveFailed", ex.Message));
             return false;
         }
         finally

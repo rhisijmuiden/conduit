@@ -67,7 +67,13 @@ public sealed class DialogService
 
     public void ShowExport(ExportViewModel vm) => new ExportWindow(vm) { Owner = Owner }.ShowDialog();
 
+    /// <summary>Shows what an update from a master file changes. True = apply it.</summary>
+    public bool ConfirmUpdate(UpdateOverviewViewModel vm) => new UpdateOverviewWindow(vm) { Owner = Owner }.ShowDialog() == true;
+
     public void ShowInfo(InfoViewModel vm) => new InfoWindow(vm) { Owner = Owner }.ShowDialog();
+
+    /// <summary>Cancels every open dialog (auto-lock). Returns when the code that opened them has continued.</summary>
+    public Task CancelAllAsync() => OpenDialogs.CancelAllAsync();
 
     /// <summary>Asks for one password. Caller owns and must clear the returned array.</summary>
     public char[]? AskPassword(string title, string message)

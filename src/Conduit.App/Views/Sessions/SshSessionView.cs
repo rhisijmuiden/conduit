@@ -62,7 +62,7 @@ public sealed class SshSessionView : SessionViewBase
         CloseConnection();
 
         var conn = request.Connection;
-        var target = new string($"{conn.Address}:{conn.Port}".Where(c => !char.IsControl(c)).ToArray()); // no escape sequences from shared files
+        var target = DisplayText.Clean($"{conn.Address}:{conn.Port}"); // no escape sequences from shared files
         terminal.WriteText($"\r\n\x1b[90m{Loc.Format("Ssh_ConnectingTo", target)}\x1b[0m\r\n");
 
         var cred = request.Credential;
@@ -165,6 +165,9 @@ public sealed class SshSessionView : SessionViewBase
 
     private void OnTerminalInput(string data)
     {
+        // A terminal that is hidden (other tab, lock screen) can still hold the Windows keyboard focus for a moment.
+        // What is typed then, such as the master password, must not go to the server.
+        if (!IsVisible) return;
         if (State == SessionState.Connected && _shell is { } shell)
         {
             try
@@ -248,8 +251,7 @@ public sealed class SshSessionView : SessionViewBase
             if (IsDisposed) return false;
 
             var owner = Application.Current?.MainWindow is { IsLoaded: true } w ? w : null;
-            var prompt = new HostKeyPromptWindow($"{host}:{port}", keyType, fingerprint,
-                status == HostKeyStatus.Mismatch ? stored : null) { Owner = owner };
+            var prompt = new HostKeyPromptWindow($"{host}:{port}", keyType, fingerprint, stored) { Owner = owner };
             prompt.ShowDialog();
             switch (prompt.Decision)
             {
@@ -318,10 +320,10 @@ public sealed class SshSessionView : SessionViewBase
         return Dispatcher.Invoke(() =>
         {
             if (IsDisposed) return null;
-            var question = string.IsNullOrWhiteSpace(request) ? string.Empty : request.Trim();
-            var message = string.IsNullOrWhiteSpace(instruction)
-                ? Loc.Format("Ssh_ServerAsks", question)
-                : $"{instruction.Trim()}\n\n{Loc.Format("Ssh_ServerAsks", question)}";
+            var question = DisplayText.Clean(request, 500).Trim();
+            var explanation = DisplayText.Clean(instruction, 1500, keepLines: true).Trim();
+            var message = Loc.Format("Ssh_ServerAsks", explanation.Length == 0 ? question : $"{explanation}\n\n{question}")
+                + $"\n\n{Loc.Get("Ssh_ServerAsksHint")}";
             var owner = Application.Current?.MainWindow is { IsLoaded: true } w ? w : null;
             var dialog = new PasswordPromptWindow(Loc.Format("Prompt_ConnectionTitle", Title), message) { Owner = owner };
             if (dialog.ShowDialog() != true || dialog.Password is not { } chars) return null;

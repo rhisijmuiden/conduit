@@ -21,51 +21,64 @@ public sealed class KnownHost
 
 public enum HostKeyStatus
 {
-    /// <summary>No key of this type stored for host:port. Ask the user.</summary>
+    /// <summary>No key stored for host:port. Ask the user.</summary>
     Unknown,
 
     /// <summary>Same key as stored.</summary>
     Trusted,
 
-    /// <summary>A key of this type is stored for host:port but the fingerprint differs. Warn loudly.</summary>
+    /// <summary>
+    /// Another key is stored for host:port, of the same or of a different type. Warn loudly: offering a key type the
+    /// user has not seen before is what an attacker in the middle does to get the calm "first connection" question.
+    /// </summary>
     Mismatch,
 }
 
 /// <summary>Addition: host key checks over <see cref="ConnectionDocument.KnownHosts"/>.</summary>
 public static class KnownHostQueries
 {
-    public static HostKeyStatus CheckHostKey(this ConnectionDocument doc, string host, int port, string keyType, string fingerprint)
+    /// <param name="stored">On a mismatch: the key trusted before (the one of the offered type when there is one).</param>
+    public static HostKeyStatus CheckHostKey(this ConnectionDocument doc, string host, int port, string keyType, string fingerprint, out KnownHost? stored)
     {
-        var entry = doc.FindKnownHost(host, port, keyType);
-        if (entry is null) return HostKeyStatus.Unknown;
-        return string.Equals(entry.Fingerprint, Normalize(fingerprint), StringComparison.Ordinal)
-            ? HostKeyStatus.Trusted
-            : HostKeyStatus.Mismatch;
+        stored = null;
+        var offered = Normalize(fingerprint);
+        foreach (var entry in doc.KnownHosts)
+        {
+            if (!entry.IsFor(host, port)) continue;
+            // The fingerprint covers the whole public key, so the same key is trusted under any algorithm name
+            // (one RSA key is offered as ssh-rsa, rsa-sha2-256 or rsa-sha2-512).
+            if (string.Equals(entry.Fingerprint, offered, StringComparison.Ordinal))
+            {
+                stored = null;
+                return HostKeyStatus.Trusted;
+            }
+            if (stored is null || string.Equals(entry.KeyType, keyType, StringComparison.Ordinal))
+                stored = entry;
+        }
+        return stored is null ? HostKeyStatus.Unknown : HostKeyStatus.Mismatch;
     }
 
-    /// <summary>Stores (or replaces) the trusted key of this type for host:port.</summary>
+    public static HostKeyStatus CheckHostKey(this ConnectionDocument doc, string host, int port, string keyType, string fingerprint) =>
+        doc.CheckHostKey(host, port, keyType, fingerprint, out _);
+
+    /// <summary>Stores the trusted key for host:port. Replaces every key stored for it, whatever the type.</summary>
     public static KnownHost TrustHostKey(this ConnectionDocument doc, string host, int port, string keyType, string fingerprint)
     {
-        var entry = doc.FindKnownHost(host, port, keyType);
-        if (entry is null)
+        doc.KnownHosts.RemoveAll(k => k.IsFor(host, port));
+        var entry = new KnownHost
         {
-            entry = new KnownHost { Host = NormalizeHost(host), Port = port, KeyType = keyType };
-            doc.KnownHosts.Add(entry);
-        }
-        entry.Fingerprint = Normalize(fingerprint);
-        entry.AddedUtc = DateTimeOffset.UtcNow;
+            Host = NormalizeHost(host),
+            Port = port,
+            KeyType = keyType,
+            Fingerprint = Normalize(fingerprint),
+            AddedUtc = DateTimeOffset.UtcNow,
+        };
+        doc.KnownHosts.Add(entry);
         return entry;
     }
 
-    /// <summary>The stored key of this type for host:port, or null.</summary>
-    public static KnownHost? FindKnownHost(this ConnectionDocument doc, string host, int port, string keyType)
-    {
-        var h = NormalizeHost(host);
-        return doc.KnownHosts.FirstOrDefault(k =>
-            k.Port == port &&
-            string.Equals(k.Host, h, StringComparison.Ordinal) &&
-            string.Equals(k.KeyType, keyType, StringComparison.Ordinal));
-    }
+    internal static bool IsFor(this KnownHost entry, string host, int port) =>
+        entry.Port == port && string.Equals(entry.Host, NormalizeHost(host), StringComparison.Ordinal);
 
     private static string NormalizeHost(string host) => host.Trim().ToLowerInvariant();
 

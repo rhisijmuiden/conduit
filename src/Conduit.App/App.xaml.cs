@@ -36,5 +36,9 @@ public partial class App : Application
         var window = new MainWindow(vm);
         MainWindow = window;
         window.Show();
+
+        var autoLock = new AutoLockService(settings, vm.AutoLockAsync, vm.ReportAutoLockFailed);
+        autoLock.Start();
+        Exit += (_, _) => autoLock.Dispose();
     }
 }
