@@ -212,3 +212,9 @@ Measured on the dev box (4 cores, .NET 10, Release) with a generated document of
 - **Saving** (`ConnectionFile.SaveAsync`) works on its own copy of the document and password, so locking or editing during a save is safe. The shell runs saves one at a time.
 - **Text from files and servers** goes through `DisplayText.Clean` before it is shown in a security decision.
 - **New passwords** (create, change, export) are refused by `PasswordPolicy.IsTooCommon` when they are a well-known word with digits or symbols around it.
+
+## Groups
+- `ConnectionDocument.Groups` (`List<ConnectionGroup> { Id, Name, HostIds }`): connections that belong together, next to the folder tree. A host keeps its folder and can be in several groups. Files without the property open with no groups; an id without a host is ignored (`GroupQueries.HostsOf`), deleting a host takes it out (`RemoveFromGroups`). A Conduit from before groups drops them when it saves the file.
+- **Export** carries groups with the exported hosts only; a partial export leaves out groups without any. **Update from master**: `MasterGroupIds` works like `MasterNodeIds`. The master decides on its groups and its hosts in them; the user's own groups, and their own hosts in a master group, stay. `UpdatePreview.Groups` lists the changes. Groups never influence how a host connects.
+- **App** (`MainViewModel.Groups.cs`, `Views/GroupPanel`): opening a group only shows the panel, it connects nothing. A click on a connection switches to its open session or connects. A session is in at most one group (`SessionTabViewModel.GroupId`).
+- `Sessions` keeps the order of opening and feeds the session area; `Tabs` has the same items in tab strip order. **Never move items in `Sessions`**: that takes the native session window out of the visual tree.

@@ -206,6 +206,41 @@ public partial class MainWindow : Window
         }
     }
 
+    // ---------------- groups ----------------
+
+    private void GroupList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton != MouseButton.Left) return;
+        if (FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject) is { DataContext: GroupViewModel group })
+        {
+            e.Handled = true;
+            _vm.ShowGroupCommand.Execute(group);
+        }
+    }
+
+    private void GroupList_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject) is { } item)
+        {
+            item.IsSelected = true;
+            item.Focus();
+        }
+    }
+
+    private void GroupList_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        ICommand? command = e.Key switch
+        {
+            Key.Enter => _vm.ShowGroupCommand,
+            Key.F2 => _vm.EditGroupCommand,
+            Key.Delete => _vm.DeleteGroupCommand,
+            _ => null,
+        };
+        if (command is null || _vm.SelectedGroup is not { } group) return;
+        e.Handled = true;
+        command.Execute(group);
+    }
+
     private void RenameBox_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
         if (sender is TextBox box && box.IsVisible)

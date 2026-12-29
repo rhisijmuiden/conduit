@@ -656,13 +656,17 @@
                                        TextTrimming="CharacterEllipsis" />
                             <ScrollViewer x:Name="PART_ContentHost" Grid.Column="1" Focusable="False" VerticalAlignment="Center"
                                           HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden" />
-                            <Border Grid.Column="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource Line2Brush}"
+                            <Border x:Name="Shortcut" Visibility="Collapsed" Grid.Column="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource Line2Brush}"
                                     BorderThickness="1" CornerRadius="4" Padding="5,0" Margin="8,0,0,0" VerticalAlignment="Center">
                                 <TextBlock Text="{l:Loc Shortcut_QuickConnect}" FontFamily="{StaticResource MonoFont}" FontSize="10" Foreground="{DynamicResource MutedBrush}" />
                             </Border>
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
+                        <!-- the shortcut belongs to quick connect in the title bar -->
+                        <Trigger Property="Name" Value="QuickBox">
+                            <Setter TargetName="Shortcut" Property="Visibility" Value="Visible" />
+                        </Trigger>
                         <Trigger Property="Text" Value="">
                             <Setter TargetName="Placeholder" Property="Visibility" Value="Visible" />
                         </Trigger>
@@ -924,21 +928,45 @@
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
         <Setter Property="Padding" Value="12,0,6,0" />
-        <Setter Property="Height" Value="40" />
-        <Setter Property="MaxWidth" Value="240" />
+        <!-- No fixed height: the strip gives a tab less than its own 40 and would cut off the bottom line. -->
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
                     <Grid>
-                        <Border x:Name="Bd" Background="Transparent" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,1,0"
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <!-- name of the group, on its first tab: opens the group panel -->
+                        <Button x:Name="GroupLabel" Style="{StaticResource GhostButton}" Focusable="False" Visibility="Collapsed"
+                                Height="24" MinHeight="24" MinWidth="0" Padding="8,0" Margin="8,0,6,0" VerticalAlignment="Center"
+                                Command="{Binding DataContext.ShowGroupOfTabCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                CommandParameter="{Binding}" ToolTip="{l:Loc Group_ShowTooltip}"
+                                AutomationProperties.Name="{Binding GroupName}">
+                            <StackPanel Orientation="Horizontal">
+                                <c:Icon Data="{StaticResource Icon.Group}" Width="13" Height="13" Margin="0,0,6,0" Foreground="{DynamicResource AccentTextBrush}" />
+                                <TextBlock Text="{Binding GroupName}" FontSize="12" FontWeight="SemiBold" MaxWidth="130" TextTrimming="CharacterEllipsis"
+                                           Foreground="{DynamicResource Text2Brush}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Border x:Name="Bd" Grid.Column="1" MaxWidth="240" Background="Transparent" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,1,0"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter VerticalAlignment="Center" />
                         </Border>
-                        <Border x:Name="TopLine" Height="2" VerticalAlignment="Top" Background="{DynamicResource AccentBrush}" Visibility="Collapsed" />
-                        <Border x:Name="Focus" BorderBrush="{DynamicResource FocusBrush}" BorderThickness="2" Margin="2" CornerRadius="4" Visibility="Collapsed" />
+                        <Border x:Name="TopLine" Grid.Column="1" Height="2" VerticalAlignment="Top" Background="{DynamicResource AccentBrush}" Visibility="Collapsed" />
+                        <!-- one line under all tabs of a group -->
+                        <Border x:Name="GroupLine" Grid.ColumnSpan="2" Height="2" VerticalAlignment="Bottom" Background="{DynamicResource AccentTextBrush}"
+                                Opacity="0.45" IsHitTestVisible="False" Visibility="Collapsed" />
+                        <Border x:Name="Focus" Grid.Column="1" BorderBrush="{DynamicResource FocusBrush}" BorderThickness="2" Margin="2" CornerRadius="4" Visibility="Collapsed" />
                     </Grid>
                     <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding IsInGroup}" Value="True">
+                            <Setter TargetName="GroupLine" Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsFirstInGroup}" Value="True">
+                            <Setter TargetName="GroupLabel" Property="Visibility" Value="Visible" />
+                        </DataTrigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBrush}" />
                             <Setter Property="Foreground" Value="{DynamicResource Text2Brush}" />
@@ -1127,6 +1155,8 @@
                             </Grid.ColumnDefinitions>
                             <ContentPresenter x:Name="IconHost" ContentSource="Icon" VerticalAlignment="Center" HorizontalAlignment="Left"
                                               TextElement.Foreground="{DynamicResource MutedBrush}" />
+                            <c:Icon x:Name="Check" Data="{StaticResource Icon.Check}" Width="14" Height="14" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                    Foreground="{DynamicResource AccentTextBrush}" Visibility="Collapsed" />
                             <ContentPresenter Grid.Column="1" ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center" />
                             <TextBlock x:Name="Gesture" Grid.Column="2" Text="{TemplateBinding InputGestureText}" Margin="24,0,0,0"
                                        FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{DynamicResource MutedBrush}"
@@ -1147,6 +1177,9 @@
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Check" Property="Visibility" Value="Visible" />
+                        </Trigger>
                         <Trigger Property="Role" Value="SubmenuHeader">
                             <Setter TargetName="Arrow" Property="Visibility" Value="Visible" />
                         </Trigger>
