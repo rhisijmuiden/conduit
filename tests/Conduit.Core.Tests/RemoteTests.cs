@@ -184,6 +184,36 @@ public class RemoteTests
         Assert.Contains(address.Contains(' ') ? ' ' : '\uFFFD', HostAddress.Display(address, 22));
     }
 
+    [Theory]
+    [InlineData("10.1.2.010", "10.1.2.8")]
+    [InlineData("0x7f.0.0.2", "127.0.0.2")]
+    [InlineData("127.2", "127.0.0.2")]
+    [InlineData("2130706434", "127.0.0.2")]
+    [InlineData("10.1.2.010.", "10.1.2.8")]
+    public void An_unusual_ip_notation_is_refused_and_shows_the_real_address(string address, string real)
+    {
+        var s = new Sample();
+        var local = Linked(s);
+        s.Dc01.Address = address;
+        Assert.Throws<CorruptFileException>(() => ServerSync.Preview(local, Shared(s)));
+        s.Dc01.Address = "dc01";
+        s.Acme.Gateway.Host = address;
+        Assert.Throws<CorruptFileException>(() => ServerSync.Preview(local, Shared(s)));
+        Assert.Equal($"{address}:22 ({real})", HostAddress.Display(address, 22));
+    }
+
+    [Theory]
+    [InlineData("10.1.2.10")]
+    [InlineData("0.0.0.0")]
+    [InlineData("srv01")]
+    [InlineData("srv.010.example")]
+    [InlineData("7-zip.example.")]
+    [InlineData("2001:db8::1234")]
+    [InlineData("fe80::1%12")]
+    [InlineData("::ffff:10.1.2.3")]
+    [InlineData("")]
+    public void An_ordinary_address_is_accepted(string address) => Assert.True(HostAddress.IsReadable(address));
+
     [Fact]
     public void Foreign_letters_show_what_the_network_uses()
     {
@@ -193,7 +223,7 @@ public class RemoteTests
         var change = ServerSync.Preview(local, Shared(s)).Changes.Single(c => c.Id == s.Dc01.Id);
         Assert.Contains("xn--", change.Fields.Single(f => f.Field == ChangedField.Destination).After!.Value.Text);
         Assert.Equal("dc01.acme.nl:3389", HostAddress.Display("dc01.acme.nl", 3389));
-        Assert.Equal("fe80::1:22", HostAddress.Display("fe80::1", 22));
+        Assert.Equal("[fe80::1]:22", HostAddress.Display("fe80::1", 22));
     }
 
     [Fact]

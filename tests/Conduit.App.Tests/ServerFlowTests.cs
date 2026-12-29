@@ -746,7 +746,12 @@ public sealed class ServerFlowTests : IDisposable
         var vm = Linked();
         Wait(vm.ConnectAsync(vm.RootNodes[0].Children[0]));
         FillAccount(vm);
-        Assert.False(Assert.Single(_sessions.Created).Request.Credential!.HasSecret);
+        var request = Assert.Single(_sessions.Created).Request;
+        Assert.False(request.Credential!.HasSecret);
+
+        // The tab may offer to save a VNC password, but not over the account that was filled in since.
+        request.SaveCredential!(new Credential { Password = "vnc-pw" });
+        Assert.Equal("own-pw", vm.CurrentDocument!.Vault[0].Password);
     });
 
     [Fact]

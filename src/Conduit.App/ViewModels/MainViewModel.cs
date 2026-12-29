@@ -627,7 +627,11 @@ public sealed partial class MainViewModel : ObservableObject
         var request = new SessionConnectRequest(resolved, forSession, gatewayCredential)
         {
             SaveCredential = isVnc && credential is { } slot && doc.FindVaultCredential(slot.Id) is not null
-                ? answer => SaveToVault(slot.Id, answer)
+                ? answer =>
+                {
+                    // An open tab still thinks the account is empty: never write over one that was filled in since.
+                    if (_document?.Document.FindVaultCredential(slot.Id) is { HasSecret: false }) SaveToVault(slot.Id, answer);
+                }
                 : null,
         };
         var view = _sessionFactory.Create(request);

@@ -248,7 +248,7 @@ public static class MasterExport
         static void CheckAddress(string? address, string? name)
         {
             if (!HostAddress.IsReadable(address))
-                throw new CorruptFileException($"The address or gateway of \"{name}\" contains spaces or invisible characters.");
+                throw new CorruptFileException($"The address or gateway of \"{name}\" can be read as another one (spaces, invisible characters or an unusual IP notation).");
         }
 
         void CheckNode(Guid id, CredentialRef? credentials, GatewaySettings? gateway)
