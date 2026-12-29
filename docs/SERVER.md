@@ -46,7 +46,7 @@ The server creates and updates its own tables when it starts.
 Settings come from `appsettings.json` next to the program, then the JSON file named in the environment variable
 `CONDUIT_CONFIG`, then environment variables (`Entra__TenantId` for `Entra:TenantId`); the last one wins. Keep secrets in
 a file that only the service account can read, not in the program folder. A wrong or missing setting stops the server
-with a message that names the setting.
+with a message that names the setting; with the settings page on, wrong Microsoft settings are logged as a warning instead.
 
 **Settings page.** Set `Server:SettingsFile` to a path the service account can write, for example
 `/var/lib/conduit/settings.json`. The tenant, app registration, client secret and administrator group are then set in the
@@ -88,7 +88,7 @@ Without `Server:SettingsFile` there is no page and all settings come from the fi
 | `Server:ProxyAddresses` | List of IP addresses of that proxy. Needed when it runs on another machine; otherwise every request is refused |
 | `ConnectionStrings:Conduit` | PostgreSQL connection string |
 | `Entra:TenantId`, `Entra:ClientId` | From the app registration |
-| `Entra:AdminGroupId` | Optional. Members manage, and see, everything |
+| `Entra:AdminGroupId` | Optional. A security group; the settings page refuses others, because users can make those themselves. Members manage, and see, everything |
 | `Entra:CertificatePath` | PEM file with `Entra:CertificateKeyPath`, or a PFX file with optional `Entra:CertificatePassword` |
 | `Entra:ClientSecret` | Instead of a certificate |
 | `Kestrel:Endpoints` | Addresses and the HTTPS certificate. Without it the server only listens on localhost |

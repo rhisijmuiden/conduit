@@ -1,4 +1,5 @@
 using System.Net;
+using System.Runtime.InteropServices;
 using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Threading.RateLimiting;
@@ -27,6 +28,10 @@ internal static class ServerApp
         {
             var sessions = new AdminSessions(TimeProvider.System);
             var restart = new RestartSignal();
+            // A stop request that arrives while the web server starts again must not be lost.
+            var stopping = false;
+            using var terminate = PosixSignalRegistration.Create(PosixSignal.SIGTERM, _ => Volatile.Write(ref stopping, true));
+            using var interrupt = PosixSignalRegistration.Create(PosixSignal.SIGINT, _ => Volatile.Write(ref stopping, true));
             do
             {
                 await using var app = Build(ServerConfig.CreateBuilder(), services =>
@@ -39,7 +44,7 @@ internal static class ServerApp
                 await Migrator.MigrateAsync(app.Services.GetRequiredService<NpgsqlDataSource>(), CancellationToken.None);
                 await app.RunAsync();
             }
-            while (restart.Take());
+            while (!Volatile.Read(ref stopping) && restart.Take());
             return 0;
         }
         catch (Exception ex) when (ex is ConfigurationException or NpgsqlException or TimeoutException or SchemaException)
@@ -98,6 +103,9 @@ internal static class ServerApp
         overrides?.Invoke(services);
 
         var app = builder.Build();
+        if (config.NeedsSetup)
+            app.Logger.LogWarning("Colleagues cannot sign in yet. Open /admin/ with a code from the command setup-code. {Problems}",
+                string.Join(" ", config.SetupProblems));
         if (config.BehindTlsProxy)
         {
             app.UseForwardedHeaders(ForwardedHeaders(config));

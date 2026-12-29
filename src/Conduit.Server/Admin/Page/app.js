@@ -11,8 +11,8 @@ const texts = {
     ms_client: 'Application (client) ID', ms_secret: 'Client secret',
     secret_needed: 'The value of the secret, not its id. "Set up in Entra" shows where you make it.',
     secret_kept: 'A secret is saved. Leave this empty to keep it.', secret_certificate: 'This server signs in with a certificate. A secret is not needed.',
-    ms_group: 'Administrator group', ms_group_hint: 'Members see all folders. Type the start of the name, or the object id, and search. You can leave this empty.',
-    ms_search: 'Search', ms_group_clear: 'Remove', ms_group_none: 'No group found.', ms_save: 'Test and save',
+    ms_group: 'Administrator group', ms_group_hint: 'Members see all folders. Only security groups. Type the start of the name, or the object id, and search. You can leave this empty.',
+    ms_search: 'Search', ms_group_clear: 'Remove', ms_group_none: 'No security group found.', ms_save: 'Test and save',
     state_ready: 'Set up. Colleagues can sign in.', state_setup: 'Not set up yet. Colleagues cannot sign in.',
     busy: 'Asking Microsoft…', saved: 'Tested and saved. The server uses the new settings.', saved_wait: 'Saved. The server is starting again…',
     guide_title: 'Set up in Entra', guide_body: 'Make one app registration in the tenant. Conduit and this server share it. You need an administrator of the tenant once.',
@@ -30,6 +30,7 @@ const texts = {
     e_tenant_unknown: 'Microsoft does not know this tenant.', e_client_invalid: 'The application (client) ID is not a valid id.',
     e_secret_missing: 'Enter the client secret.', e_sign_in_failed: 'The server cannot sign in at Microsoft. Check the tenant, the application ID and the secret.',
     e_permission_missing: 'The app registration misses a permission, or admin consent for it:', e_group_unknown: 'This group does not exist in the tenant.',
+    e_group_not_security: 'This is not a security group. Users can make and join other groups themselves, so choose a security group.',
     e_group_not_chosen: 'Search for the administrator group and click it in the results, or empty the field.',
     e_graph_refused: 'Microsoft Graph refused the question. Status:', e_microsoft_unreachable: 'Microsoft does not answer. Check the internet connection of the server.',
     e_set_elsewhere: 'This setting is fixed on the server by an environment variable:', e_file_not_writable: 'The server cannot write its settings file. Check the rights on it.',
@@ -45,8 +46,8 @@ const texts = {
     ms_client: 'Toepassings-id (client)', ms_secret: 'Clientgeheim',
     secret_needed: 'De waarde van het geheim, niet de id. Bij "Instellen in Entra" staat waar je het maakt.',
     secret_kept: 'Er is een geheim opgeslagen. Laat dit leeg om het te houden.', secret_certificate: 'Deze server meldt zich aan met een certificaat. Een geheim is niet nodig.',
-    ms_group: 'Beheerdersgroep', ms_group_hint: 'Leden zien alle mappen. Typ het begin van de naam, of de object-id, en zoek. Je mag dit leeg laten.',
-    ms_search: 'Zoeken', ms_group_clear: 'Weghalen', ms_group_none: 'Geen groep gevonden.', ms_save: 'Testen en opslaan',
+    ms_group: 'Beheerdersgroep', ms_group_hint: 'Leden zien alle mappen. Alleen beveiligingsgroepen. Typ het begin van de naam, of de object-id, en zoek. Je mag dit leeg laten.',
+    ms_search: 'Zoeken', ms_group_clear: 'Weghalen', ms_group_none: 'Geen beveiligingsgroep gevonden.', ms_save: 'Testen en opslaan',
     state_ready: 'Ingesteld. Collega\'s kunnen zich aanmelden.', state_setup: 'Nog niet ingesteld. Collega\'s kunnen zich niet aanmelden.',
     busy: 'Even navragen bij Microsoft…', saved: 'Getest en opgeslagen. De server gebruikt de nieuwe instellingen.', saved_wait: 'Opgeslagen. De server start opnieuw…',
     guide_title: 'Instellen in Entra', guide_body: 'Maak één app-registratie in de tenant. Conduit en deze server gebruiken die samen. Je hebt hier één keer een beheerder van de tenant voor nodig.',
@@ -64,6 +65,7 @@ const texts = {
     e_tenant_unknown: 'Microsoft kent deze tenant niet.', e_client_invalid: 'De toepassings-id (client) is geen geldige id.',
     e_secret_missing: 'Vul het clientgeheim in.', e_sign_in_failed: 'De server kan zich niet aanmelden bij Microsoft. Controleer de tenant, de toepassings-id en het geheim.',
     e_permission_missing: 'De app-registratie mist een machtiging, of de beheerderstoestemming daarvoor:', e_group_unknown: 'Deze groep bestaat niet in de tenant.',
+    e_group_not_security: 'Dit is geen beveiligingsgroep. Andere groepen kunnen gebruikers zelf maken en er lid van worden, dus kies een beveiligingsgroep.',
     e_group_not_chosen: 'Zoek de beheerdersgroep en klik hem aan in de resultaten, of maak het veld leeg.',
     e_graph_refused: 'Microsoft Graph weigerde de vraag. Status:', e_microsoft_unreachable: 'Microsoft geeft geen antwoord. Controleer de internetverbinding van de server.',
     e_set_elsewhere: 'Deze instelling staat op de server vast in een omgevingsvariabele:', e_file_not_writable: 'De server kan het instellingenbestand niet schrijven. Controleer de rechten.',
@@ -221,8 +223,10 @@ $('search').addEventListener('click', () => busy($('search'), async () => {
   $('groups').replaceChildren(...found.map(g => {
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = g.name || g.id;
-    button.title = g.id;
+    const id = document.createElement('span');   // names are not unique
+    id.className = 'mono small';
+    id.textContent = g.id;
+    button.append(g.name || '?', document.createElement('br'), ...(g.description ? [g.description, document.createElement('br')] : []), id);
     button.addEventListener('click', () => choose(g));
     return button;
   }));

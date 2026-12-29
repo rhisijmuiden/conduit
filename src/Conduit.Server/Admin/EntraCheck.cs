@@ -14,7 +14,8 @@ internal sealed class EntraCheckException(string code, string? detail = null) : 
     public string? Detail { get; } = detail;
 }
 
-internal sealed record EntraGroup(Guid Id, string Name);
+/// <param name="Description">Helps to tell groups with the same name apart; names are not unique in Entra ID.</param>
+internal sealed record EntraGroup(Guid Id, string Name, string? Description);
 
 /// <summary>Tries settings on Microsoft before they are saved.</summary>
 internal sealed partial class EntraCheck(HttpClient http, Func<ServerConfig, IGraphTokenSource> tokens)
@@ -23,7 +24,18 @@ internal sealed partial class EntraCheck(HttpClient http, Func<ServerConfig, IGr
     private static readonly string[] Permissions = ["GroupMember.Read.All", "User.ReadBasic.All"];
 
     private sealed record Discovery(string? Issuer);
-    private sealed record GraphGroup(Guid Id, string? DisplayName);
+    private const string GroupFields = "$select=id,displayName,description,securityEnabled,groupTypes";
+
+    private sealed record GraphGroup(Guid Id, string? DisplayName, string? Description, bool? SecurityEnabled, List<string>? GroupTypes)
+    {
+        /// <summary>
+        /// Every user can make a Microsoft 365 group by default, with any name, and let others join. Such a group must not
+        /// become the administrators.
+        /// </summary>
+        public bool IsSecurityGroup => SecurityEnabled == true && GroupTypes?.Contains("Unified", StringComparer.OrdinalIgnoreCase) != true;
+
+        public EntraGroup ToGroup() => new(Id, DisplayName ?? "", Description);
+    }
     private sealed record GraphGroups(List<GraphGroup>? Value);
 
     /// <summary>A tenant id, or the id behind a domain name such as contoso.onmicrosoft.com.</summary>
@@ -49,27 +61,28 @@ internal sealed partial class EntraCheck(HttpClient http, Func<ServerConfig, IGr
         }
     }
 
-    /// <summary>Groups whose name starts with the text, or the group with that id.</summary>
+    /// <summary>Security groups whose name starts with the text, or the one with that id.</summary>
     public async Task<IReadOnlyList<EntraGroup>> FindGroupsAsync(ServerConfig config, string text, CancellationToken ct)
     {
         var token = await SignInAsync(config, ct);
         if (Guid.TryParse(text, out var id))
-            return await GroupAsync(token, id, ct) is { } one ? [one] : [];
-        var filter = Uri.EscapeDataString($"startswith(displayName,'{text.Replace("'", "''")}')");
-        var found = await GetAsync<GraphGroups>(token, $"groups?$filter={filter}&$select=id,displayName&$top=20", ct);
-        return [.. (found?.Value ?? []).Select(g => new EntraGroup(g.Id, g.DisplayName ?? "")).OrderBy(g => g.Name, StringComparer.OrdinalIgnoreCase)];
+            return await GroupAsync(token, id, ct) is { IsSecurityGroup: true } one ? [one.ToGroup()] : [];
+        var filter = Uri.EscapeDataString($"securityEnabled eq true and startswith(displayName,'{text.Replace("'", "''")}')");
+        var found = await GetAsync<GraphGroups>(token, $"groups?$filter={filter}&{GroupFields}&$top=50", ct);
+        return [.. (found?.Value ?? []).Where(g => g.IsSecurityGroup).Select(g => g.ToGroup()).OrderBy(g => g.Name, StringComparer.OrdinalIgnoreCase)];
     }
 
     /// <summary>Signs in as the server and looks up the administrator group. Returns that group, or null when none is set.</summary>
     public async Task<EntraGroup?> TestAsync(ServerConfig config, CancellationToken ct)
     {
         var token = await SignInAsync(config, ct);
-        return config.AdminGroupId is not { } id ? null
-            : await GroupAsync(token, id, ct) ?? throw new EntraCheckException("group_unknown");
+        if (config.AdminGroupId is not { } id) return null;
+        var group = await GroupAsync(token, id, ct) ?? throw new EntraCheckException("group_unknown");
+        return group.IsSecurityGroup ? group.ToGroup() : throw new EntraCheckException("group_not_security");
     }
 
-    private async Task<EntraGroup?> GroupAsync(string token, Guid id, CancellationToken ct) =>
-        await GetAsync<GraphGroup>(token, $"groups/{id}?$select=id,displayName", ct) is { } g ? new EntraGroup(g.Id, g.DisplayName ?? "") : null;
+    private Task<GraphGroup?> GroupAsync(string token, Guid id, CancellationToken ct) =>
+        GetAsync<GraphGroup>(token, $"groups/{id}?{GroupFields}", ct);
 
     private async Task<string> SignInAsync(ServerConfig config, CancellationToken ct)
     {

@@ -117,8 +117,10 @@ internal static class AdminEndpoints
     {
         var name = request.Name?.Trim() ?? "";
         if (name.Length is 0 or > 100 || name.Any(char.IsControl)) return Problem(422, "name_invalid");
-        if (SettingsFile.Keys.FirstOrDefault(k => Environment.GetEnvironmentVariable(k.Replace(":", "__")) is not null) is { } key)
-            return Problem(409, "set_elsewhere", key.Replace(":", "__"));
+        // Configuration ignores case in these names, also where the system does not.
+        var variables = Environment.GetEnvironmentVariables().Keys.Cast<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (SettingsFile.Keys.Select(k => k.Replace(":", "__")).FirstOrDefault(variables.Contains) is { } variable)
+            return Problem(409, "set_elsewhere", variable);
         try
         {
             Guid? group = null;

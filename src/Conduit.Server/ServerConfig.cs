@@ -35,7 +35,10 @@ internal sealed class ServerConfig
     public string? SettingsPath { get; init; }
 
     /// <summary>Microsoft sign-in is not set up yet, so there is only the settings page.</summary>
-    public bool NeedsSetup { get; init; }
+    public bool NeedsSetup => SetupProblems.Count > 0;
+
+    /// <summary>What is missing or wrong in the Microsoft settings. Names settings, never their values.</summary>
+    public IReadOnlyList<string> SetupProblems { get; init; } = [];
 
     public bool BehindTlsProxy { get; init; }
     public IReadOnlyList<IPAddress> ProxyAddresses { get; init; } = [];
@@ -120,7 +123,7 @@ internal sealed class ServerConfig
             ClientSecret = secret,
             ClientCertificate = certificate,
             SettingsPath = settingsPath,
-            NeedsSetup = settingsPath is not null && entraProblems.Count > 0,
+            SetupProblems = settingsPath is null ? [] : entraProblems,
             BehindTlsProxy = behindProxy,
             ProxyAddresses = proxies,
         };

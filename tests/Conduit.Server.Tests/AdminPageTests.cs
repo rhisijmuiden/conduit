@@ -125,6 +125,7 @@ public sealed class AdminPageTests : IDisposable
 
     internal sealed class Microsoft : HttpMessageHandler, IGraphTokenSource
     {
+        public static readonly Guid Team = Guid.NewGuid();   // a Microsoft 365 group with the same name
         public List<string> Asked { get; } = [];
         public List<ServerConfig> Tried { get; } = [];
         public string Roles { get; set; } = """["GroupMember.Read.All","User.ReadBasic.All"]""";
@@ -141,8 +142,9 @@ public sealed class AdminPageTests : IDisposable
             var url = request.RequestUri!.ToString();
             Asked.Add(url);
             var json = url.Contains("/contoso.example/") ? $$"""{"issuer":"https://login.microsoftonline.com/{{ServerConfigTests.Tenant}}/v2.0"}"""
-                : url.Contains($"/groups/{ServerConfigTests.AdminGroup}?") ? $$"""{"id":"{{ServerConfigTests.AdminGroup}}","displayName":"Admins"}"""
-                : url.Contains("/groups?") ? $$"""{"value":[{"id":"{{ServerConfigTests.AdminGroup}}","displayName":"Admins"}]}"""
+                : url.Contains($"/groups/{ServerConfigTests.AdminGroup}?") ? $$"""{"id":"{{ServerConfigTests.AdminGroup}}","displayName":"Admins","securityEnabled":true,"groupTypes":[]}"""
+                : url.Contains($"/groups/{Team}?") ? $$"""{"id":"{{Team}}","displayName":"Admins","securityEnabled":true,"groupTypes":["Unified"]}"""
+                : url.Contains("/groups?") ? $$"""{"value":[{"id":"{{ServerConfigTests.AdminGroup}}","displayName":"Admins","securityEnabled":true,"groupTypes":[]},{"id":"{{Team}}","displayName":"Admins","securityEnabled":true,"groupTypes":["Unified"]}]}"""
                 : null;
             return Task.FromResult(json is null
                 ? new HttpResponseMessage(HttpStatusCode.NotFound)
@@ -303,6 +305,7 @@ public sealed class AdminPageTests : IDisposable
     [InlineData("tenant", "tenant_unknown")]
     [InlineData("path", "tenant_invalid")]
     [InlineData("group", "group_unknown")]
+    [InlineData("team", "group_not_security")]
     [InlineData("name", "name_invalid")]
     [InlineData("secret", "secret_missing")]
     [InlineData("sign-in", "sign_in_failed")]
@@ -318,6 +321,7 @@ public sealed class AdminPageTests : IDisposable
             "tenant" => Settings(tenant: "unknown.example"),
             "path" => Settings(tenant: "contoso.example/../x"),
             "group" => Settings(group: Guid.NewGuid().ToString()),
+            "team" => Settings(group: Microsoft.Team.ToString()),
             "name" => Settings(name: " "),
             "secret" => Settings(secret: null),
             _ => Settings(),
@@ -335,8 +339,10 @@ public sealed class AdminPageTests : IDisposable
         await server.OpenAsync();
         var response = await server.Http.PostAsJsonAsync("admin/api/groups",
             new { tenant = ServerConfigTests.Tenant, clientId = ServerConfigTests.Client, search = "O'Brien&$x" }, Ct);
-        Assert.Contains("Admins", await response.Content.ReadAsStringAsync(Ct));
-        Assert.Contains(Uri.EscapeDataString("startswith(displayName,'O''Brien&$x')"), new Uri(Assert.Single(server.Microsoft.Asked)).AbsoluteUri);
+        var found = await response.Content.ReadAsStringAsync(Ct);
+        Assert.Contains(ServerConfigTests.AdminGroup.ToString(), found);
+        Assert.DoesNotContain(Microsoft.Team.ToString(), found);
+        Assert.Contains(Uri.EscapeDataString("securityEnabled eq true and startswith(displayName,'O''Brien&$x')"), new Uri(Assert.Single(server.Microsoft.Asked)).AbsoluteUri);
     }
 
     [Fact]
@@ -347,8 +353,10 @@ public sealed class AdminPageTests : IDisposable
         var token = sessions.Start();
         Assert.True(sessions.IsValid(token));
         Assert.False(sessions.IsValid(null));
+        var other = sessions.Start();
+        Assert.False(sessions.IsValid(token));   // a new code closes the old page
         clock.Now += AdminSessions.Lifetime;
-        Assert.False(sessions.IsValid(token));
+        Assert.False(sessions.IsValid(other));
     }
 
     private sealed class Clock : TimeProvider

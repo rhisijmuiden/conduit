@@ -4,7 +4,7 @@ using System.Text;
 
 namespace Conduit.Server.Admin;
 
-/// <summary>Who has the settings page open. In memory: a new process starts without sessions.</summary>
+/// <summary>Who has the settings page open: one browser at a time. In memory, so a new process starts without.</summary>
 internal sealed class AdminSessions(TimeProvider clock)
 {
     /// <summary>The browser only accepts this prefix over HTTPS, for this host and the whole site.</summary>
@@ -15,8 +15,7 @@ internal sealed class AdminSessions(TimeProvider clock)
 
     public string Start()
     {
-        foreach (var (key, end) in _sessions)
-            if (end <= clock.GetUtcNow()) _sessions.TryRemove(key, out _);
+        _sessions.Clear();   // a new code also closes a page that should not be open
         var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
         _sessions[Hash(token)] = clock.GetUtcNow() + Lifetime;
         return token;
