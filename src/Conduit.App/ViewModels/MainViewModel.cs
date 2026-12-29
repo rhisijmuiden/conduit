@@ -492,7 +492,7 @@ public sealed partial class MainViewModel : ObservableObject
         var credential = resolved.Credentials.Credential;
         if (resolved.Credentials.MustPrompt)
         {
-            credential = PromptCredential(Loc.Format("Prompt_ConnectionTitle", host.Name), resolved.Credentials);
+            credential = PromptCredential(Loc.Format("Prompt_ConnectionTitle", host.Name), resolved.Credentials, askDomain: host.Protocol != Protocol.Ssh);
             if (credential is null) return;
         }
 
@@ -526,13 +526,13 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>Asks for a credential. When it fills an empty vault slot, the user can keep it in the vault.</summary>
-    private Credential? PromptCredential(string title, ResolvedCredential resolved)
+    private Credential? PromptCredential(string title, ResolvedCredential resolved, bool askDomain = true)
     {
         var slot = resolved.Credential;
         var message = slot is not null && !string.IsNullOrEmpty(slot.Name)
             ? Loc.Format("Prompt_SlotMessage", slot.Name)
             : Loc.Get("Prompt_Message");
-        var answer = _dialogs.AskCredential(title, message, slot, canSaveToVault: slot is not null && slot.Id != Guid.Empty);
+        var answer = _dialogs.AskCredential(title, message, slot, canSaveToVault: slot is not null && slot.Id != Guid.Empty, askDomain);
         if (answer is null) return null;
 
         // Filling an empty slot (e.g. after importing a colleague's master file): keep it when the user asked to.

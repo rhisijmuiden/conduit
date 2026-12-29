@@ -327,6 +327,9 @@
   <data name="Vault_FieldPassphrase" xml:space="preserve"><value>Key passphrase</value></data>
   <data name="Vault_FieldPassword" xml:space="preserve"><value>Password</value></data>
   <data name="Vault_FieldUsername" xml:space="preserve"><value>Username</value></data>
+  <data name="Vault_FieldKind" xml:space="preserve"><value>Type</value></data>
+  <data name="Vault_KindWindows" xml:space="preserve"><value>Windows / RDP</value></data>
+  <data name="Vault_KindSsh" xml:space="preserve"><value>SSH</value></data>
   <data name="Vault_KeyPlaceholder" xml:space="preserve"><value>Paste the private key (PEM / OpenSSH)</value></data>
   <data name="Vault_KeyStored" xml:space="preserve"><value>A key is stored.</value></data>
   <data name="Vault_ListName" xml:space="preserve"><value>Credentials</value></data>

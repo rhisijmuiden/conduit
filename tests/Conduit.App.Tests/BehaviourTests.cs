@@ -153,6 +153,30 @@ public class BehaviourTests
         });
     }
 
+    [Fact]
+    public void Ssh_credential_has_no_domain_field()
+    {
+        var model = new Credential { Name = "root" };
+        var item = new CredentialItemViewModel(model, 0, () => { });
+        Assert.True(item.ShowDomain);
+        Assert.False(item.ShowPrivateKey);
+
+        item.Kind = CredentialKind.Ssh;
+        Assert.Equal(CredentialKind.Ssh, model.Kind);
+        Assert.False(item.ShowDomain);
+        Assert.True(item.ShowPrivateKey);
+
+        // What is stored stays visible.
+        item.Domain = "ACME";
+        Assert.True(item.ShowDomain);
+
+        // Credential from an older file, without a kind: a private key means SSH, also while the key is being replaced.
+        var old = new CredentialItemViewModel(new Credential { PrivateKeyPem = "key" }, 0, () => { });
+        Assert.Equal(CredentialKind.Ssh, old.Kind);
+        old.PrivateKeyPem = null;
+        Assert.True(old.ShowPrivateKey);
+    }
+
     /// <summary>Waits for a task on the UI thread while its continuations keep running.</summary>
     private static void Wait(Task task)
     {

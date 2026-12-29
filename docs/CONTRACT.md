@@ -18,6 +18,7 @@ public enum GatewayMode { Inherit, Off, On }
 
 public sealed class Credential {            // lives in Vault
   Guid Id; string Name;                     // "ADM Acme" (a slot name, survives export)
+  CredentialKind? Kind;   // Windows | Ssh, which fields the editor shows; null = derived (EffectiveKind)
   string? Username; string? Domain;
   string? Password; string? PrivateKeyPem; string? Passphrase;  // secrets, never exported
   bool IsEmptySlot => Username is null && Password is null && PrivateKeyPem is null;
