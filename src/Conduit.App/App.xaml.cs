@@ -25,7 +25,7 @@ public partial class App : Application
         Loc.Instance.SetLanguage(settings.Current.Language);
         ThemeService.Apply(settings.Current.Theme);
 
-        var updates = new VelopackUpdateService(settings.Current.Channel, () => UpdateToken.Read(settings.Current));
+        var updates = new VelopackUpdateService(settings.Current.Channel);
 
         // SSH host keys live in the open document; the store looks it up when a session connects.
         MainViewModel? vm = null;

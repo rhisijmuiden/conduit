@@ -369,6 +369,7 @@ public sealed partial class PropertiesViewModel : ObservableObject
                 {
                     Id = old?.Id ?? Guid.NewGuid(),
                     Name = old?.Name ?? string.Empty,
+                    Kind = IsSsh ? CredentialKind.Ssh : CredentialKind.Windows,
                     Username = NullIfEmpty(CustomUsername),
                     Domain = NullIfEmpty(CustomDomain),
                     // Empty box = keep the stored password.

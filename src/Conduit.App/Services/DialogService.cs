@@ -90,9 +90,9 @@ public sealed class DialogService
     }
 
     /// <summary>Asks credentials at connect time. The result is used for this session only and never stored.</summary>
-    public CredentialPromptResult? AskCredential(string title, string message, Credential? prefill, bool canSaveToVault)
+    public CredentialPromptResult? AskCredential(string title, string message, Credential? prefill, bool canSaveToVault, bool askDomain = true)
     {
-        var dlg = new CredentialPromptWindow(title, message, prefill, canSaveToVault) { Owner = Owner };
+        var dlg = new CredentialPromptWindow(title, message, prefill, canSaveToVault, askDomain) { Owner = Owner };
         return dlg.ShowDialog() == true ? dlg.Result : null;
     }
 

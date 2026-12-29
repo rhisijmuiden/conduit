@@ -71,7 +71,7 @@ public sealed partial class SessionTabViewModel : ObservableObject, IDisposable
         {
             var c = Request.Credential;
             if (c?.Username is null) return Loc.Get("Status_NoAccount");
-            return string.IsNullOrEmpty(c.Domain) ? c.Username : $"{c.Domain}\\{c.Username}";
+            return string.IsNullOrEmpty(c.Domain) || Connection.Host.Protocol == Protocol.Ssh ? c.Username : $"{c.Domain}\\{c.Username}";
         }
     }
 

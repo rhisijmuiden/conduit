@@ -7,6 +7,10 @@ public sealed class Credential
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Name { get; set; } = "";
+
+    /// <summary>Null in files from before this setting: see <see cref="EffectiveKind"/>.</summary>
+    public CredentialKind? Kind { get; set; }
+
     public string? Username { get; set; }
     public string? Domain { get; set; }
 
@@ -14,6 +18,11 @@ public sealed class Credential
     public string? Password { get; set; }
     public string? PrivateKeyPem { get; set; }
     public string? Passphrase { get; set; }
+
+    /// <summary><see cref="Kind"/>, or SSH when unset and there is a private key without a domain.</summary>
+    [JsonIgnore]
+    public CredentialKind EffectiveKind =>
+        Kind ?? (PrivateKeyPem is not null && Domain is null ? CredentialKind.Ssh : CredentialKind.Windows);
 
     [JsonIgnore]
     public bool IsEmptySlot => Username is null && Password is null && PrivateKeyPem is null;

@@ -10,7 +10,7 @@ public partial class CredentialPromptWindow : DialogWindow
 {
     private readonly Credential? _prefill;
 
-    public CredentialPromptWindow(string title, string message, Credential? prefill, bool canSaveToVault)
+    public CredentialPromptWindow(string title, string message, Credential? prefill, bool canSaveToVault, bool askDomain = true)
     {
         InitializeComponent();
         _prefill = prefill;
@@ -18,6 +18,7 @@ public partial class CredentialPromptWindow : DialogWindow
         MessageText.Text = message;
         UsernameInput.Text = prefill?.Username ?? string.Empty;
         DomainInput.Text = prefill?.Domain ?? string.Empty;
+        if (!askDomain) DomainPanel.Visibility = Visibility.Collapsed;   // SSH has no domain
         if (canSaveToVault && prefill is not null)
         {
             SaveCheck.Content = Loc.Format("Prompt_SaveToVault", prefill.Name);

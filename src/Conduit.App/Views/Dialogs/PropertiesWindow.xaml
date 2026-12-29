@@ -141,8 +141,7 @@
                     <Grid Margin="0,16,0,0" Visibility="{Binding IsCustomMode, Converter={StaticResource BoolToVis}}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="12" />
-                            <ColumnDefinition Width="140" />
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="12" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
@@ -151,12 +150,13 @@
                             <TextBox Style="{StaticResource MonoTextBox}" Text="{Binding CustomUsername, UpdateSourceTrigger=PropertyChanged}"
                                      AutomationProperties.Name="{l:Loc Vault_FieldUsername}" />
                         </StackPanel>
-                        <StackPanel Grid.Column="2">
+                        <StackPanel Grid.Column="1" Width="140" Margin="12,0,0,0"
+                                    Visibility="{Binding IsSsh, Converter={StaticResource BoolToVis}, ConverterParameter=invert}">
                             <TextBlock Text="{l:Loc Vault_FieldDomain}" Style="{StaticResource FieldLabel}" />
                             <TextBox Style="{StaticResource MonoTextBox}" Text="{Binding CustomDomain, UpdateSourceTrigger=PropertyChanged}"
                                      AutomationProperties.Name="{l:Loc Vault_FieldDomain}" />
                         </StackPanel>
-                        <StackPanel Grid.Column="4">
+                        <StackPanel Grid.Column="3">
                             <TextBlock Text="{l:Loc Common_Password}" Style="{StaticResource FieldLabel}" />
                             <PasswordBox x:Name="CustomPassword" AutomationProperties.Name="{l:Loc Common_Password}" />
                             <TextBlock Text="{l:Loc Props_KeepPassword}" Style="{StaticResource MutedText}" Margin="0,4,0,0"

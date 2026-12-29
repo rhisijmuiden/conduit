@@ -11,9 +11,6 @@ public sealed class AppSettings
     public string Theme { get; set; } = ThemeService.Dark;
     public string Language { get; set; } = "en";
     public UpdateChannel Channel { get; set; } = UpdateChannel.Production;
-
-    /// <summary>Optional GitHub token for update checks, DPAPI protected (see UpdateToken). Never plain text.</summary>
-    public string? UpdateTokenProtected { get; set; }
     public bool ReopenLastFile { get; set; } = true;
     public string? LastFile { get; set; }
     public List<string> RecentFiles { get; set; } = [];

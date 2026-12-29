@@ -75,101 +75,133 @@
         <!-- editor -->
         <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource Card}" Padding="24"
                 Visibility="{Binding HasSelection, Converter={StaticResource BoolToVis}}">
-            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-                <StackPanel DataContext="{Binding Selected}" MaxWidth="560" HorizontalAlignment="Left" Width="560">
-                    <TextBlock Text="{l:Loc Vault_FieldName}" Style="{StaticResource FieldLabel}" />
-                    <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{l:Loc Vault_FieldName}" />
-                    <TextBlock Text="{l:Loc Vault_NameHint}" Style="{StaticResource MutedText}" Margin="0,6,0,0" />
-
-                    <Grid Margin="0,18,0,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="12" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel>
-                            <TextBlock Text="{l:Loc Vault_FieldUsername}" Style="{StaticResource FieldLabel}" />
-                            <TextBox Style="{StaticResource MonoTextBox}" Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}"
-                                     AutomationProperties.Name="{l:Loc Vault_FieldUsername}" />
+            <DockPanel>
+                <!-- Edits go straight into the open file; Save writes that file and leaves the vault. Outside the ScrollViewer, so always in view. -->
+                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,16,0,0"
+                            DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}">
+                    <Button x:Name="SaveButton" Style="{StaticResource AccentButton}" Command="{Binding SaveAndCloseVaultCommand}"
+                            AutomationProperties.Name="{l:Loc Common_Save}">
+                        <StackPanel Orientation="Horizontal">
+                            <c:Icon Data="{StaticResource Icon.Save}" Width="14" Height="14" Margin="0,0,8,0" />
+                            <TextBlock Text="{l:Loc Common_Save}" />
                         </StackPanel>
-                        <StackPanel Grid.Column="2">
-                            <TextBlock Text="{l:Loc Vault_FieldDomain}" Style="{StaticResource FieldLabel}" />
-                            <TextBox Style="{StaticResource MonoTextBox}" Text="{Binding Domain, UpdateSourceTrigger=PropertyChanged}"
-                                     AutomationProperties.Name="{l:Loc Vault_FieldDomain}" />
-                        </StackPanel>
-                    </Grid>
-
-                    <TextBlock Text="{l:Loc Vault_FieldPassword}" Style="{StaticResource FieldLabel}" Margin="0,18,0,6" />
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <PasswordBox x:Name="PasswordInput" PasswordChanged="PasswordInput_PasswordChanged"
-                                     AutomationProperties.Name="{l:Loc Vault_FieldPassword}"
-                                     Visibility="{Binding IsPasswordRevealed, Converter={StaticResource BoolToVis}, ConverterParameter=invert}" />
-                        <TextBox Style="{StaticResource MonoTextBox}" Text="{Binding Password, UpdateSourceTrigger=PropertyChanged}"
-                                 AutomationProperties.Name="{l:Loc Vault_FieldPassword}"
-                                 Visibility="{Binding IsPasswordRevealed, Converter={StaticResource BoolToVis}}" />
-                        <ToggleButton x:Name="RevealButton" Grid.Column="1" Style="{StaticResource IconButton}" Margin="6,0,0,0" Height="34" Width="34"
-                                      IsChecked="{Binding IsPasswordRevealed}" Checked="Reveal_Toggled" Unchecked="Reveal_Toggled"
-                                      AutomationProperties.Name="{l:Loc Vault_RevealPassword}" ToolTip="{l:Loc Vault_RevealPassword}">
-                            <Grid>
-                                <c:Icon Data="{StaticResource Icon.Eye}"
-                                        Visibility="{Binding IsPasswordRevealed, Converter={StaticResource BoolToVis}, ConverterParameter=invert}" />
-                                <c:Icon Data="{StaticResource Icon.EyeOff}"
-                                        Visibility="{Binding IsPasswordRevealed, Converter={StaticResource BoolToVis}}" />
-                            </Grid>
-                        </ToggleButton>
-                    </Grid>
-
-                    <!-- SSH key -->
-                    <Grid Margin="0,22,0,6">
-                        <TextBlock Text="{l:Loc Vault_FieldKey}" Style="{StaticResource FieldLabel}" Margin="0" VerticalAlignment="Center" />
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                            <ToggleButton Style="{StaticResource Chip}" Margin="0" IsChecked="{Binding IsKeyRevealed}"
-                                          Content="{l:Loc Vault_EditKey}" />
-                            <Button Style="{StaticResource GhostButton}" Content="{l:Loc Vault_ClearKey}" Command="{Binding ClearPrivateKeyCommand}"
-                                    Margin="6,0,0,0" Visibility="{Binding HasPrivateKey, Converter={StaticResource BoolToVis}}" />
-                        </StackPanel>
-                    </Grid>
-                    <TextBlock Visibility="{Binding IsKeyRevealed, Converter={StaticResource BoolToVis}, ConverterParameter=invert}">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
-                                <Setter Property="Text" Value="{l:Loc Vault_NoKey}" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding HasPrivateKey}" Value="True">
-                                        <Setter Property="Text" Value="{l:Loc Vault_KeyStored}" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
-                    <StackPanel Visibility="{Binding IsKeyRevealed, Converter={StaticResource BoolToVis}}">
-                        <TextBox Style="{StaticResource MultiLineTextBox}" FontFamily="{StaticResource MonoFont}" FontSize="11.5" MinHeight="120"
-                                 Text="{Binding PrivateKeyPem, UpdateSourceTrigger=PropertyChanged}" Tag="{l:Loc Vault_KeyPlaceholder}"
-                                 AutomationProperties.Name="{l:Loc Vault_FieldKey}" />
-                        <TextBlock Text="{l:Loc Vault_FieldPassphrase}" Style="{StaticResource FieldLabel}" Margin="0,14,0,6" />
-                        <PasswordBox x:Name="PassphraseInput" PasswordChanged="PassphraseInput_PasswordChanged"
-                                     AutomationProperties.Name="{l:Loc Vault_FieldPassphrase}" />
-                    </StackPanel>
-
-                    <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,24,0,16" />
-                    <Grid>
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <c:Icon Data="{StaticResource Icon.Folder}" Foreground="{DynamicResource MutedBrush}" Margin="0,0,8,0" />
-                            <TextBlock Text="{Binding UsageText}" Style="{StaticResource MutedText}" VerticalAlignment="Center" />
-                        </StackPanel>
-                        <Button Style="{StaticResource DangerButton}" HorizontalAlignment="Right"
-                                Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}">
-                            <StackPanel Orientation="Horizontal">
-                                <c:Icon Data="{StaticResource Icon.Trash}" Width="14" Height="14" Margin="0,0,8,0" />
-                                <TextBlock Text="{l:Loc Vault_Delete}" />
-                            </StackPanel>
-                        </Button>
-                    </Grid>
+                    </Button>
+                    <TextBlock Text="{Binding SaveStateText}" Style="{StaticResource MutedText}" Margin="12,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
-            </ScrollViewer>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                    <!-- Left aligned, at most 560 wide, narrower in a small window. -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" MaxWidth="560" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel DataContext="{Binding Selected}">
+                            <TextBlock Text="{l:Loc Vault_FieldName}" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{l:Loc Vault_FieldName}" />
+                            <TextBlock Text="{l:Loc Vault_NameHint}" Style="{StaticResource MutedText}" Margin="0,6,0,0" />
+
+                            <TextBlock Text="{l:Loc Vault_FieldKind}" Style="{StaticResource FieldLabel}" Margin="0,18,0,6" />
+                            <Border Style="{StaticResource SegmentHost}" Height="34" HorizontalAlignment="Left" AutomationProperties.Name="{l:Loc Vault_FieldKind}">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton Style="{StaticResource SegmentItem}" GroupName="CredKind" Content="{l:Loc Vault_KindWindows}"
+                                                 IsChecked="{Binding Kind, Converter={StaticResource EnumEquals}, ConverterParameter=Windows}" />
+                                    <RadioButton Style="{StaticResource SegmentItem}" GroupName="CredKind" Content="{l:Loc Vault_KindSsh}"
+                                                 IsChecked="{Binding Kind, Converter={StaticResource EnumEquals}, ConverterParameter=Ssh}" />
+                                </StackPanel>
+                            </Border>
+
+                            <Grid Margin="0,18,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="{l:Loc Vault_FieldUsername}" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Style="{StaticResource MonoTextBox}" Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}"
+                                             AutomationProperties.Name="{l:Loc Vault_FieldUsername}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" Visibility="{Binding ShowDomain, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="{l:Loc Vault_FieldDomain}" Style="{StaticResource FieldLabel}" />
+                                    <TextBox Style="{StaticResource MonoTextBox}" Text="{Binding Domain, UpdateSourceTrigger=PropertyChanged}"
+                                             AutomationProperties.Name="{l:Loc Vault_FieldDomain}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <TextBlock Text="{l:Loc Vault_FieldPassword}" Style="{StaticResource FieldLabel}" Margin="0,18,0,6" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <PasswordBox x:Name="PasswordInput" PasswordChanged="PasswordInput_PasswordChanged"
+                                             AutomationProperties.Name="{l:Loc Vault_FieldPassword}"
+                                             Visibility="{Binding IsPasswordRevealed, Converter={StaticResource BoolToVis}, ConverterParameter=invert}" />
+                                <TextBox Style="{StaticResource MonoTextBox}" Text="{Binding Password, UpdateSourceTrigger=PropertyChanged}"
+                                         AutomationProperties.Name="{l:Loc Vault_FieldPassword}"
+                                         Visibility="{Binding IsPasswordRevealed, Converter={StaticResource BoolToVis}}" />
+                                <ToggleButton x:Name="RevealButton" Grid.Column="1" Style="{StaticResource IconButton}" Margin="6,0,0,0" Height="34" Width="34"
+                                              IsChecked="{Binding IsPasswordRevealed}" Checked="Reveal_Toggled" Unchecked="Reveal_Toggled"
+                                              AutomationProperties.Name="{l:Loc Vault_RevealPassword}" ToolTip="{l:Loc Vault_RevealPassword}">
+                                    <Grid>
+                                        <c:Icon Data="{StaticResource Icon.Eye}"
+                                                Visibility="{Binding IsPasswordRevealed, Converter={StaticResource BoolToVis}, ConverterParameter=invert}" />
+                                        <c:Icon Data="{StaticResource Icon.EyeOff}"
+                                                Visibility="{Binding IsPasswordRevealed, Converter={StaticResource BoolToVis}}" />
+                                    </Grid>
+                                </ToggleButton>
+                            </Grid>
+
+                            <!-- SSH key -->
+                            <StackPanel Visibility="{Binding ShowPrivateKey, Converter={StaticResource BoolToVis}}">
+                                <Grid Margin="0,22,0,6">
+                                    <TextBlock Text="{l:Loc Vault_FieldKey}" Style="{StaticResource FieldLabel}" Margin="0" VerticalAlignment="Center" />
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                        <ToggleButton Style="{StaticResource Chip}" Margin="0" IsChecked="{Binding IsKeyRevealed}"
+                                                      Content="{l:Loc Vault_EditKey}" />
+                                        <Button Style="{StaticResource GhostButton}" Content="{l:Loc Vault_ClearKey}" Command="{Binding ClearPrivateKeyCommand}"
+                                                Margin="6,0,0,0" Visibility="{Binding HasPrivateKey, Converter={StaticResource BoolToVis}}" />
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock Visibility="{Binding IsKeyRevealed, Converter={StaticResource BoolToVis}, ConverterParameter=invert}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
+                                            <Setter Property="Text" Value="{l:Loc Vault_NoKey}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HasPrivateKey}" Value="True">
+                                                    <Setter Property="Text" Value="{l:Loc Vault_KeyStored}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <StackPanel Visibility="{Binding IsKeyRevealed, Converter={StaticResource BoolToVis}}">
+                                    <TextBox Style="{StaticResource MultiLineTextBox}" FontFamily="{StaticResource MonoFont}" FontSize="11.5" MinHeight="120"
+                                             Text="{Binding PrivateKeyPem, UpdateSourceTrigger=PropertyChanged}" Tag="{l:Loc Vault_KeyPlaceholder}"
+                                             AutomationProperties.Name="{l:Loc Vault_FieldKey}" />
+                                    <TextBlock Text="{l:Loc Vault_FieldPassphrase}" Style="{StaticResource FieldLabel}" Margin="0,14,0,6" />
+                                    <PasswordBox x:Name="PassphraseInput" PasswordChanged="PassphraseInput_PasswordChanged"
+                                                 AutomationProperties.Name="{l:Loc Vault_FieldPassphrase}" />
+                                </StackPanel>
+                            </StackPanel>
+
+                            <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,24,0,16" />
+                            <Grid>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <c:Icon Data="{StaticResource Icon.Folder}" Foreground="{DynamicResource MutedBrush}" Margin="0,0,8,0" />
+                                    <TextBlock Text="{Binding UsageText}" Style="{StaticResource MutedText}" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <Button Style="{StaticResource DangerButton}" HorizontalAlignment="Right"
+                                        Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <c:Icon Data="{StaticResource Icon.Trash}" Width="14" Height="14" Margin="0,0,8,0" />
+                                        <TextBlock Text="{l:Loc Vault_Delete}" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                        </StackPanel>
+                    </Grid>
+                </ScrollViewer>
+            </DockPanel>
         </Border>
     </Grid>
 </UserControl>

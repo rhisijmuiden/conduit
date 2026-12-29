@@ -168,6 +168,7 @@ public static class MasterExport
             else
             {
                 localSlot.Name = masterSlot.Name;
+                localSlot.Kind ??= masterSlot.Kind;
                 localSlot.Username ??= masterSlot.Username;
                 localSlot.Domain ??= masterSlot.Domain;
             }
@@ -268,6 +269,7 @@ public static class MasterExport
             var slot = gateway
                 ? new Credential { Id = SlotId(nodeId, "gateway"), Name = $"{nodeName} gateway credential" }
                 : new Credential { Id = SlotId(nodeId, "credential"), Name = $"{nodeName} credential" };
+            slot.Kind = reference.Inline?.Kind;
             if (keepUsername && reference.Inline is { } inline)
             {
                 slot.Username = inline.Username;

@@ -18,6 +18,7 @@ public enum GatewayMode { Inherit, Off, On }
 
 public sealed class Credential {            // lives in Vault
   Guid Id; string Name;                     // "ADM Acme" (a slot name, survives export)
+  CredentialKind? Kind;   // Windows | Ssh, which fields the editor shows; null = derived (EffectiveKind)
   string? Username; string? Domain;
   string? Password; string? PrivateKeyPem; string? Passphrase;  // secrets, never exported
   bool IsEmptySlot => Username is null && Password is null && PrivateKeyPem is null;
@@ -151,9 +152,9 @@ Public additions on top of the contract above (contract API exists as written).
 - `SessionFactory(IHostKeyStore)` replaces `PlaceholderSessionFactory` (removed with `PlaceholderSessionView` and the `Session_PreviewNote` key).
 - **RDP** `RdpSessionView`: `RoyalApps.Community.Rdp.WinForms` 2.1.1 `RdpControl` (embedded mode) in a `WindowsFormsHost`. Maps address/port, username/domain/password, NLA on, `RdpOptions` (fixed size -> SmartSizing, else SmartReconnect to follow the tab; full screen; clipboard/drive/printer redirection; `ConnectToAdministerServer`), auto-reconnect, RD Gateway (`BypassLocalAddresses` or `Always`, explicit profile, `host:port` when port != 443, separate gateway credentials, `GatewayCredSharing` when the resolver returned the connection credential for the gateway).
 - **SSH** `SshSessionView`: SSH.NET 2026.0.1, `xterm-256color` shell stream, auth = private key (+ passphrase) and/or password + keyboard-interactive (hidden prompts answered with the password). Terminal = `TerminalWebView`: WebView2 1.0.4402.50 + xterm.js 6.0.0 + addon-fit 0.11.0 (from the npm registry tarballs, sha512 checked, files verbatim under `src/Conduit.App/Assets/terminal/` with their MIT licences) served from embedded resources at `https://conduit.terminal/`. WebView2 user data: `%LocalAppData%\Conduit\WebView2`. Status lines are written into the terminal; Enter reconnects after an end/failure.
-- **Host keys**: `Services/IHostKeyStore` / `DocumentHostKeyStore` (uses `MainViewModel.CurrentDocument`, trusting marks the file dirty). Unknown key -> `HostKeyPromptWindow` (Cancel / Connect once / Trust and connect); changed key -> warning variant, Cancel focused, "Replace key and connect" as danger button.
+- **Host keys**: `Services/IHostKeyStore` / `DocumentHostKeyStore` (uses `MainViewModel.CurrentDocument`, trusting marks the file dirty). Unknown key -> `HostKeyPromptWindow` (Cancel / Connect once / Trust and connect); changed key, also when only the key type is new -> warning variant, Cancel focused, "Replace key and connect" as danger button.
 - **VNC** `VncSessionView`: not available yet; the tab fails with `Vnc_NotAvailable`. `RemoteViewing` 1.1.0 only ships `lib/net35` (NU1701 on net10.0-windows, warnings are errors), so it was not added.
-- **Updates** `Services/VelopackUpdateService` (Velopack 1.2.161): `GithubSource("https://github.com/rhisijmuiden/conduit", token, prerelease: Test)`, `ExplicitChannel` `prod` / `test`, `AllowVersionDowngrade` on Production (switching back from Test). Not installed via Velopack -> `IsInstalled=false` (App interface `IUpdateInstallState`), `CheckAsync` returns null and the Info dialog shows `Info_StatusNotInstalled`. Token: env `CONDUIT_UPDATE_TOKEN`, else `AppSettings.UpdateTokenProtected` (DPAPI, current user; no UI yet).
+- **Updates** `Services/VelopackUpdateService` (Velopack 1.2.161): `GithubSource("https://github.com/rhisijmuiden/conduit", accessToken: null, prerelease: Test)`, `ExplicitChannel` `prod` / `test`, `AllowVersionDowngrade` on Production (switching back from Test). Not installed via Velopack -> `IsInstalled=false` (App interface `IUpdateInstallState`), `CheckAsync` returns null and the Info dialog shows `Info_StatusNotInstalled`. The repository is public, so update checks are anonymous (no token).
 - **Entry point**: `Program.Main` (`StartupObject`) runs `VelopackApp.Build().Run()` before WPF; `App.xaml` is a `Page` now, not the `ApplicationDefinition`.
 
 ### Polish round (JuniorPiet)
@@ -201,8 +202,11 @@ Measured on the dev box (4 cores, .NET 10, Release) with a generated document of
 - **Tree**: every TreeView level uses a `VirtualizingStackPanel` (recycling, pixel scrolling). Connected dots are recomputed with one pass over the sessions and one over the tree.
 
 ## Security notes by SecPiet
-Full review: `docs/SECURITY_REVIEW.md`.
-
 - **KDF caps** (`ConnectionFile`): header params must satisfy m <= 1 GiB, t <= 10, p <= 16 and m x t <= 2 GiB (the default 64 MiB x 3 is ~10x below), files over 256 MiB (`MaxFileLength`) are refused unread. A shared file is untrusted input and the KDF runs before the password is checked.
 - **Backup after a password change**: `ConnectionFile.BackupPath(path)` / `DeleteBackup(path)` (public). `ChangePasswordAsync` and `DocumentSession.ChangePasswordAsync` delete the `.bak`, which would otherwise still open with the old password.
 - **RDP server authentication**: `RdpSessionView` sets `AuthenticationLevel = PromptIfAuthenticationFails` (mstsc behaviour). The RoyalApps default is `NoAuthenticationOfServer`.
+- **Update from master** always shows `UpdateOverviewWindow` first, built from `MasterExport.PreviewUpdate` (works on a copy). Hosts are compared by their resolved connection, so a changed folder shows on every host it affects. A host needs a review when a stored credential would go to a new or changed destination, or when local drives become available to it; applying then needs an explicit check mark. Master files with duplicate ids or undefined enum values are refused.
+- **Known hosts**: any other key stored for host:port is a `Mismatch`, whatever its type. The same fingerprint under another algorithm name is `Trusted`. `TrustHostKey` replaces all keys of host:port. A partial export only carries the keys of the exported SSH hosts.
+- **Auto-lock** (`AutoLockService` -> `MainViewModel.AutoLockAsync`): on Windows lock, user switch, dropped remote session or sleep, and after `LockAfterIdleMinutes` (default 15, 0 = never) without input in the whole Windows session. It cancels open dialogs, saves, and wipes the document and master password. Connected sessions stay connected behind the lock screen; they only come back with the same file (path and `DocumentId`), any other file closes them. Their own credentials stay in memory as long as the tab exists. Code that shows a dialog must check afterwards that the document is still open.
+- **Text from files and servers** goes through `DisplayText.Clean` before it is shown in a security decision.
+- **New passwords** (create, change, export) are refused by `PasswordPolicy.IsTooCommon` when they are a well-known word with digits or symbols around it.
