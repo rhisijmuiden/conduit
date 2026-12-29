@@ -357,12 +357,5 @@
   <data name="Count_FolderOrHost_One" xml:space="preserve"><value>{0} map of host</value></data>
   <data name="Count_FolderOrHost_Other" xml:space="preserve"><value>{0} mappen of hosts</value></data>
   <data name="Props_InheritNotSet" xml:space="preserve"><value>in geen map ingesteld</value></data>
-  <data name="Settings_UpdateToken" xml:space="preserve"><value>Updatetoken</value></data>
-  <data name="Settings_UpdateTokenHint" xml:space="preserve"><value>De repository is privé, dus voor updates is een GitHub-token met alleen leesrechten nodig. Het wordt versleuteld opgeslagen voor je Windows-account.</value></data>
-  <data name="Settings_UpdateTokenSaved" xml:space="preserve"><value>Er is een token opgeslagen.</value></data>
-  <data name="Settings_UpdateTokenNone" xml:space="preserve"><value>Geen token opgeslagen.</value></data>
-  <data name="Settings_UpdateTokenFromEnv" xml:space="preserve"><value>Het token uit de omgevingsvariabele CONDUIT_UPDATE_TOKEN wordt gebruikt.</value></data>
-  <data name="Settings_UpdateTokenSave" xml:space="preserve"><value>Opslaan</value></data>
-  <data name="Settings_UpdateTokenRemove" xml:space="preserve"><value>Verwijderen</value></data>
-  <data name="Info_StatusNoAccess" xml:space="preserve"><value>Geen toegang tot de updates. Vul een updatetoken in bij Instellingen.</value></data>
+  <data name="Info_StatusUnavailable" xml:space="preserve"><value>Updates zijn nu niet beschikbaar. Probeer het later opnieuw.</value></data>
 </root>
