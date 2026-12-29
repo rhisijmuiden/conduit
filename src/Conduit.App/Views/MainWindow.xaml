@@ -558,13 +558,13 @@
 
                     <!-- session area: every session stays alive, only the active one is visible -->
                     <Grid Grid.Row="1" Visibility="{Binding IsSessionsPage, Converter={StaticResource BoolToVis}}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <!-- Next to the sessions, never over them: they are native windows that draw on top of everything. -->
-                        <v:GroupPanel Grid.Column="1" Visibility="{Binding OpenGroup, Converter={StaticResource NullToVis}}" />
-                        <ItemsControl ItemsSource="{Binding Sessions}" Focusable="False">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <!-- Above the sessions, never over them: they are native windows that draw on top of everything. -->
+                        <v:GroupBar x:Name="GroupBar" Visibility="{Binding OpenGroup, Converter={StaticResource NullToVis}}" />
+                        <ItemsControl Grid.Row="1" ItemsSource="{Binding Sessions}" Focusable="False">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
                                     <Grid />
@@ -579,7 +579,7 @@
                         </ItemsControl>
 
                         <!-- empty state -->
-                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="440"
+                        <StackPanel Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="440"
                                     Visibility="{Binding HasSessions, Converter={StaticResource BoolToVis}, ConverterParameter=invert}">
                             <Border Width="64" Height="64" CornerRadius="18" Background="{DynamicResource SurfaceBrush}"
                                     BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" HorizontalAlignment="Center">

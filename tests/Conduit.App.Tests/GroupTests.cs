@@ -163,7 +163,7 @@ public sealed class GroupTests : IDisposable
     }
 
     [Fact]
-    public void Panel_follows_the_tabs_and_comes_back_to_the_last_session()
+    public void Bar_follows_the_tabs_and_comes_back_to_the_last_session()
     {
         WpfApp.Run(() =>
         {
@@ -180,7 +180,7 @@ public sealed class GroupTests : IDisposable
             vm.ShowGroupCommand.Execute(Group(vm, "Webshop"));
             Assert.Equal("app", vm.ActiveSession!.Title);
 
-            vm.CloseGroupPanelCommand.Execute(null);
+            vm.CloseGroupBarCommand.Execute(null);
             vm.ActivateSessionCommand.Execute(vm.Tabs.First(t => t.Title == "web"));
             Assert.Null(vm.OpenGroup);   // closed by the user: stays closed
         });
@@ -285,7 +285,61 @@ public sealed class GroupTests : IDisposable
     }
 
     [Fact]
-    public void Auto_lock_brings_group_panel_and_grouped_sessions_back()
+    public void Bar_is_above_the_session_and_scrolls_to_the_current_connection()
+    {
+        WpfApp.Run(() =>
+        {
+            var vm = Open();
+            var doc = vm.CurrentDocument!;
+            var many = Enumerable.Range(1, 60).Select(i => new HostEntry
+            {
+                Name = $"server{i:00}", Address = "x", Protocol = Protocol.Ssh,
+                Credentials = new CredentialRef { Mode = CredentialMode.Custom, Inline = new Credential { Username = "root", Password = "pw" } },
+            }).ToList();
+            doc.Root.Hosts.AddRange(many);
+            doc.Groups.Add(new ConnectionGroup { Name = "Many", HostIds = [.. many.Select(h => h.Id)] });
+            vm.MarkDirty();
+            Relock(vm);
+            var window = new MainWindow(vm) { ShowInTaskbar = false, ShowActivated = false, WindowStartupLocation = WindowStartupLocation.Manual, Left = -5000, Width = 1200, Height = 700 };
+            window.Show();
+            try
+            {
+                var bar = (Views.GroupBar)window.FindName("GroupBar");
+                var arrows = (FrameworkElement)bar.FindName("Arrows");
+                var chips = (ItemsControl)bar.FindName("Chips");
+                vm.ShowGroupCommand.Execute(Group(vm, "Webshop"));
+                Click(vm, "app");
+                Settle();
+                Assert.True(bar.IsVisible);
+                Assert.False(arrows.IsVisible);
+                var view = _sessions.Created[0].View;
+                Assert.Equal(bar.ActualHeight, view.TranslatePoint(default, bar).Y, 1.0);
+                Assert.Equal(bar.ActualWidth, view.ActualWidth, 1.0);   // nothing next to the session any more
+
+                vm.ShowGroupCommand.Execute(Group(vm, "Many"));
+                Settle();
+                Assert.True(arrows.IsVisible);
+                Click(vm, "server60");
+                Settle();
+                var row = vm.OpenGroup!.Hosts[59];
+                var chip = (FrameworkElement?)chips.ItemContainerGenerator.ContainerFromItem(row);
+                Assert.NotNull(chip);
+                Assert.InRange(chip.TranslatePoint(default, chips).X, 0, chips.ActualWidth - 20);
+                Assert.True(chips.ItemContainerGenerator.ContainerFromIndex(0) is null);   // virtualized
+
+                vm.CloseGroupBarCommand.Execute(null);
+                Settle();
+                Assert.False(bar.IsVisible);
+            }
+            finally
+            {
+                window.Hide();
+            }
+        });
+    }
+
+    [Fact]
+    public void Auto_lock_brings_group_bar_and_grouped_sessions_back()
     {
         WpfApp.Run(() =>
         {

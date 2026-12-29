@@ -460,7 +460,9 @@
   <data name="Group_Selected_Other" xml:space="preserve"><value>{0} verbindingen gekozen</value></data>
   <data name="Group_ErrorName" xml:space="preserve"><value>Geef de groep een naam.</value></data>
   <data name="Group_Status" xml:space="preserve"><value>{0} van {1} verbonden</value></data>
-  <data name="Group_ClosePanel" xml:space="preserve"><value>Groepsblok sluiten</value></data>
+  <data name="Group_CloseBar" xml:space="preserve"><value>Groepsbalk sluiten</value></data>
+  <data name="Group_ScrollLeft" xml:space="preserve"><value>Naar links</value></data>
+  <data name="Group_ScrollRight" xml:space="preserve"><value>Naar rechts</value></data>
   <data name="Group_NoHosts" xml:space="preserve"><value>Deze groep heeft nog geen verbindingen.</value></data>
   <data name="Group_AddHosts" xml:space="preserve"><value>Verbindingen toevoegen</value></data>
   <data name="Group_ConnectAll" xml:space="preserve"><value>Alles verbinden</value></data>

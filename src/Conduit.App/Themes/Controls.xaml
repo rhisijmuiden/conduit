@@ -938,7 +938,7 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <!-- name of the group, on its first tab: opens the group panel -->
+                        <!-- name of the group, on its first tab: opens the group bar -->
                         <Button x:Name="GroupLabel" Style="{StaticResource GhostButton}" Focusable="False" Visibility="Collapsed"
                                 Height="24" MinHeight="24" MinWidth="0" Padding="8,0" Margin="8,0,6,0" VerticalAlignment="Center"
                                 Command="{Binding DataContext.ShowGroupOfTabCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
