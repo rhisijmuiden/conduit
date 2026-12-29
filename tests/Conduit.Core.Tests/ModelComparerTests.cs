@@ -106,6 +106,6 @@ public sealed class ModelComparerTests
     private static HostEntry SameReferences(HostEntry h) => new()
     {
         Id = h.Id, Name = h.Name, Address = h.Address, Port = h.Port, Protocol = h.Protocol,
-        Credentials = h.Credentials, Gateway = h.Gateway, Rdp = h.Rdp, Ssh = h.Ssh, Notes = h.Notes,
+        Credentials = h.Credentials, Gateway = h.Gateway, Rdp = h.Rdp, Ssh = h.Ssh, Vnc = h.Vnc, Notes = h.Notes,
     };
 }
