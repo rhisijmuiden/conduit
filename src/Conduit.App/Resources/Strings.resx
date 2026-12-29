@@ -330,6 +330,9 @@
   <data name="Vault_FieldPassphrase" xml:space="preserve"><value>Key passphrase</value></data>
   <data name="Vault_FieldPassword" xml:space="preserve"><value>Password</value></data>
   <data name="Vault_FieldUsername" xml:space="preserve"><value>Username</value></data>
+  <data name="Vault_FieldKind" xml:space="preserve"><value>Type</value></data>
+  <data name="Vault_KindWindows" xml:space="preserve"><value>Windows / RDP</value></data>
+  <data name="Vault_KindSsh" xml:space="preserve"><value>SSH</value></data>
   <data name="Vault_KeyPlaceholder" xml:space="preserve"><value>Paste the private key (PEM / OpenSSH)</value></data>
   <data name="Vault_KeyStored" xml:space="preserve"><value>A key is stored.</value></data>
   <data name="Vault_ListName" xml:space="preserve"><value>Credentials</value></data>
@@ -388,12 +391,5 @@
   <data name="Count_FolderOrHost_One" xml:space="preserve"><value>{0} folder or host</value></data>
   <data name="Count_FolderOrHost_Other" xml:space="preserve"><value>{0} folders or hosts</value></data>
   <data name="Props_InheritNotSet" xml:space="preserve"><value>not set in any folder</value></data>
-  <data name="Settings_UpdateToken" xml:space="preserve"><value>Update token</value></data>
-  <data name="Settings_UpdateTokenHint" xml:space="preserve"><value>The repository is private, so update checks need a read-only GitHub token. It is stored encrypted for your Windows account.</value></data>
-  <data name="Settings_UpdateTokenSaved" xml:space="preserve"><value>A token is saved.</value></data>
-  <data name="Settings_UpdateTokenNone" xml:space="preserve"><value>No token saved.</value></data>
-  <data name="Settings_UpdateTokenFromEnv" xml:space="preserve"><value>Using the token from the CONDUIT_UPDATE_TOKEN environment variable.</value></data>
-  <data name="Settings_UpdateTokenSave" xml:space="preserve"><value>Save</value></data>
-  <data name="Settings_UpdateTokenRemove" xml:space="preserve"><value>Remove</value></data>
-  <data name="Info_StatusNoAccess" xml:space="preserve"><value>No access to updates. Enter an update token in Settings.</value></data>
+  <data name="Info_StatusUnavailable" xml:space="preserve"><value>Updates are not available right now. Please try again later.</value></data>
 </root>

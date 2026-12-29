@@ -153,21 +153,31 @@ public sealed class VncSessionView : SessionViewBase
     private VncCredentials? GetCredentials(SessionConnectRequest request, bool needsUsername, CancellationToken ct)
     {
         var stored = request.Credential;
-        var credential = Usable(_typed, needsUsername) ?? Usable(stored, needsUsername);
+        var inherited = request.Connection.Credentials.SourceFolderId is not null;
+        var credential = Usable(_typed, needsUsername) ?? (MayAnswer(stored, needsUsername, inherited) ? Usable(stored, needsUsername) : null);
         if (credential is null)
         {
             var save = request.SaveCredential;
-            var emptySlot = save is not null && string.IsNullOrEmpty(stored?.Password) && !string.IsNullOrEmpty(stored?.Name);
+            var emptySlot = save is not null && string.IsNullOrEmpty(stored?.Password) && !string.IsNullOrEmpty(stored?.Name) &&
+                            MayAnswer(stored, needsUsername, inherited);   // never save a VNC password over an account
             var message = emptySlot ? Loc.Format("Prompt_SlotMessage", stored!.Name)
                 : Loc.Get(needsUsername ? "Prompt_Message" : "Vnc_PasswordPrompt");
             var dialog = new CredentialPromptWindow(Loc.Format("Prompt_ConnectionTitle", Title), message, stored,
-                canSaveToVault: save is not null, passwordOnly: !needsUsername);
+                canSaveToVault: emptySlot, passwordOnly: !needsUsername);
             if (ShowDialog(dialog, ct) != true || dialog.Result is not { } answer) return null;
             credential = _typed = answer.Credential;
             if (answer.SaveToVault) save?.Invoke(credential);
         }
         return new VncCredentials(needsUsername ? AccountName(credential) : null, credential.Password ?? string.Empty);
     }
+
+    /// <summary>
+    /// The classic VNC password check has no username and gives a listener enough to guess the password offline. An
+    /// account (with a username) that a host merely inherits from its folder is therefore not used for it: the user
+    /// never said that this server may have the domain password.
+    /// </summary>
+    internal static bool MayAnswer(Credential? stored, bool needsUsername, bool inherited) =>
+        needsUsername || !inherited || string.IsNullOrWhiteSpace(stored?.Username);
 
     internal static Credential? Usable(Credential? credential, bool needsUsername) =>
         credential is not null && !string.IsNullOrEmpty(credential.Password) &&

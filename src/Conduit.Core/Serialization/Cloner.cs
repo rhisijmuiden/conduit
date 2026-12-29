@@ -53,6 +53,7 @@ internal static class Cloner
     {
         Id = credential.Id,
         Name = credential.Name ?? "",
+        Kind = credential.Kind,
         Username = credential.Username,
         Domain = credential.Domain,
         Password = credential.Password,

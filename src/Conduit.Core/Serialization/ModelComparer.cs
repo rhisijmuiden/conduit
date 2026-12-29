@@ -43,6 +43,7 @@ internal static class ModelComparer
     private static bool Same(Credential a, Credential b) =>
         a.Id == b.Id
         && a.Name == b.Name
+        && a.Kind == b.Kind
         && a.Username == b.Username
         && a.Domain == b.Domain
         && a.Password == b.Password

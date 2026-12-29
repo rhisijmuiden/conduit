@@ -81,7 +81,7 @@ public sealed partial class InfoViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            StatusText = IsNoAccess(ex) ? Loc.Get("Info_StatusNoAccess") : Loc.Format("Info_StatusFailed", ex.Message);
+            StatusText = IsUnavailable(ex) ? Loc.Get("Info_StatusUnavailable") : Loc.Format("Info_StatusFailed", ex.Message);
         }
         finally
         {
@@ -109,7 +109,7 @@ public sealed partial class InfoViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            StatusText = IsNoAccess(ex) ? Loc.Get("Info_StatusNoAccess") : Loc.Format("Info_StatusFailed", ex.Message);
+            StatusText = IsUnavailable(ex) ? Loc.Get("Info_StatusUnavailable") : Loc.Format("Info_StatusFailed", ex.Message);
         }
         finally
         {
@@ -125,7 +125,7 @@ public sealed partial class InfoViewModel : ObservableObject
 
     private string IdleStatus() => IsInstalled ? Loc.Get("Info_StatusNotChecked") : Loc.Get("Info_StatusNotInstalled");
 
-    /// <summary>A private repository answers 404 (or 401/403) without a valid token.</summary>
-    private static bool IsNoAccess(Exception ex) =>
-        ex is System.Net.Http.HttpRequestException { StatusCode: System.Net.HttpStatusCode.NotFound or System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden };
+    /// <summary>GitHub answers 403 or 429 when the anonymous rate limit is reached, 404 when the releases are missing.</summary>
+    private static bool IsUnavailable(Exception ex) =>
+        ex is System.Net.Http.HttpRequestException { StatusCode: System.Net.HttpStatusCode.NotFound or System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.TooManyRequests };
 }

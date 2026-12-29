@@ -65,7 +65,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsLocked))]
-    [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(SaveAsCommand), nameof(ChangeMasterPasswordCommand), nameof(LockCommand),
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(SaveAndCloseVaultCommand), nameof(SaveAsCommand), nameof(ChangeMasterPasswordCommand), nameof(LockCommand),
         nameof(ExportCommand), nameof(ImportFromMasterCommand), nameof(NewFolderCommand), nameof(NewHostCommand))]
     private bool _isUnlocked;
 
@@ -240,6 +240,14 @@ public sealed partial class MainViewModel : ObservableObject
 
     [RelayCommand(CanExecute = nameof(IsUnlocked))]
     private async Task SaveAsync() => await SaveCoreAsync();
+
+    /// <summary>Save button of the vault page: saves pending changes and returns to the sessions. Stays open when saving failed.</summary>
+    [RelayCommand(CanExecute = nameof(IsUnlocked))]
+    private async Task SaveAndCloseVaultAsync()
+    {
+        if (IsDirty && !await SaveCoreAsync()) return;
+        if (CurrentPage == ShellPage.Vault) CurrentPage = ShellPage.Sessions;
+    }
 
     [RelayCommand(CanExecute = nameof(IsUnlocked))]
     private async Task SaveAsAsync()
@@ -486,7 +494,7 @@ public sealed partial class MainViewModel : ObservableObject
         var isVnc = host.Protocol == Protocol.Vnc;
         if (resolved.Credentials.MustPrompt && !isVnc)
         {
-            credential = PromptCredential(Loc.Format("Prompt_ConnectionTitle", host.Name), resolved.Credentials);
+            credential = PromptCredential(Loc.Format("Prompt_ConnectionTitle", host.Name), resolved.Credentials, askDomain: host.Protocol != Protocol.Ssh);
             if (credential is null) return;
         }
 
@@ -525,13 +533,13 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>Asks for a credential. When it fills an empty vault slot, the user can keep it in the vault.</summary>
-    private Credential? PromptCredential(string title, ResolvedCredential resolved)
+    private Credential? PromptCredential(string title, ResolvedCredential resolved, bool askDomain = true)
     {
         var slot = resolved.Credential;
         var message = slot is not null && !string.IsNullOrEmpty(slot.Name)
             ? Loc.Format("Prompt_SlotMessage", slot.Name)
             : Loc.Get("Prompt_Message");
-        var answer = _dialogs.AskCredential(title, message, slot, canSaveToVault: slot is not null && slot.Id != Guid.Empty);
+        var answer = _dialogs.AskCredential(title, message, slot, canSaveToVault: slot is not null && slot.Id != Guid.Empty, askDomain);
         if (answer is null) return null;
 
         if (answer.SaveToVault && slot is not null) SaveToVault(slot.Id, answer.Credential);

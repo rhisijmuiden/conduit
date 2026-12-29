@@ -118,6 +118,12 @@ public partial class VncTests
         Assert.Same(full, VncSessionView.Usable(full, needsUsername: true));
         Assert.Null(VncSessionView.Usable(new Credential { Username = "adm" }, needsUsername: false));
         Assert.Null(VncSessionView.Usable(null, needsUsername: false));
+
+        // An account inherited from a folder is not given to a server that only asks for a VNC password.
+        Assert.False(VncSessionView.MayAnswer(full, needsUsername: false, inherited: true));
+        Assert.True(VncSessionView.MayAnswer(full, needsUsername: false, inherited: false));
+        Assert.True(VncSessionView.MayAnswer(full, needsUsername: true, inherited: true));
+        Assert.True(VncSessionView.MayAnswer(passwordOnly, needsUsername: false, inherited: true));
         Assert.Equal("ACME\\adm", VncSessionView.AccountName(full));
         Assert.Equal("adm", VncSessionView.AccountName(new Credential { Username = "adm" }));
     }
