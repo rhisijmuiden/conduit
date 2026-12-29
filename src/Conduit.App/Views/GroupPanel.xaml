@@ -113,7 +113,13 @@
                                 <Grid Margin="0,0,0,2">
                                     <Button Style="{StaticResource ConnectionRow}"
                                             Command="{Binding DataContext.OpenGroupHostCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                            CommandParameter="{Binding}" AutomationProperties.Name="{Binding Node.Name}">
+                                            CommandParameter="{Binding}" AutomationProperties.Name="{Binding Node.Name}" ToolTipService.InitialShowDelay="700">
+                                        <Button.ToolTip>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Node.Name}" />
+                                                <TextBlock Text="{Binding Node.Address}" />
+                                            </StackPanel>
+                                        </Button.ToolTip>
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto" />
