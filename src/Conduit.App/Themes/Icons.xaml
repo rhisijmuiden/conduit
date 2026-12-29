@@ -40,5 +40,6 @@
     <Geometry x:Key="Icon.Display">M3 5 H21 V17 H3 Z M7 21 H17</Geometry>
     <Geometry x:Key="Icon.Plug">M9 2 V7 M15 2 V7 M6 7 H18 V11 A6 6 0 0 1 6 11 Z M12 17 V22</Geometry>
     <Geometry x:Key="Icon.Globe">M3 12 A9 9 0 1 0 21 12 A9 9 0 1 0 3 12 Z M3 12 H21 M12 3 C14.5 5.5 15.5 8.5 15.5 12 C15.5 15.5 14.5 18.5 12 21 C9.5 18.5 8.5 15.5 8.5 12 C8.5 8.5 9.5 5.5 12 3 Z</Geometry>
+    <Geometry x:Key="Icon.Group">M12 3 L21 8 L12 13 L3 8 Z M3 12.5 L12 17.5 L21 12.5 M3 17 L12 22 L21 17</Geometry>
     <Geometry x:Key="Icon.Menu">M4 7 H20 M4 12 H20 M4 17 H20</Geometry>
 </ResourceDictionary>

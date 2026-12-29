@@ -90,6 +90,25 @@ public class MasterExportTests
         Assert.DoesNotContain(export.Vault, c => c.Id == s.SshKey.Id);   // unused slot dropped
     }
 
+    [Fact]
+    public void Partial_export_only_keeps_host_keys_of_exported_hosts()
+    {
+        var s = new Sample();
+        var other = new HostEntry { Name = "lnx02", Address = "LNX02.lab.local", Protocol = Protocol.Ssh, Port = 2222 };
+        s.Lab.Hosts.Add(other);
+        s.Lab.Hosts.Add(new HostEntry { Name = "screen", Address = "screen.lab.local", Protocol = Protocol.Vnc });
+        s.Doc.TrustHostKey("screen.lab.local", 5900, "vnc-x509", "d");
+        s.Doc.TrustHostKey(s.Lnx01.Address, 22, "ssh-ed25519", "a");
+        s.Doc.TrustHostKey(other.Address, 2222, "ssh-ed25519", "b");
+        s.Doc.TrustHostKey("forgotten.example", 22, "ssh-ed25519", "c");
+
+        var lab = MasterExport.CreateShareable(s.Doc, new ExportOptions { FolderIds = new HashSet<Guid> { s.Lab.Id } });
+        Assert.Equal(["lnx02.lab.local", "screen.lab.local"], lab.KnownHosts.Select(k => k.Host).Order());
+
+        Assert.Equal(4, MasterExport.CreateShareable(s.Doc, new ExportOptions()).KnownHosts.Count);
+        Assert.Equal(4, s.Doc.KnownHosts.Count);
+    }
+
     private static (Sample Source, ConnectionDocument Local) ColleagueWithOwnSecrets()
     {
         var s = new Sample();

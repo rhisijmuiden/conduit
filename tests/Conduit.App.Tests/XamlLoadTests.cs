@@ -6,6 +6,7 @@ using Conduit.App.Views;
 using Conduit.App.Views.Dialogs;
 using Conduit.App.Views.Sessions;
 using Conduit.Core.Model;
+using Conduit.Core.Sharing;
 
 namespace Conduit.App.Tests;
 
@@ -83,14 +84,18 @@ public class XamlLoadTests
             Build(new CredentialPromptWindow("Title", "Message", doc.Vault[0], canSaveToVault: true));
             Build(new CredentialPromptWindow("Title", "Message", doc.Vault[0], canSaveToVault: true, askDomain: false));
             Build(new ExportWindow(new ExportViewModel(doc, "acme.cdx", new DialogService())));
+            Build(new GroupWindow(new GroupEditViewModel(doc, new ConnectionGroup { Name = "Webshop", HostIds = [newHost.Id] }, isNew: false)));
             Build(new InfoWindow(new InfoViewModel(new FakeUpdates(), TestDocs.TempSettings())));
             Build(new MessageDialog("Title", "Message", "OK", "No", "Cancel", danger: true));
             Build(new PasswordPromptWindow("Title", "Message"));
             Build(new PropertiesWindow(new PropertiesViewModel(doc, newHost, names, isNew: true)));
             Build(new PropertiesWindow(new PropertiesViewModel(doc, acme.Hosts[0], names, isNew: false)));
             Build(new PropertiesWindow(new PropertiesViewModel(doc, acme, names, isNew: false)));
-            Build(new HostKeyPromptWindow("srv01:22", "ssh-ed25519", "AAAA", storedFingerprint: null));
-            Build(new HostKeyPromptWindow("srv01:22", "ssh-ed25519", "AAAA", storedFingerprint: "BBBB"));
+            foreach (var preview in new[] { TestDocs.RiskyUpdate(), new UpdatePreview(new MergeResult(0, 0, 0, 0), []) })
+                Build(new UpdateOverviewWindow(new UpdateOverviewViewModel(preview, "acme.cdx")));
+            Build(new HostKeyPromptWindow("srv01:22", "ssh-ed25519", "AAAA", stored: null));
+            Build(new HostKeyPromptWindow("srv01:22", "rsa-sha2-512", "AAAA", stored: new KnownHost { KeyType = "ssh-ed25519", Fingerprint = "BBBB" }));
+            Build(new HostKeyPromptWindow("srv01:22", "ssh-ed25519", "AAAA", stored: new KnownHost { KeyType = "ssh-ed25519", Fingerprint = "BBBB" }));
         });
     }
 

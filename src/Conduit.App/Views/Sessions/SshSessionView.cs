@@ -1,6 +1,7 @@
 using System.IO;
 using System.Net.Sockets;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Media;
 using Conduit.App.Localization;
@@ -29,6 +30,9 @@ public sealed class SshSessionView : SessionViewBase
     private SshClient? _client;
     private ShellStream? _shell;
     private List<IDisposable> _authResources = [];
+
+    /// <summary>The sign-in of <see cref="_client"/>. Can outlive a cancel: SSH.NET does not stop halfway.</summary>
+    private Task? _signIn;
     private CancellationTokenSource? _readCts;
     private OutputCoalescer? _output;
 
@@ -55,14 +59,21 @@ public sealed class SshSessionView : SessionViewBase
 
     protected override bool CanReconnect => !_terminalFailed;
 
+    /// <summary>For the server to answer at all, and for every request without the user.</summary>
+    private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(20);
+
+    /// <summary>SSH.NET counts the time a host key or sign-in question is open as waiting for the server.</summary>
+    private static readonly TimeSpan SignInTimeout = TimeSpan.FromMinutes(3);
+
     protected override async Task ConnectCoreAsync(SessionConnectRequest request, CancellationToken ct)
     {
         await EnsureTerminalAsync();
+        ct.ThrowIfCancellationRequested();
         var terminal = _terminal!;
         CloseConnection();
 
         var conn = request.Connection;
-        var target = new string($"{conn.Address}:{conn.Port}".Where(c => !char.IsControl(c)).ToArray()); // no escape sequences from shared files
+        var target = DisplayText.Clean($"{conn.Address}:{conn.Port}"); // no escape sequences from shared files
         terminal.WriteText($"\r\n\x1b[90m{Loc.Format("Ssh_ConnectingTo", target)}\x1b[0m\r\n");
 
         var cred = request.Credential;
@@ -75,9 +86,9 @@ public sealed class SshSessionView : SessionViewBase
         ConnectionInfo info;
         try
         {
-            info = new ConnectionInfo(conn.Address, conn.Port, cred.Username, BuildAuthMethods(cred))
+            info = new ConnectionInfo(conn.Address, conn.Port, cred.Username, BuildAuthMethods(cred, ct))
             {
-                Timeout = TimeSpan.FromSeconds(20),
+                Timeout = SignInTimeout,
             };
         }
         catch (Exception ex) when (ex is SshException or InvalidOperationException or ArgumentException or IOException)
@@ -87,25 +98,65 @@ public sealed class SshSessionView : SessionViewBase
         }
 
         var client = new SshClient(info) { KeepAliveInterval = TimeSpan.FromSeconds(30) };
-        client.HostKeyReceived += (_, e) => e.CanTrust = VerifyHostKey(conn.Address, conn.Port, e);
+        // Raised for every key exchange, also in the middle of a session (rekey): the accepted key is not asked again.
+        // The server must answer within ConnectTimeout; after that the user gets the time to check a key or find a code.
+        using var connectCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        connectCts.CancelAfter(ConnectTimeout);
+        var answered = false;
+        string? accepted = null;
+        client.HostKeyReceived += (_, e) =>
+        {
+            if (!answered)
+            {
+                answered = true;
+                try
+                {
+                    connectCts.CancelAfter(Timeout.InfiniteTimeSpan);
+                }
+                catch (ObjectDisposedException)
+                {
+                    e.CanTrust = false;   // too late, already given up
+                    return;
+                }
+            }
+            e.CanTrust = e.FingerPrintSHA256 == accepted || VerifyHostKey(conn.Address, conn.Port, e, ct);
+            if (e.CanTrust) accepted = e.FingerPrintSHA256;
+        };
         client.ErrorOccurred += (_, e) =>
         {
             _output?.FlushSoon();
-            Dispatcher.BeginInvoke(() => OnConnectionLost(e.Exception));
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (ReferenceEquals(_client, client)) OnConnectionLost(e.Exception);
+            });
         };
         _client = client;
 
         try
         {
             // SSH.NET raises HostKeyReceived on its own thread; keep the UI thread free for the prompt.
-            await Task.Run(() => client.ConnectAsync(ct), ct);
+            var token = connectCts.Token;
+            var signIn = _signIn = Task.Run(() => client.ConnectAsync(token), CancellationToken.None);
+            await signIn.WaitAsync(token);   // gives up on time, also when SSH.NET itself keeps waiting
             ct.ThrowIfCancellationRequested();
+            info.Timeout = ConnectTimeout;   // from here on no user is involved
             _shell = client.CreateShellStream("xterm-256color", (uint)terminal.Columns, (uint)terminal.Rows, 0, 0, 64 * 1024);
+        }
+        catch (Exception) when (!ReferenceEquals(_client, client))
+        {
+            // Closed or replaced meanwhile: the tab and its connection are no longer ours to change.
+            throw new OperationCanceledException(ct);
         }
         catch (SshConnectionException ex) when (ex.DisconnectReason == DisconnectReason.HostKeyNotVerifiable)
         {
             CloseConnection();
             FailInTerminal(Loc.Get("Ssh_HostKeyRejected"));
+            return;
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            CloseConnection();
+            FailInTerminal(Loc.Get("Ssh_Timeout"));
             return;
         }
         catch (Exception ex) when (ex is SshException or SocketException or IOException or TimeoutException or ProxyException)
@@ -165,6 +216,10 @@ public sealed class SshSessionView : SessionViewBase
 
     private void OnTerminalInput(string data)
     {
+        // A terminal that is hidden (other tab, lock screen) can still hold the Windows keyboard focus for a moment.
+        // What is typed then, such as the master password, must not go to the server.
+        // Answers of the terminal itself to a question from the server do go through: programs wait for them.
+        if (!IsVisible && !TerminalReply.IsMatch(data)) return;
         if (State == SessionState.Connected && _shell is { } shell)
         {
             try
@@ -183,6 +238,10 @@ public sealed class SshSessionView : SessionViewBase
             _ = ConnectAsync(Request);
         }
     }
+
+    /// <summary>Cursor position, device attributes, mode and colour reports: what xterm.js sends without a key press.</summary>
+    internal static readonly Regex TerminalReply = new(
+        @"\A(?:\x1b\[[?>=]?[0-9;]*(?:\$y|[cnR])|\x1b[P\]][^\x07\x1b]*(?:\x07|\x1b\\))+\z", RegexOptions.CultureInvariant);
 
     /// <summary>
     /// Reads the shell on a pool thread. Output goes through <see cref="OutputCoalescer"/>: one UI dispatch and one web
@@ -237,19 +296,19 @@ public sealed class SshSessionView : SessionViewBase
     }
 
     /// <summary>Called on an SSH.NET thread. Blocks it while the user decides.</summary>
-    private bool VerifyHostKey(string host, int port, HostKeyEventArgs e)
+    private bool VerifyHostKey(string host, int port, HostKeyEventArgs e, CancellationToken ct)
     {
         var keyType = e.HostKeyName;
         var fingerprint = e.FingerPrintSHA256;
         return Dispatcher.Invoke(() =>
         {
-            var status = _hostKeys.Check(host, port, keyType, fingerprint, out var stored);
+            // Cancelled (the file was locked, the tab closed): SSH.NET does not stop halfway, so this has to.
+            if (IsDisposed || ct.IsCancellationRequested) return false;
+            if (_hostKeys.Check(host, port, keyType, fingerprint, out var stored) is not { } status) return false;
             if (status == HostKeyStatus.Trusted) return true;
-            if (IsDisposed) return false;
 
             var owner = Application.Current?.MainWindow is { IsLoaded: true } w ? w : null;
-            var prompt = new HostKeyPromptWindow($"{host}:{port}", keyType, fingerprint,
-                status == HostKeyStatus.Mismatch ? stored : null) { Owner = owner };
+            var prompt = new HostKeyPromptWindow($"{host}:{port}", keyType, fingerprint, stored) { Owner = owner };
             prompt.ShowDialog();
             switch (prompt.Decision)
             {
@@ -265,9 +324,8 @@ public sealed class SshSessionView : SessionViewBase
     }
 
     /// <summary>Private key first when present, then password, then keyboard-interactive.</summary>
-    private AuthenticationMethod[] BuildAuthMethods(Credential cred)
+    private AuthenticationMethod[] BuildAuthMethods(Credential cred, CancellationToken ct)
     {
-        DisposeAuthResources();
         var user = cred.Username!;
         var methods = new List<AuthenticationMethod>();
 
@@ -296,9 +354,10 @@ public sealed class SshSessionView : SessionViewBase
             foreach (var p in e.Prompts)
                 p.Response = !p.IsEchoed && password is not null && IsPasswordPrompt(p.Request)
                     ? password
-                    : AskServerPrompt(e.Instruction, p.Request) ?? string.Empty;   // empty = cancelled, sign-in fails
+                    : AskServerPrompt(e.Instruction, p.Request, ct) ?? string.Empty;   // empty = cancelled, sign-in fails
         };
-        _authResources.Add(kbd);
+        // Not in _authResources: SSH.NET answers on a pool thread, and disposing the method while a question is still
+        // open (timeout, lock) makes that thread throw, which ends the whole app. It holds only a wait handle.
         methods.Add(kbd);
 
         // Agent forwarding (SshOptions.AgentForwarding) is not supported by SSH.NET 2026.0.1; the option is ignored.
@@ -313,15 +372,15 @@ public sealed class SshSessionView : SessionViewBase
         ["password", "wachtwoord", "passwort", "mot de passe", "contraseña", "senha", "parola", "hasło"];
 
     /// <summary>Called on an SSH.NET thread: asks the user for one keyboard-interactive answer. Null = cancelled.</summary>
-    private string? AskServerPrompt(string? instruction, string request)
+    private string? AskServerPrompt(string? instruction, string request, CancellationToken ct)
     {
         return Dispatcher.Invoke(() =>
         {
-            if (IsDisposed) return null;
-            var question = string.IsNullOrWhiteSpace(request) ? string.Empty : request.Trim();
-            var message = string.IsNullOrWhiteSpace(instruction)
-                ? Loc.Format("Ssh_ServerAsks", question)
-                : $"{instruction.Trim()}\n\n{Loc.Format("Ssh_ServerAsks", question)}";
+            if (IsDisposed || ct.IsCancellationRequested) return null;   // SSH.NET signs in on after a cancel
+            var question = DisplayText.Clean(request, 500).Trim();
+            var explanation = DisplayText.Clean(instruction, 1500, keepLines: true).Trim();
+            var message = Loc.Format("Ssh_ServerAsks", explanation.Length == 0 ? question : $"{explanation}\n\n{question}")
+                + $"\n\n{Loc.Get("Ssh_ServerAsksHint")}";
             var owner = Application.Current?.MainWindow is { IsLoaded: true } w ? w : null;
             var dialog = new PasswordPromptWindow(Loc.Format("Prompt_ConnectionTitle", Title), message) { Owner = owner };
             if (dialog.ShowDialog() != true || dialog.Password is not { } chars) return null;
@@ -347,8 +406,26 @@ public sealed class SshSessionView : SessionViewBase
 
         var shell = _shell;
         var client = _client;
+        var signIn = _signIn;
+        var auth = _authResources;
         _shell = null;
         _client = null;
+        _signIn = null;
+        _authResources = [];
+
+        // Disposing a client halfway its sign-in would leave a signed-in connection open that nobody owns any more.
+        if (signIn is { IsCompleted: false })
+            _ = signIn.ContinueWith(t =>
+            {
+                _ = t.Exception;   // nobody is waiting for it any more
+                Release(shell, client, auth);
+            }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+        else
+            Release(shell, client, auth);
+    }
+
+    private static void Release(ShellStream? shell, SshClient? client, List<IDisposable> auth)
+    {
         try
         {
             shell?.Dispose();
@@ -362,13 +439,7 @@ public sealed class SshSessionView : SessionViewBase
         {
             // Already gone.
         }
-        DisposeAuthResources();
-    }
-
-    private void DisposeAuthResources()
-    {
-        foreach (var r in _authResources) r.Dispose();
-        _authResources = [];
+        foreach (var r in auth) r.Dispose();
     }
 
     private void OnThemeChanged(object? sender, EventArgs e) => _terminal?.ApplyTheme();

@@ -96,6 +96,34 @@
                         <ToggleButton Grid.Column="1" Style="{StaticResource Switch}" IsChecked="{Binding ReopenLastFile}" VerticalAlignment="Center"
                                       AutomationProperties.Name="{l:Loc Settings_Reopen}" />
                     </Grid>
+
+                    <!-- lock with Windows -->
+                    <Grid Style="{StaticResource SettingRow}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Margin="0,0,24,0">
+                            <TextBlock Text="{l:Loc Settings_LockWithWindows}" FontWeight="SemiBold" />
+                            <TextBlock Text="{l:Loc Settings_LockWithWindowsHint}" Style="{StaticResource MutedText}" Margin="0,3,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <ToggleButton Grid.Column="1" Style="{StaticResource Switch}" IsChecked="{Binding LockWithWindows}" VerticalAlignment="Center"
+                                      AutomationProperties.Name="{l:Loc Settings_LockWithWindows}" />
+                    </Grid>
+
+                    <!-- lock when idle -->
+                    <Grid Style="{StaticResource SettingRow}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Margin="0,0,24,0">
+                            <TextBlock Text="{l:Loc Settings_LockIdle}" FontWeight="SemiBold" />
+                            <TextBlock Text="{l:Loc Settings_LockIdleHint}" Style="{StaticResource MutedText}" Margin="0,3,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <ComboBox Grid.Column="1" ItemsSource="{Binding IdleLockOptions}" SelectedItem="{Binding IdleLock}" DisplayMemberPath="Text"
+                                  Width="150" VerticalAlignment="Center" AutomationProperties.Name="{l:Loc Settings_LockIdle}" />
+                    </Grid>
                 </StackPanel>
             </Border>
 

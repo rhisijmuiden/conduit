@@ -12,6 +12,10 @@
   <data name="ChangePassword_WrongCurrent" xml:space="preserve"><value>The current master password is not correct. Nothing was changed.</value></data>
   <data name="Channel_Production" xml:space="preserve"><value>Production</value></data>
   <data name="Channel_Test" xml:space="preserve"><value>Test</value></data>
+  <data name="AutoLock_Notice" xml:space="preserve"><value>Conduit locked itself. Your changes are saved.</value></data>
+  <data name="AutoLock_NoticeSessions" xml:space="preserve"><value>Conduit locked itself. Your changes are saved and {0} will be back after you unlock.</value></data>
+  <data name="AutoLock_FailedTitle" xml:space="preserve"><value>File not locked</value></data>
+  <data name="AutoLock_Failed" xml:space="preserve"><value>Conduit could not lock {0} automatically, because your latest changes could not be saved. Save the file and lock it yourself.</value></data>
   <data name="Common_Cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="Common_Close" xml:space="preserve"><value>Close</value></data>
   <data name="Common_Continue" xml:space="preserve"><value>Continue</value></data>
@@ -34,6 +38,8 @@
   <data name="Empty_Body" xml:space="preserve"><value>Double-click a host in the list, or press Ctrl+K and type its name. Sessions open as tabs, RDP, SSH and VNC side by side.</value></data>
   <data name="Empty_QuickConnect" xml:space="preserve"><value>Find a host</value></data>
   <data name="Empty_Title" xml:space="preserve"><value>No open sessions</value></data>
+  <data name="Error_Title" xml:space="preserve"><value>Something went wrong</value></data>
+  <data name="Error_Message" xml:space="preserve"><value>Conduit ran into an unexpected error ({0}). Save your file and restart Conduit.</value></data>
   <data name="Export_DefaultName" xml:space="preserve"><value>{0} master.cdx</value></data>
   <data name="Export_Done" xml:space="preserve"><value>Exported to {0}. Send the file and the export password separately.</value></data>
   <data name="Export_EmptySlots" xml:space="preserve"><value>Credentials as empty slots</value></data>
@@ -41,7 +47,7 @@
   <data name="Export_Export" xml:space="preserve"><value>Export</value></data>
   <data name="Export_FoldersHeading" xml:space="preserve"><value>Folders</value></data>
   <data name="Export_FoldersHint" xml:space="preserve"><value>Select the folders to share. All are selected by default.</value></data>
-  <data name="Export_FoldersHosts" xml:space="preserve"><value>Folders and hosts</value></data>
+  <data name="Export_FoldersHosts" xml:space="preserve"><value>Folders, hosts and groups</value></data>
   <data name="Export_Gateways" xml:space="preserve"><value>RD Gateway settings</value></data>
   <data name="Export_IncludeHeading" xml:space="preserve"><value>Include</value></data>
   <data name="Export_Intro" xml:space="preserve"><value>Make a master file for colleagues. It holds your folders, hosts and gateway settings. Credentials become named empty slots that each colleague fills in once.</value></data>
@@ -72,6 +78,7 @@
   <data name="HostKey_KeyType" xml:space="preserve"><value>Key type</value></data>
   <data name="HostKey_MismatchMessage" xml:space="preserve"><value>The host key of {0} differs from the key you trusted before. Someone may be intercepting the connection, or the server was reinstalled. Only continue if you know why the key changed.</value></data>
   <data name="HostKey_MismatchPill" xml:space="preserve"><value>Key changed</value></data>
+  <data name="HostKey_OtherTypeMessage" xml:space="preserve"><value>{0} offers a different type of host key than the one you trusted before. Someone may be intercepting the connection, or the server was changed or reinstalled. Only continue if you know why the key changed.</value></data>
   <data name="HostKey_MismatchTitle" xml:space="preserve"><value>Host key changed</value></data>
   <data name="HostKey_Replace" xml:space="preserve"><value>Replace key and connect</value></data>
   <data name="HostKey_StoredFingerprint" xml:space="preserve"><value>Trusted before</value></data>
@@ -79,7 +86,6 @@
   <data name="HostKey_UnknownMessage" xml:space="preserve"><value>This is the first connection to {0}. Check that the fingerprint matches the server before you trust it.</value></data>
   <data name="HostKey_UnknownTitle" xml:space="preserve"><value>Unknown host key</value></data>
   <data name="Import_Apply" xml:space="preserve"><value>Update</value></data>
-  <data name="Import_Confirm" xml:space="preserve"><value>Folders and hosts are added, updated or removed to match the master file. Your own credentials stay as they are.</value></data>
   <data name="Import_PasswordMessage" xml:space="preserve"><value>Enter the export password of {0}. Your colleague shares it separately.</value></data>
   <data name="Import_PasswordTitle" xml:space="preserve"><value>Master file password</value></data>
   <data name="Import_Result" xml:space="preserve"><value>{0} added, {1} updated, {2} removed. {3} to fill in on the Credential vault page.</value></data>
@@ -115,6 +121,7 @@
   <data name="Nav_Info" xml:space="preserve"><value>Info and updates</value></data>
   <data name="Nav_Settings" xml:space="preserve"><value>Settings</value></data>
   <data name="Nav_Vault" xml:space="preserve"><value>Credential vault</value></data>
+  <data name="Prompt_Address" xml:space="preserve"><value>Address: {0}</value></data>
   <data name="Prompt_ConnectionTitle" xml:space="preserve"><value>Sign in to {0}</value></data>
   <data name="Prompt_GatewayTitle" xml:space="preserve"><value>Sign in to gateway {0}</value></data>
   <data name="Prompt_Message" xml:space="preserve"><value>Enter the account for this connection. It is used for this session only.</value></data>
@@ -226,6 +233,13 @@
   <data name="Settings_Language" xml:space="preserve"><value>Language</value></data>
   <data name="Settings_LanguageDutch" xml:space="preserve"><value>Nederlands</value></data>
   <data name="Settings_LanguageEnglish" xml:space="preserve"><value>English</value></data>
+  <data name="Settings_LockWithWindows" xml:space="preserve"><value>Lock together with Windows</value></data>
+  <data name="Settings_LockWithWindowsHint" xml:space="preserve"><value>Also when you switch users or the PC goes to sleep. Open sessions stay connected.</value></data>
+  <data name="Settings_LockIdle" xml:space="preserve"><value>Lock without activity</value></data>
+  <data name="Settings_LockIdleHint" xml:space="preserve"><value>After this time without keyboard or mouse input on this PC. Open sessions stay connected.</value></data>
+  <data name="Settings_LockIdleNever" xml:space="preserve"><value>Never</value></data>
+  <data name="Settings_LockIdleMinutes_One" xml:space="preserve"><value>After {0} minute</value></data>
+  <data name="Settings_LockIdleMinutes_Other" xml:space="preserve"><value>After {0} minutes</value></data>
   <data name="Settings_LanguageHint" xml:space="preserve"><value>Changes right away, no restart needed.</value></data>
   <data name="Settings_Reopen" xml:space="preserve"><value>Reopen the last file at start</value></data>
   <data name="Settings_ReopenHint" xml:space="preserve"><value>Conduit still asks for the master password.</value></data>
@@ -242,6 +256,7 @@
   <data name="Ssh_KeyInvalid" xml:space="preserve"><value>The private key could not be read: {0}</value></data>
   <data name="Ssh_NoUsername" xml:space="preserve"><value>No username is set for this host. Choose a credential in its properties.</value></data>
   <data name="Ssh_PressEnter" xml:space="preserve"><value>Press Enter to reconnect.</value></data>
+  <data name="Ssh_ServerAsksHint" xml:space="preserve"><value>This question comes from the server, not from Conduit. Never enter your master password here.</value></data>
   <data name="Ssh_ServerAsks" xml:space="preserve"><value>The server asks: {0}</value></data>
   <data name="Ssh_TerminalFailed" xml:space="preserve"><value>The terminal could not be started: {0}</value></data>
   <data name="Ssh_Timeout" xml:space="preserve"><value>The server did not respond in time.</value></data>
@@ -285,6 +300,37 @@
   <data name="Tree_Rename" xml:space="preserve"><value>Rename</value></data>
   <data name="Tree_RenameBox" xml:space="preserve"><value>New name</value></data>
   <data name="Tree_Resize" xml:space="preserve"><value>Resize sidebar</value></data>
+  <data name="Update_Summary" xml:space="preserve"><value>{0} added, {1} updated, {2} removed</value></data>
+  <data name="Update_Review_One" xml:space="preserve"><value>Check {0} change before you update</value></data>
+  <data name="Update_Review_Other" xml:space="preserve"><value>Check {0} changes before you update</value></data>
+  <data name="Update_ReviewHint" xml:space="preserve"><value>These changes decide which server gets your saved password or can reach your local drives. If you do not recognize one, ask your colleague first.</value></data>
+  <data name="Update_Reviewed" xml:space="preserve"><value>I checked these changes and they are right</value></data>
+  <data name="Update_KeepsCredentials" xml:space="preserve"><value>Your own credentials stay as they are.</value></data>
+  <data name="Update_NoChanges" xml:space="preserve"><value>No changes in folders, hosts and groups.</value></data>
+  <data name="Update_ChangesName" xml:space="preserve"><value>Changes in the master file</value></data>
+  <data name="Update_KindAdded" xml:space="preserve"><value>Added</value></data>
+  <data name="Update_KindUpdated" xml:space="preserve"><value>Updated</value></data>
+  <data name="Update_KindRemoved" xml:space="preserve"><value>Removed</value></data>
+  <data name="Update_KindAffected" xml:space="preserve"><value>Changed by its folder</value></data>
+  <data name="Update_WarnCredential" xml:space="preserve"><value>Uses your saved credential: {0}</value></data>
+  <data name="Update_WarnDrives" xml:space="preserve"><value>This server can reach your local drives</value></data>
+  <data name="Update_FieldName" xml:space="preserve"><value>Name</value></data>
+  <data name="Update_FieldFolder" xml:space="preserve"><value>Folder</value></data>
+  <data name="Update_FieldDestination" xml:space="preserve"><value>Address</value></data>
+  <data name="Update_FieldProtocol" xml:space="preserve"><value>Protocol</value></data>
+  <data name="Update_FieldCredential" xml:space="preserve"><value>Credential</value></data>
+  <data name="Update_FieldGatewayBypass" xml:space="preserve"><value>Skip gateway for local addresses</value></data>
+  <data name="Update_FieldClipboard" xml:space="preserve"><value>Clipboard shared</value></data>
+  <data name="Update_FieldGateway" xml:space="preserve"><value>Gateway</value></data>
+  <data name="Update_FieldGatewayCredential" xml:space="preserve"><value>Gateway credential</value></data>
+  <data name="Update_FieldLocalDrives" xml:space="preserve"><value>Local drives shared</value></data>
+  <data name="Update_FieldOther" xml:space="preserve"><value>Other settings</value></data>
+  <data name="Update_ValueInherit" xml:space="preserve"><value>From the folder above</value></data>
+  <data name="Update_ValueAsk" xml:space="preserve"><value>Ask when connecting</value></data>
+  <data name="Update_ValueOnNode" xml:space="preserve"><value>Set here</value></data>
+  <data name="Update_ValueNotSet" xml:space="preserve"><value>Not set</value></data>
+  <data name="Update_ValueOff" xml:space="preserve"><value>Off</value></data>
+  <data name="Update_ValueOn" xml:space="preserve"><value>On</value></data>
   <data name="Tree_Root" xml:space="preserve"><value>Top level</value></data>
   <data name="Unlock_Back" xml:space="preserve"><value>Back</value></data>
   <data name="Unlock_ConfirmPassword" xml:space="preserve"><value>Repeat password</value></data>
@@ -292,6 +338,7 @@
   <data name="Unlock_CreateFile" xml:space="preserve"><value>Create a new file</value></data>
   <data name="Unlock_CreateHint" xml:space="preserve"><value>Use a long passphrase. A lost master password cannot be recovered, by anyone.</value></data>
   <data name="Unlock_CreateTitle" xml:space="preserve"><value>Create a connection file</value></data>
+  <data name="Unlock_ErrorCommon" xml:space="preserve"><value>This password is easy to guess. Choose something less common, for example a few random words.</value></data>
   <data name="Unlock_ErrorCorrupt" xml:space="preserve"><value>This is not a Conduit file, or it is damaged.</value></data>
   <data name="Unlock_ErrorEmpty" xml:space="preserve"><value>Enter the master password.</value></data>
   <data name="Unlock_ErrorIo" xml:space="preserve"><value>The file could not be read: {0}</value></data>
@@ -393,4 +440,36 @@
   <data name="Count_FolderOrHost_Other" xml:space="preserve"><value>{0} folders or hosts</value></data>
   <data name="Props_InheritNotSet" xml:space="preserve"><value>not set in any folder</value></data>
   <data name="Info_StatusUnavailable" xml:space="preserve"><value>Updates are not available right now. Please try again later.</value></data>
+  <data name="Group_Header" xml:space="preserve"><value>Groups</value></data>
+  <data name="Group_Empty" xml:space="preserve"><value>Put connections that belong together in a group, such as an application server and its database.</value></data>
+  <data name="Group_New" xml:space="preserve"><value>New group</value></data>
+  <data name="Group_NewFromSelection" xml:space="preserve"><value>New group with this…</value></data>
+  <data name="Group_AddTo" xml:space="preserve"><value>In group</value></data>
+  <data name="Group_Open" xml:space="preserve"><value>Open group</value></data>
+  <data name="Group_OpenTooltip" xml:space="preserve"><value>Double-click to open the group</value></data>
+  <data name="Group_ShowTooltip" xml:space="preserve"><value>Show the connections in this group</value></data>
+  <data name="Group_Edit" xml:space="preserve"><value>Edit group…</value></data>
+  <data name="Group_DeleteMessage" xml:space="preserve"><value>Delete group "{0}"? The connections in it stay.</value></data>
+  <data name="Group_NewTitle" xml:space="preserve"><value>New group</value></data>
+  <data name="Group_EditTitle" xml:space="preserve"><value>Edit group</value></data>
+  <data name="Group_Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Group_Connections" xml:space="preserve"><value>Connections</value></data>
+  <data name="Group_Search" xml:space="preserve"><value>Search by name, address or folder</value></data>
+  <data name="Group_NoMatch" xml:space="preserve"><value>No connections found.</value></data>
+  <data name="Group_Selected_One" xml:space="preserve"><value>{0} connection selected</value></data>
+  <data name="Group_Selected_Other" xml:space="preserve"><value>{0} connections selected</value></data>
+  <data name="Group_ErrorName" xml:space="preserve"><value>Give the group a name.</value></data>
+  <data name="Group_Status" xml:space="preserve"><value>{0} of {1} connected</value></data>
+  <data name="Group_ClosePanel" xml:space="preserve"><value>Close group panel</value></data>
+  <data name="Group_NoHosts" xml:space="preserve"><value>This group has no connections yet.</value></data>
+  <data name="Group_AddHosts" xml:space="preserve"><value>Add connections</value></data>
+  <data name="Group_ConnectAll" xml:space="preserve"><value>Connect all</value></data>
+  <data name="Group_CloseSessions" xml:space="preserve"><value>Close sessions</value></data>
+  <data name="Group_CloseTitle" xml:space="preserve"><value>Close sessions</value></data>
+  <data name="Group_CloseMessage" xml:space="preserve"><value>Close {0} of group "{1}"?</value></data>
+  <data name="Group_CloseConfirm" xml:space="preserve"><value>Close sessions</value></data>
+  <data name="Update_FieldGroupHosts" xml:space="preserve"><value>Connections</value></data>
+  <data name="Update_ValueNone" xml:space="preserve"><value>None</value></data>
+  <data name="Group_ConnectMany" xml:space="preserve"><value>Connect {0} connections of group "{1}" at once?</value></data>
+  <data name="Group_UseSaved" xml:space="preserve"><value>Your saved password will also be used for "{0}" at {1}. Connect?</value></data>
 </root>

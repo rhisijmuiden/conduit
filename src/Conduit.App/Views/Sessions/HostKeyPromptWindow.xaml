@@ -24,7 +24,7 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <TextBlock Text="{l:Loc HostKey_Host}" Style="{StaticResource MutedText}" Margin="0,0,14,6" />
-                <TextBlock x:Name="HostText" Grid.Column="1" Style="{StaticResource MonoText}" Margin="0,0,0,6" />
+                <TextBlock x:Name="HostText" Grid.Column="1" Style="{StaticResource MonoText}" TextWrapping="Wrap" Margin="0,0,0,6" />
                 <TextBlock Grid.Row="1" Text="{l:Loc HostKey_KeyType}" Style="{StaticResource MutedText}" Margin="0,0,14,6" />
                 <TextBlock x:Name="KeyTypeText" Grid.Row="1" Grid.Column="1" Style="{StaticResource MonoText}" Margin="0,0,0,6" />
                 <TextBlock Grid.Row="2" Text="{l:Loc HostKey_Fingerprint}" Style="{StaticResource MutedText}" Margin="0,0,14,6" />

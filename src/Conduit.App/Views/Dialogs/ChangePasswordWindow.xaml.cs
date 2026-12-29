@@ -2,6 +2,7 @@ using System.Windows;
 using Conduit.App.Localization;
 using Conduit.App.Services;
 using Conduit.App.ViewModels;
+using Conduit.Core.Storage;
 
 namespace Conduit.App.Views.Dialogs;
 
@@ -36,7 +37,8 @@ public partial class ChangePasswordWindow : DialogWindow
             var confirm = SecretText.ToChars(ConfirmInput.SecurePassword);
             var same = SecretText.Equal(next, confirm);
             SecretText.Clear(confirm);
-            if (same)
+            var common = PasswordPolicy.IsTooCommon(next);
+            if (same && !common)
             {
                 Current = SecretText.ToChars(CurrentInput.SecurePassword);
                 New = next;
@@ -44,7 +46,7 @@ public partial class ChangePasswordWindow : DialogWindow
                 return;
             }
             SecretText.Clear(next);
-            error = Loc.Get("Unlock_ErrorMismatch");
+            error = Loc.Get(common ? "Unlock_ErrorCommon" : "Unlock_ErrorMismatch");
         }
 
         ErrorText.Text = error;

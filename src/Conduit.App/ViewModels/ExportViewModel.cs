@@ -112,6 +112,13 @@ public sealed partial class ExportViewModel : ObservableObject
         }
 
         var chars = SecretText.ToChars(password);
+        if (PasswordPolicy.IsTooCommon(chars))
+        {
+            SecretText.Clear(chars);
+            ErrorText = Loc.Get("Unlock_ErrorCommon");
+            return false;
+        }
+
         var confirmChars = SecretText.ToChars(confirm);
         try
         {

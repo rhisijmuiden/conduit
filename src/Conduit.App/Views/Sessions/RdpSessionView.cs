@@ -15,7 +15,7 @@ namespace Conduit.App.Views.Sessions;
 /// Credentials arrive resolved in the request; the control never prompts and nothing is persisted.
 /// The control lives as long as the tab: hidden tabs keep their session.
 /// </summary>
-public sealed class RdpSessionView : SessionViewBase
+public sealed class RdpSessionView : SessionViewBase, ILeavesFullScreen
 {
     private readonly RdpControl _rdp;
     private readonly WindowsFormsHost _host;
@@ -47,6 +47,20 @@ public sealed class RdpSessionView : SessionViewBase
         catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException)
         {
             // Not connected (any more); nothing to do.
+        }
+    }
+
+    /// <summary>A full screen session is a window of its own, so it would stay on top of the lock screen.</summary>
+    public void LeaveFullScreen()
+    {
+        try
+        {
+            if (_rdp.RdpClient is { FullScreen: true } client) client.FullScreen = false;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)   // AxHost throws types of its own
+        {
+            // Could not switch back: end the session rather than leave it readable while locked.
+            DisconnectCore();
         }
     }
 

@@ -2,7 +2,9 @@ using Conduit.Core.Model;
 
 namespace Conduit.Core.Resolution;
 
-public sealed record ResolvedCredential(Credential? Credential, bool MustPrompt, string SourceDescription, Guid? SourceFolderId);
+/// <param name="Kind">Mode of the setting that won. Inherit = nothing is set anywhere.</param>
+public sealed record ResolvedCredential(Credential? Credential, bool MustPrompt, string SourceDescription, Guid? SourceFolderId,
+    CredentialMode Kind = CredentialMode.Inherit);
 
 public sealed record ResolvedGateway(bool Enabled, string? Host, int Port, ResolvedCredential? Credentials, bool BypassForLocal, Guid? SourceFolderId);
 
@@ -46,7 +48,12 @@ public static class ConnectionResolver
         }
         if (host is null)
             throw new KeyNotFoundException($"Host {hostId} not found.");
+        return Resolve(doc, host, path);
+    }
 
+    /// <summary>For callers that already walk the tree. <paramref name="path"/>: folders from the root to the host's parent.</summary>
+    internal static ResolvedConnection Resolve(ConnectionDocument doc, HostEntry host, IReadOnlyList<Folder> path)
+    {
         var credentials = ResolveCredentials(doc, host.Credentials, host.Name, path, startIndex: path.Count - 1, sourceFolderId: null);
         var gateway = host.Protocol == Protocol.Rdp
             ? ResolveGateway(doc, host, path, credentials)
@@ -121,17 +128,17 @@ public static class ConnectionResolver
         switch (current.Mode)
         {
             case CredentialMode.Ask:
-                return new ResolvedCredential(null, true, $"Ask (from {where})", source);
+                return new ResolvedCredential(null, true, $"Ask (from {where})", source, current.Mode);
 
             case CredentialMode.Vault:
                 var slot = current.VaultId is { } vaultId ? doc.FindVaultCredential(vaultId) : null;
                 if (slot is null)
-                    return new ResolvedCredential(null, true, $"Missing vault credential (from {where})", source);
-                return new ResolvedCredential(slot, !slot.HasSecret, $"Vault '{slot.Name}' (from {where})", source);
+                    return new ResolvedCredential(null, true, $"Missing vault credential (from {where})", source, current.Mode);
+                return new ResolvedCredential(slot, !slot.HasSecret, $"Vault '{slot.Name}' (from {where})", source, current.Mode);
 
             case CredentialMode.Custom:
                 var inline = current.Inline;
-                return new ResolvedCredential(inline, inline is null || !inline.HasSecret, $"Custom (on {where})", source);
+                return new ResolvedCredential(inline, inline is null || !inline.HasSecret, $"Custom (on {where})", source, current.Mode);
 
             default:
                 throw new InvalidOperationException($"Unknown credential mode {current.Mode}.");

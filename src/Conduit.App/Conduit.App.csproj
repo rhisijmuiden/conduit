@@ -67,4 +67,8 @@
     <ProjectReference Include="../Conduit.Core/Conduit.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Conduit.App.Tests" />
+  </ItemGroup>
+
 </Project>

@@ -40,6 +40,9 @@ public sealed class ClonerTests
         doc.Settings = null!;
         doc.KnownHosts[0].Fingerprint = null!;
         doc.MasterNodeIds = null!;
+        doc.MasterGroupIds = null!;
+        doc.Groups[0].Name = null!;
+        doc.Groups[0].HostIds = null!;
 
         Assert.Equal(Json(JsonClone(doc)), Json(Cloner.Clone(doc)));
     }

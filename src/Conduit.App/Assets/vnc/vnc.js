@@ -167,7 +167,11 @@ const setCredentials = (m) => {
 
 const set = (m) => {
   if (!rfb) return;
-  if (typeof m.viewOnly === 'boolean') rfb.viewOnly = m.viewOnly;
+  if (typeof m.viewOnly === 'boolean') {
+    // noVNC lets go of held keys on blur, but sends nothing any more once it is view only.
+    if (m.viewOnly && !rfb.viewOnly) window.dispatchEvent(new Event('blur'));
+    rfb.viewOnly = m.viewOnly;
+  }
   if (typeof m.scale === 'boolean') rfb.scaleViewport = m.scale;
 };
 

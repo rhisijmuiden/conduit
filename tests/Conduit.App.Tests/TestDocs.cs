@@ -1,6 +1,7 @@
 using System.IO;
 using Conduit.App.Services;
 using Conduit.Core.Model;
+using Conduit.Core.Sharing;
 using Conduit.Core.Updates;
 
 namespace Conduit.App.Tests;
@@ -22,6 +23,19 @@ internal static class TestDocs
         doc.Root.Folders.Add(acme);
         doc.Vault.Add(slot);
         return doc;
+    }
+
+    /// <summary>Preview of an update that sends the stored password of <see cref="Sample"/> to another address.</summary>
+    public static UpdatePreview RiskyUpdate()
+    {
+        var local = Sample();
+        var master = MasterExport.CreateShareable(local, new ExportOptions());
+        local.MasterDocumentId = master.MasterDocumentId;
+        local.MasterNodeIds = [.. master.MasterNodeIds];
+        master.Root.Folders[0].Hosts[0].Address = "203.0.113.9";
+        master.Root.Folders[0].Hosts.Add(new HostEntry { Name = "srv02", Address = "srv02.acme.example" });
+        master.Root.Folders.Add(new Folder { Name = "Lab" });
+        return MasterExport.PreviewUpdate(local, master);
     }
 
     public static Func<Guid, string?> FolderNames(ConnectionDocument doc) =>

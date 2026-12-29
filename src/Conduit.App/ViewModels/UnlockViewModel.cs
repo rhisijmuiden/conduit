@@ -36,6 +36,10 @@ public sealed partial class UnlockViewModel : ObservableObject
     [ObservableProperty]
     private string? _errorText;
 
+    /// <summary>Why the lock screen shows, when the user did not lock the file themselves.</summary>
+    [ObservableProperty]
+    private string? _noticeText;
+
     [ObservableProperty]
     private bool _isBusy;
 
@@ -49,8 +53,9 @@ public sealed partial class UnlockViewModel : ObservableObject
 
     public string FolderPath => FilePath is null ? string.Empty : Path.GetDirectoryName(FilePath) ?? string.Empty;
 
-    public void ShowOpen(string path)
+    public void ShowOpen(string path, string? notice = null)
     {
+        NoticeText = notice;
         FilePath = path;
         ErrorText = null;
         Mode = UnlockMode.Open;
@@ -122,6 +127,13 @@ public sealed partial class UnlockViewModel : ObservableObject
         }
 
         var chars = SecretText.ToChars(password);
+        if (PasswordPolicy.IsTooCommon(chars))
+        {
+            SecretText.Clear(chars);
+            ErrorText = Loc.Get("Unlock_ErrorCommon");
+            return;
+        }
+
         var confirmChars = SecretText.ToChars(confirm);
         try
         {

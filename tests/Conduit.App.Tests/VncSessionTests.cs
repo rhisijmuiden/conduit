@@ -99,9 +99,9 @@ public class VncSessionTests
 
     private sealed class NoKeys : IHostKeyStore
     {
-        public HostKeyStatus Check(string host, int port, string keyType, string fingerprint, out string? storedFingerprint)
+        public HostKeyStatus? Check(string host, int port, string keyType, string fingerprint, out KnownHost? stored)
         {
-            storedFingerprint = null;
+            stored = null;
             return HostKeyStatus.Unknown;
         }
 
