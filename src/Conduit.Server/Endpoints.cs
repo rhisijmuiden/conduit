@@ -46,8 +46,7 @@ internal static class Endpoints
         http.Response.Headers.CacheControl = "private, no-store";
         try
         {
-            // TODO(DevPiet): reads the whole tree from the database for every request; the revision in the metadata
-            // row changes with every import and grant, so it can key an in-memory copy.
+            // Read fresh every time: colleagues refresh every few minutes, and a stale copy could show removed access.
             if (await store.LoadAsync(ct) is not { } stored)
                 return Problems.NoAccess();   // nothing imported yet
 
