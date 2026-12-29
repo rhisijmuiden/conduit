@@ -5,6 +5,10 @@ using System.Windows.Threading;
 using Conduit.App.Localization;
 using Conduit.App.Services;
 
+// The test classes share one UI thread, language and theme. A test that waits lets the UI thread run other work,
+// so a test of another class could start halfway and switch the language.
+[assembly: Xunit.v3.Parallelization(Mode = Xunit.Sdk.ParallelMode.None)]
+
 namespace Conduit.App.Tests;
 
 /// <summary>
