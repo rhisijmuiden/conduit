@@ -40,7 +40,7 @@ public sealed class VncSessionView : SessionViewBase
         var options = request.Connection.Host.Vnc;
         _strip.ViewOnly = options.ViewOnly;
         _strip.FitToWindow = options.ScaleToFit;
-        _strip.ViewOnlyChanged += (_, _) => _attempt?.Web?.SetViewOnly(_strip.ViewOnly);
+        _strip.ViewOnlyChanged += (_, _) => ApplyViewOnly();
         _strip.FitToWindowChanged += (_, _) => _attempt?.Web?.SetScale(_strip.FitToWindow);
         _strip.CtrlAltDelRequested += (_, _) =>
         {
@@ -60,9 +60,18 @@ public sealed class VncSessionView : SessionViewBase
         ThemeService.ThemeChanged += OnThemeChanged;
         IsVisibleChanged += (_, _) =>
         {
+            ApplyViewOnly();
             if (IsVisible && State == SessionState.Connected) _attempt?.Web?.Focus();
         };
     }
+
+    /// <summary>
+    /// A hidden screen (other tab, lock screen) can still hold the Windows keyboard focus for a moment. What is typed
+    /// then, such as the master password, must not go to the server.
+    /// </summary>
+    private bool RefusesInput => _strip.ViewOnly || !IsVisible;
+
+    private void ApplyViewOnly() => _attempt?.Web?.SetViewOnly(RefusesInput);
 
     protected override bool IsContentVisible(SessionState state) =>
         _attempt?.Web is not null && state is SessionState.Connecting or SessionState.Connected;
@@ -87,6 +96,7 @@ public sealed class VncSessionView : SessionViewBase
         }
         if (!ReferenceEquals(_attempt, attempt)) return;
         _strip.Connected = true;
+        ApplyViewOnly();   // may have changed while connecting
         SetState(SessionState.Connected);
         if (IsVisible) attempt.Web?.Focus();
     }
@@ -166,6 +176,9 @@ public sealed class VncSessionView : SessionViewBase
                             mayAnswer;   // never save a VNC password over an account
             var message = emptySlot ? Loc.Format("Prompt_SlotMessage", stored!.Name)
                 : Loc.Get(needsUsername ? "Prompt_Message" : mayAnswer ? "Vnc_PasswordPrompt" : "Vnc_PasswordPromptAccount");
+            // The name of a host says nothing about where the password goes; the address does.
+            var address = DisplayText.Clean($"{request.Connection.Address}:{request.Connection.Port}", 500);
+            message += $"\n\n{Loc.Format("Prompt_Address", address)}";
             var dialog = new CredentialPromptWindow(Loc.Format("Prompt_ConnectionTitle", Title), message, stored,
                 canSaveToVault: emptySlot, passwordOnly: !needsUsername);
             if (ShowDialog(dialog, ct) != true || dialog.Result is not { } answer) return null;
@@ -199,28 +212,24 @@ public sealed class VncSessionView : SessionViewBase
     internal static string AccountName(Credential credential) =>
         string.IsNullOrWhiteSpace(credential.Domain) ? credential.Username ?? string.Empty : $"{credential.Domain}\\{credential.Username}";
 
-    /// <summary>Trusted before, or asks. UI thread.</summary>
+    /// <summary>Trusted before, or asks. False while the file is locked: nothing can be checked then. UI thread.</summary>
     private bool VerifyServer(string host, int port, VncServerIdentity identity, CancellationToken ct)
     {
-        var status = _hostKeys.Check(host, port, identity.KeyType, identity.Fingerprint, out var stored);
+        if (_hostKeys.Check(host, port, identity.KeyType, identity.Fingerprint, out var stored) is not { } status) return false;
         if (status == HostKeyStatus.Trusted) return true;
 
-        // Another kind of identity than the one we trust is a change too, not a first meeting.
-        var known = status == HostKeyStatus.Mismatch ? stored : KnownIdentity(_hostKeys, host, port);
-        var prompt = new HostKeyPromptWindow($"{host}:{port}", identity.KeyType, identity.Fingerprint, known);
+        var prompt = new HostKeyPromptWindow($"{host}:{port}", identity.KeyType, identity.Fingerprint, stored);
         ShowDialog(prompt, ct);
         if (prompt.Decision == HostKeyDecision.Trust) _hostKeys.Trust(host, port, identity.KeyType, identity.Fingerprint);
         return prompt.Decision != HostKeyDecision.Cancel;
     }
 
-    /// <summary>Fingerprint of an identity this server had when the user trusted it, or null.</summary>
-    internal static string? KnownIdentity(IHostKeyStore store, string host, int port)
-    {
-        foreach (var type in (string[])[VncServerIdentity.X509, VncServerIdentity.Rsa])
-            if (store.Check(host, port, type, string.Empty, out var stored) != HostKeyStatus.Unknown)
-                return stored ?? string.Empty;
-        return null;
-    }
+    /// <summary>
+    /// Is any identity stored for this server? A stored key of any type is enough for that answer. Also true while the
+    /// file is locked, so a server without an identity is never accepted without a question.
+    /// </summary>
+    internal static bool HasKnownIdentity(IHostKeyStore store, string host, int port) =>
+        store.Check(host, port, VncServerIdentity.X509, string.Empty, out _) != HostKeyStatus.Unknown;
 
     private static bool ConfirmDanger(string titleKey, string message, string confirmKey, CancellationToken ct)
     {
@@ -365,7 +374,7 @@ public sealed class VncSessionView : SessionViewBase
             try
             {
                 using var ownTimeout = _timeout.Pause();   // the page load has its own limit
-                await web.InitializeAsync(_view._strip.ViewOnly, _view._strip.FitToWindow, Loc.Format("Vnc_ScreenName", _view.Title));
+                await web.InitializeAsync(_view.RefusesInput, _view._strip.FitToWindow, Loc.Format("Vnc_ScreenName", _view.Title));
             }
             catch (Exception ex) when (ex is WebView2RuntimeNotFoundException or TimeoutException or System.Runtime.InteropServices.COMException)
             {
@@ -413,7 +422,7 @@ public sealed class VncSessionView : SessionViewBase
                     _clipboard.PutLocal(text);
             };
             web.PasteRequested += () =>
-                Web?.Paste(SharesClipboard && _view.State == SessionState.Connected ? _clipboard.TakeLocal() : null);
+                Web?.Paste(SharesClipboard && _view.IsVisible && _view.State == SessionState.Connected ? _clipboard.TakeLocal() : null);
             web.Crashed += () => End(new ScreenUnavailableException(new InvalidOperationException(Loc.Get("Vnc_ScreenCrashed"))));
             return web;
         }
@@ -517,7 +526,7 @@ public sealed class VncSessionView : SessionViewBase
             AskAsync(token => ConfirmDanger("Vnc_ExposedTitle", Loc.Format("Vnc_ExposedMessage", $"{Host}:{Port}"), "Vnc_ExposedConfirm", token), ct);
 
         public Task<bool> ConfirmNoIdentityAsync(CancellationToken ct) => AskAsync(token =>
-            KnownIdentity(_view._hostKeys, Host, Port) is null ||
+            !HasKnownIdentity(_view._hostKeys, Host, Port) ||
             ConfirmDanger("Vnc_NoIdentityTitle", Loc.Format("Vnc_NoIdentityMessage", $"{Host}:{Port}"), "Vnc_NoIdentityConfirm", token), ct);
 
         /// <summary>Runs a question on the UI thread while the connect timeout stands still.</summary>

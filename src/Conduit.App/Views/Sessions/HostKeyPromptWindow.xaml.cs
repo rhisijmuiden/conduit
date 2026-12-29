@@ -1,6 +1,8 @@
 using System.Windows;
 using Conduit.App.Localization;
+using Conduit.App.Services;
 using Conduit.App.Views.Dialogs;
+using Conduit.Core.Model;
 
 namespace Conduit.App.Views.Sessions;
 
@@ -12,22 +14,23 @@ public enum HostKeyDecision { Cancel, ConnectOnce, Trust }
 /// </summary>
 public partial class HostKeyPromptWindow : DialogWindow
 {
-    public HostKeyPromptWindow(string hostAndPort, string keyType, string fingerprint, string? storedFingerprint)
+    public HostKeyPromptWindow(string hostAndPort, string keyType, string fingerprint, KnownHost? stored)
     {
         InitializeComponent();
-        var mismatch = storedFingerprint is not null;
+        var mismatch = stored is not null;
+        var otherType = stored is not null && stored.KeyType != keyType;
         Title = Loc.Get(mismatch ? "HostKey_MismatchTitle" : "HostKey_UnknownTitle");
-        MessageText.Text = Loc.Format(mismatch ? "HostKey_MismatchMessage" : "HostKey_UnknownMessage", hostAndPort);
-        HostText.Text = hostAndPort;
-        KeyTypeText.Text = keyType;
+        MessageText.Text = Loc.Format(otherType ? "HostKey_OtherTypeMessage" : mismatch ? "HostKey_MismatchMessage" : "HostKey_UnknownMessage", DisplayText.Clean(hostAndPort, 500));
+        HostText.Text = DisplayText.Clean(hostAndPort, 500);
+        KeyTypeText.Text = DisplayText.Clean(keyType);
         FingerprintText.Text = "SHA256:" + fingerprint;
 
-        if (mismatch)
+        if (stored is not null)
         {
             MismatchPill.Visibility = Visibility.Visible;
             StoredLabel.Visibility = Visibility.Visible;
             StoredText.Visibility = Visibility.Visible;
-            StoredText.Text = "SHA256:" + storedFingerprint;
+            StoredText.Text = $"{DisplayText.Clean(stored.KeyType)}\nSHA256:{stored.Fingerprint}";
             TrustButton.Content = Loc.Get("HostKey_Replace");
             TrustButton.SetResourceReference(StyleProperty, "DangerButton");
             TrustButton.IsDefault = false;

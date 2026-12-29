@@ -222,7 +222,7 @@ public class BehaviourTests
     }
 
     /// <summary>Waits for a task on the UI thread while its continuations keep running.</summary>
-    private static void Wait(Task task)
+    internal static void Wait(Task task)
     {
         var frame = new DispatcherFrame();
         task.ContinueWith(_ => frame.Continue = false, TaskScheduler.Default);
@@ -230,7 +230,7 @@ public class BehaviourTests
         task.GetAwaiter().GetResult();
     }
 
-    private static T Wait<T>(Task<T> task)
+    internal static T Wait<T>(Task<T> task)
     {
         Wait((Task)task);
         return task.Result;

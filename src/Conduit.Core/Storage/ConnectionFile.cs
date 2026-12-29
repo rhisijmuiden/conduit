@@ -56,8 +56,19 @@ public static class ConnectionFile
         if (masterPassword.IsEmpty)
             throw new ArgumentException("Master password must not be empty.", nameof(masterPassword));
 
-        var bytes = await Task.Run(() => Encrypt(doc, masterPassword, kdf), ct).ConfigureAwait(false);
-        await WriteAtomicAsync(path, bytes, ct).ConfigureAwait(false);
+        // Own copies, taken before the first await: the caller can edit the document, or lock and wipe the password,
+        // while the key is derived. A wiped password would encrypt the file with a key nobody knows.
+        var snapshot = Cloner.Clone(doc);
+        var password = masterPassword.ToArray();
+        try
+        {
+            var bytes = await Task.Run(() => Encrypt(snapshot, password, kdf), ct).ConfigureAwait(false);
+            await WriteAtomicAsync(path, bytes, ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            Array.Clear(password);
+        }
     }
 
     public static async Task<ConnectionDocument> LoadAsync(string path, ReadOnlyMemory<char> masterPassword, CancellationToken ct = default)

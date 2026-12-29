@@ -12,6 +12,10 @@
   <data name="ChangePassword_WrongCurrent" xml:space="preserve"><value>Het huidige masterwachtwoord klopt niet. Er is niets gewijzigd.</value></data>
   <data name="Channel_Production" xml:space="preserve"><value>Productie</value></data>
   <data name="Channel_Test" xml:space="preserve"><value>Test</value></data>
+  <data name="AutoLock_Notice" xml:space="preserve"><value>Conduit heeft zichzelf vergrendeld. Je wijzigingen zijn opgeslagen.</value></data>
+  <data name="AutoLock_NoticeSessions" xml:space="preserve"><value>Conduit heeft zichzelf vergrendeld. Je wijzigingen zijn opgeslagen en na het ontgrendelen heb je {0} terug.</value></data>
+  <data name="AutoLock_FailedTitle" xml:space="preserve"><value>Bestand niet vergrendeld</value></data>
+  <data name="AutoLock_Failed" xml:space="preserve"><value>Conduit kon {0} niet automatisch vergrendelen, omdat je laatste wijzigingen niet opgeslagen konden worden. Sla het bestand op en vergrendel het zelf.</value></data>
   <data name="Common_Cancel" xml:space="preserve"><value>Annuleren</value></data>
   <data name="Common_Close" xml:space="preserve"><value>Sluiten</value></data>
   <data name="Common_Continue" xml:space="preserve"><value>Doorgaan</value></data>
@@ -34,6 +38,8 @@
   <data name="Empty_Body" xml:space="preserve"><value>Dubbelklik op een host in de lijst, of druk op Ctrl+K en typ de naam. Sessies openen als tabbladen, RDP, SSH en VNC naast elkaar.</value></data>
   <data name="Empty_QuickConnect" xml:space="preserve"><value>Host zoeken</value></data>
   <data name="Empty_Title" xml:space="preserve"><value>Geen open sessies</value></data>
+  <data name="Error_Title" xml:space="preserve"><value>Er ging iets mis</value></data>
+  <data name="Error_Message" xml:space="preserve"><value>Er is een onverwachte fout opgetreden ({0}). Sla je bestand op en start Conduit opnieuw.</value></data>
   <data name="Export_DefaultName" xml:space="preserve"><value>{0} master.cdx</value></data>
   <data name="Export_Done" xml:space="preserve"><value>Geëxporteerd naar {0}. Stuur het bestand en het exportwachtwoord apart.</value></data>
   <data name="Export_EmptySlots" xml:space="preserve"><value>Credentials als lege vakjes</value></data>
@@ -72,6 +78,7 @@
   <data name="HostKey_KeyType" xml:space="preserve"><value>Sleuteltype</value></data>
   <data name="HostKey_MismatchMessage" xml:space="preserve"><value>De hostsleutel van {0} wijkt af van de sleutel die je eerder vertrouwde. Iemand kan de verbinding onderscheppen, of de server is opnieuw geïnstalleerd. Ga alleen verder als je weet waarom de sleutel is veranderd.</value></data>
   <data name="HostKey_MismatchPill" xml:space="preserve"><value>Sleutel gewijzigd</value></data>
+  <data name="HostKey_OtherTypeMessage" xml:space="preserve"><value>{0} biedt een ander type hostsleutel aan dan de sleutel die je eerder vertrouwde. Iemand kan de verbinding onderscheppen, of de server is aangepast of opnieuw geïnstalleerd. Ga alleen verder als je weet waarom de sleutel is veranderd.</value></data>
   <data name="HostKey_MismatchTitle" xml:space="preserve"><value>Hostsleutel gewijzigd</value></data>
   <data name="HostKey_Replace" xml:space="preserve"><value>Sleutel vervangen en verbinden</value></data>
   <data name="HostKey_StoredFingerprint" xml:space="preserve"><value>Eerder vertrouwd</value></data>
@@ -79,7 +86,6 @@
   <data name="HostKey_UnknownMessage" xml:space="preserve"><value>Dit is de eerste verbinding met {0}. Controleer of de vingerafdruk overeenkomt met de server voordat je hem vertrouwt.</value></data>
   <data name="HostKey_UnknownTitle" xml:space="preserve"><value>Onbekende hostsleutel</value></data>
   <data name="Import_Apply" xml:space="preserve"><value>Bijwerken</value></data>
-  <data name="Import_Confirm" xml:space="preserve"><value>Mappen en hosts worden toegevoegd, bijgewerkt of verwijderd zodat ze gelijk zijn aan het masterbestand. Je eigen credentials blijven staan.</value></data>
   <data name="Import_PasswordMessage" xml:space="preserve"><value>Vul het exportwachtwoord van {0} in. Je collega deelt dat apart.</value></data>
   <data name="Import_PasswordTitle" xml:space="preserve"><value>Wachtwoord masterbestand</value></data>
   <data name="Import_Result" xml:space="preserve"><value>{0} toegevoegd, {1} bijgewerkt, {2} verwijderd. {3} om in te vullen op de pagina Credentialkluis.</value></data>
@@ -115,6 +121,7 @@
   <data name="Nav_Info" xml:space="preserve"><value>Info en updates</value></data>
   <data name="Nav_Settings" xml:space="preserve"><value>Instellingen</value></data>
   <data name="Nav_Vault" xml:space="preserve"><value>Credentialkluis</value></data>
+  <data name="Prompt_Address" xml:space="preserve"><value>Adres: {0}</value></data>
   <data name="Prompt_ConnectionTitle" xml:space="preserve"><value>Aanmelden bij {0}</value></data>
   <data name="Prompt_GatewayTitle" xml:space="preserve"><value>Aanmelden bij gateway {0}</value></data>
   <data name="Prompt_Message" xml:space="preserve"><value>Vul het account voor deze verbinding in. Het wordt alleen voor deze sessie gebruikt.</value></data>
@@ -226,6 +233,13 @@
   <data name="Settings_Language" xml:space="preserve"><value>Taal</value></data>
   <data name="Settings_LanguageDutch" xml:space="preserve"><value>Nederlands</value></data>
   <data name="Settings_LanguageEnglish" xml:space="preserve"><value>English</value></data>
+  <data name="Settings_LockWithWindows" xml:space="preserve"><value>Vergrendelen samen met Windows</value></data>
+  <data name="Settings_LockWithWindowsHint" xml:space="preserve"><value>Ook als je van gebruiker wisselt of de pc in slaapstand gaat. Open sessies blijven verbonden.</value></data>
+  <data name="Settings_LockIdle" xml:space="preserve"><value>Vergrendelen zonder activiteit</value></data>
+  <data name="Settings_LockIdleHint" xml:space="preserve"><value>Na deze tijd zonder toetsenbord of muis op deze pc. Open sessies blijven verbonden.</value></data>
+  <data name="Settings_LockIdleNever" xml:space="preserve"><value>Nooit</value></data>
+  <data name="Settings_LockIdleMinutes_One" xml:space="preserve"><value>Na {0} minuut</value></data>
+  <data name="Settings_LockIdleMinutes_Other" xml:space="preserve"><value>Na {0} minuten</value></data>
   <data name="Settings_LanguageHint" xml:space="preserve"><value>Wijzigt meteen, opnieuw starten is niet nodig.</value></data>
   <data name="Settings_Reopen" xml:space="preserve"><value>Laatste bestand openen bij starten</value></data>
   <data name="Settings_ReopenHint" xml:space="preserve"><value>Conduit vraagt nog steeds om het masterwachtwoord.</value></data>
@@ -242,6 +256,7 @@
   <data name="Ssh_KeyInvalid" xml:space="preserve"><value>De private key kon niet worden gelezen: {0}</value></data>
   <data name="Ssh_NoUsername" xml:space="preserve"><value>Er is geen gebruikersnaam ingesteld voor deze host. Kies een credential bij de eigenschappen.</value></data>
   <data name="Ssh_PressEnter" xml:space="preserve"><value>Druk op Enter om opnieuw te verbinden.</value></data>
+  <data name="Ssh_ServerAsksHint" xml:space="preserve"><value>Deze vraag komt van de server, niet van Conduit. Vul hier nooit je masterwachtwoord in.</value></data>
   <data name="Ssh_ServerAsks" xml:space="preserve"><value>De server vraagt: {0}</value></data>
   <data name="Ssh_TerminalFailed" xml:space="preserve"><value>De terminal kon niet worden gestart: {0}</value></data>
   <data name="Ssh_Timeout" xml:space="preserve"><value>De server reageerde niet op tijd.</value></data>
@@ -285,6 +300,37 @@
   <data name="Tree_Rename" xml:space="preserve"><value>Naam wijzigen</value></data>
   <data name="Tree_RenameBox" xml:space="preserve"><value>Nieuwe naam</value></data>
   <data name="Tree_Resize" xml:space="preserve"><value>Zijbalk breder of smaller maken</value></data>
+  <data name="Update_Summary" xml:space="preserve"><value>{0} toegevoegd, {1} bijgewerkt, {2} verwijderd</value></data>
+  <data name="Update_Review_One" xml:space="preserve"><value>Controleer {0} wijziging voordat je bijwerkt</value></data>
+  <data name="Update_Review_Other" xml:space="preserve"><value>Controleer {0} wijzigingen voordat je bijwerkt</value></data>
+  <data name="Update_ReviewHint" xml:space="preserve"><value>Deze wijzigingen bepalen welke server je opgeslagen wachtwoord krijgt of bij je lokale schijven kan. Herken je er een niet, vraag het dan eerst aan je collega.</value></data>
+  <data name="Update_Reviewed" xml:space="preserve"><value>Ik heb deze wijzigingen gecontroleerd en ze kloppen</value></data>
+  <data name="Update_KeepsCredentials" xml:space="preserve"><value>Je eigen credentials blijven staan.</value></data>
+  <data name="Update_NoChanges" xml:space="preserve"><value>Geen wijzigingen in mappen en hosts.</value></data>
+  <data name="Update_ChangesName" xml:space="preserve"><value>Wijzigingen in het masterbestand</value></data>
+  <data name="Update_KindAdded" xml:space="preserve"><value>Toegevoegd</value></data>
+  <data name="Update_KindUpdated" xml:space="preserve"><value>Bijgewerkt</value></data>
+  <data name="Update_KindRemoved" xml:space="preserve"><value>Verwijderd</value></data>
+  <data name="Update_KindAffected" xml:space="preserve"><value>Gewijzigd via de map</value></data>
+  <data name="Update_WarnCredential" xml:space="preserve"><value>Gebruikt je opgeslagen credential: {0}</value></data>
+  <data name="Update_WarnDrives" xml:space="preserve"><value>Deze server kan bij je lokale schijven</value></data>
+  <data name="Update_FieldName" xml:space="preserve"><value>Naam</value></data>
+  <data name="Update_FieldFolder" xml:space="preserve"><value>Map</value></data>
+  <data name="Update_FieldDestination" xml:space="preserve"><value>Adres</value></data>
+  <data name="Update_FieldProtocol" xml:space="preserve"><value>Protocol</value></data>
+  <data name="Update_FieldCredential" xml:space="preserve"><value>Credential</value></data>
+  <data name="Update_FieldGatewayBypass" xml:space="preserve"><value>Gateway overslaan voor lokale adressen</value></data>
+  <data name="Update_FieldClipboard" xml:space="preserve"><value>Klembord gedeeld</value></data>
+  <data name="Update_FieldGateway" xml:space="preserve"><value>Gateway</value></data>
+  <data name="Update_FieldGatewayCredential" xml:space="preserve"><value>Gateway-credential</value></data>
+  <data name="Update_FieldLocalDrives" xml:space="preserve"><value>Lokale schijven gedeeld</value></data>
+  <data name="Update_FieldOther" xml:space="preserve"><value>Overige instellingen</value></data>
+  <data name="Update_ValueInherit" xml:space="preserve"><value>Van de bovenliggende map</value></data>
+  <data name="Update_ValueAsk" xml:space="preserve"><value>Vragen bij verbinden</value></data>
+  <data name="Update_ValueOnNode" xml:space="preserve"><value>Hier ingesteld</value></data>
+  <data name="Update_ValueNotSet" xml:space="preserve"><value>Niet ingesteld</value></data>
+  <data name="Update_ValueOff" xml:space="preserve"><value>Uit</value></data>
+  <data name="Update_ValueOn" xml:space="preserve"><value>Aan</value></data>
   <data name="Tree_Root" xml:space="preserve"><value>Hoogste niveau</value></data>
   <data name="Unlock_Back" xml:space="preserve"><value>Terug</value></data>
   <data name="Unlock_ConfirmPassword" xml:space="preserve"><value>Herhaal wachtwoord</value></data>
@@ -292,6 +338,7 @@
   <data name="Unlock_CreateFile" xml:space="preserve"><value>Nieuw bestand maken</value></data>
   <data name="Unlock_CreateHint" xml:space="preserve"><value>Gebruik een lange wachtwoordzin. Een vergeten masterwachtwoord kan niemand herstellen.</value></data>
   <data name="Unlock_CreateTitle" xml:space="preserve"><value>Verbindingsbestand maken</value></data>
+  <data name="Unlock_ErrorCommon" xml:space="preserve"><value>Dit wachtwoord is makkelijk te raden. Kies iets minder gangbaars, bijvoorbeeld een paar willekeurige woorden.</value></data>
   <data name="Unlock_ErrorCorrupt" xml:space="preserve"><value>Dit is geen Conduit-bestand, of het is beschadigd.</value></data>
   <data name="Unlock_ErrorEmpty" xml:space="preserve"><value>Vul het masterwachtwoord in.</value></data>
   <data name="Unlock_ErrorIo" xml:space="preserve"><value>Het bestand kon niet worden gelezen: {0}</value></data>

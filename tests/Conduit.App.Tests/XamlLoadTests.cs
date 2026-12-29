@@ -6,6 +6,7 @@ using Conduit.App.Views;
 using Conduit.App.Views.Dialogs;
 using Conduit.App.Views.Sessions;
 using Conduit.Core.Model;
+using Conduit.Core.Sharing;
 
 namespace Conduit.App.Tests;
 
@@ -89,8 +90,11 @@ public class XamlLoadTests
             Build(new PropertiesWindow(new PropertiesViewModel(doc, newHost, names, isNew: true)));
             Build(new PropertiesWindow(new PropertiesViewModel(doc, acme.Hosts[0], names, isNew: false)));
             Build(new PropertiesWindow(new PropertiesViewModel(doc, acme, names, isNew: false)));
-            Build(new HostKeyPromptWindow("srv01:22", "ssh-ed25519", "AAAA", storedFingerprint: null));
-            Build(new HostKeyPromptWindow("srv01:22", "ssh-ed25519", "AAAA", storedFingerprint: "BBBB"));
+            foreach (var preview in new[] { TestDocs.RiskyUpdate(), new UpdatePreview(new MergeResult(0, 0, 0, 0), []) })
+                Build(new UpdateOverviewWindow(new UpdateOverviewViewModel(preview, "acme.cdx")));
+            Build(new HostKeyPromptWindow("srv01:22", "ssh-ed25519", "AAAA", stored: null));
+            Build(new HostKeyPromptWindow("srv01:22", "rsa-sha2-512", "AAAA", stored: new KnownHost { KeyType = "ssh-ed25519", Fingerprint = "BBBB" }));
+            Build(new HostKeyPromptWindow("srv01:22", "ssh-ed25519", "AAAA", stored: new KnownHost { KeyType = "ssh-ed25519", Fingerprint = "BBBB" }));
         });
     }
 

@@ -38,13 +38,27 @@ public partial class UnlockView : UserControl
         Dispatcher.InvokeAsync(() =>
         {
             ClearPasswords();
-            switch (Vm?.Mode)
-            {
-                case UnlockMode.Open: OpenPassword.Focus(); break;
-                case UnlockMode.Create: CreatePassword.Focus(); break;
-                default: CreateButton.Focus(); break;
-            }
+            FocusInput();
         }, DispatcherPriority.Input);
+    }
+
+    /// <summary>
+    /// The window became active while locked. Windows gives the keyboard back to the control that had it before, which
+    /// can be a hidden session: the password must be typed here, not there.
+    /// </summary>
+    public void TakeFocus() => Dispatcher.InvokeAsync(() =>
+    {
+        if (IsVisible && !IsKeyboardFocusWithin) FocusInput();
+    }, DispatcherPriority.Input);
+
+    private void FocusInput()
+    {
+        switch (Vm?.Mode)
+        {
+            case UnlockMode.Open: OpenPassword.Focus(); break;
+            case UnlockMode.Create: CreatePassword.Focus(); break;
+            default: CreateButton.Focus(); break;
+        }
     }
 
     private void ClearPasswords()

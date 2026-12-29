@@ -141,12 +141,13 @@ public partial class VncTests
     {
         var doc = new ConnectionDocument();
         var store = new DocumentHostKeyStore(() => doc, () => { });
-        Assert.Null(VncSessionView.KnownIdentity(store, "srv01", 5900));
-        doc.TrustHostKey("srv01", 5900, "ssh-ed25519", "AAAA");
-        Assert.Null(VncSessionView.KnownIdentity(store, "srv01", 5900));
+        Assert.False(VncSessionView.HasKnownIdentity(store, "srv01", 5900));
         doc.TrustHostKey("srv01", 5900, VncServerIdentity.Rsa, "BBBB");
-        Assert.Equal("BBBB", VncSessionView.KnownIdentity(store, "srv01", 5900));
-        Assert.Null(VncSessionView.KnownIdentity(store, "srv01", 5901));
+        Assert.True(VncSessionView.HasKnownIdentity(store, "srv01", 5900));
+        Assert.False(VncSessionView.HasKnownIdentity(store, "srv01", 5901));
+        doc.TrustHostKey("srv01", 5900, VncServerIdentity.X509, "CCCC");
+        Assert.True(VncSessionView.HasKnownIdentity(store, "srv01", 5900));
+        Assert.True(VncSessionView.HasKnownIdentity(new DocumentHostKeyStore(() => null, () => { }), "srv01", 5901));   // locked
     }
 
     [Fact]
@@ -231,7 +232,7 @@ public partial class VncTests
                 Assert.NotNull(pill.Tag);
             }
             Build(new CredentialPromptWindow("Title", "Message", null, canSaveToVault: false, passwordOnly: true));
-            Build(new HostKeyPromptWindow("srv01:5900", VncServerIdentity.X509, "AAAA", storedFingerprint: null));
+            Build(new HostKeyPromptWindow("srv01:5900", VncServerIdentity.X509, "AAAA", stored: null));
             WpfApp.Use(ThemeService.Dark, "en");
         });
     }

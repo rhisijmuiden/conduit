@@ -21,7 +21,9 @@ public partial class ExportWindow : DialogWindow
 
     private async void Export_Click(object sender, RoutedEventArgs e)
     {
-        if (await _vm.ExportAsync(PasswordInput.SecurePassword, ConfirmInput.SecurePassword))
+        var done = await _vm.ExportAsync(PasswordInput.SecurePassword, ConfirmInput.SecurePassword);
+        if (!IsVisible) return;   // closed meanwhile (auto-lock); DialogResult would throw
+        if (done)
             DialogResult = true;
         else if (_vm.ErrorText is not null)
             PasswordInput.Focus();
