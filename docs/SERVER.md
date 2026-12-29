@@ -4,6 +4,12 @@ Gives colleagues one shared set of folders, hosts and RD Gateway settings. Every
 sees only the folders their groups may see. **The server never holds a password or key**: everyone fills in their own
 accounts in Conduit. In this version the folders and access rights are loaded with commands on the server.
 
+**Quick start** on Debian 13 or Ubuntu 24.04, for example in a Proxmox container: clone this repository and run
+`install/install-server.sh conduit.example.com` as root. It installs PostgreSQL and .NET, builds the server and runs it as a
+service with the settings page on. Run it again after `git pull` to update. It starts with a self-signed certificate:
+replace `/etc/conduit/https.pem` and `https.key`, because Conduit refuses a certificate the PC does not trust. After that only
+step 1 and the settings page (step 3) are left.
+
 Needs the ASP.NET Core 10 runtime and PostgreSQL 14 or newer (tested with 16).
 
 ## 1. Entra ID
