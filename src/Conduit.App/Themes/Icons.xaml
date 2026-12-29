@@ -21,6 +21,7 @@
     <Geometry x:Key="Icon.Settings">M4 6 H13 M17 6 H20 M15 4 V8 M4 12 H7 M11 12 H20 M9 10 V14 M4 18 H15 M19 18 H20 M17 16 V20</Geometry>
     <Geometry x:Key="Icon.Info">M3 12 A9 9 0 1 0 21 12 A9 9 0 1 0 3 12 Z M12 16 V11 M12 8 V8.01</Geometry>
     <Geometry x:Key="Icon.Lock">M5 11 H19 V21 H5 Z M8 11 V7 A4 4 0 0 1 16 7 V11</Geometry>
+    <Geometry x:Key="Icon.LockOpen">M5 11 H19 V21 H5 Z M8 11 V7 A4 4 0 0 1 15.5 5</Geometry>
     <Geometry x:Key="Icon.Eye">M2 12 C4.5 7 8 5 12 5 C16 5 19.5 7 22 12 C19.5 17 16 19 12 19 C8 19 4.5 17 2 12 Z M9 12 A3 3 0 1 0 15 12 A3 3 0 1 0 9 12 Z</Geometry>
     <Geometry x:Key="Icon.EyeOff">M2 12 C4.5 7 8 5 12 5 C16 5 19.5 7 22 12 C19.5 17 16 19 12 19 C8 19 4.5 17 2 12 Z M9 12 A3 3 0 1 0 15 12 A3 3 0 1 0 9 12 Z M3 3 L21 21</Geometry>
     <Geometry x:Key="Icon.Trash">M4 7 H20 M10 11 V17 M14 11 V17 M6 7 L7 20 H17 L18 7 M9 7 V4 H15 V7</Geometry>
@@ -33,6 +34,7 @@
     <Geometry x:Key="Icon.File">M6 3 H14 L19 8 V21 H6 Z M14 3 V8 H19</Geometry>
     <Geometry x:Key="Icon.Save">M5 4 H16 L20 8 V20 H5 Z M8 4 V9 H15 V4 M8 20 V14 H16 V20</Geometry>
     <Geometry x:Key="Icon.Shield">M12 3 L20 6 V12 C20 16.5 16.6 20 12 21 C7.4 20 4 16.5 4 12 V6 Z</Geometry>
+    <Geometry x:Key="Icon.ShieldAlert">M12 3 L20 6 V12 C20 16.5 16.6 20 12 21 C7.4 20 4 16.5 4 12 V6 Z M12 8 V12.5 M12 16 V16.01</Geometry>
     <Geometry x:Key="Icon.Power">M12 3 V12 M6.3 6.3 A8 8 0 1 0 17.7 6.3</Geometry>
     <Geometry x:Key="Icon.Users">M5 20 C5 16.7 7.7 15 10 15 C12.3 15 15 16.7 15 20 M7 9 A3 3 0 1 0 13 9 A3 3 0 1 0 7 9 Z M16 11 A2.5 2.5 0 1 0 16 6 M17 15 C19 15.4 20 17 20 20</Geometry>
     <Geometry x:Key="Icon.Display">M3 5 H21 V17 H3 Z M7 21 H17</Geometry>

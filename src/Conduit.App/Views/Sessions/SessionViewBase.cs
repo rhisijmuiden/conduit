@@ -68,8 +68,8 @@ public abstract class SessionViewBase : UserControl, ISessionView
         Request = request;
         LastError = null;
         _connectCts?.Dispose();
-        _connectCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        var token = _connectCts.Token;   // Dispose may null the source while we wait
+        var cts = _connectCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        var token = cts.Token;   // Dispose may null the source while we wait
         SetState(SessionState.Connecting);
         try
         {
@@ -78,11 +78,12 @@ public abstract class SessionViewBase : UserControl, ISessionView
         }
         catch (OperationCanceledException)
         {
-            if (!_disposed) SetState(SessionState.Disconnected);
+            // Not when a quick reconnect already started the next attempt.
+            if (!_disposed && ReferenceEquals(_connectCts, cts)) SetState(SessionState.Disconnected);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            if (!_disposed) Fail(DescribeError(ex));
+            if (!_disposed && ReferenceEquals(_connectCts, cts)) Fail(DescribeError(ex));
         }
     }
 
