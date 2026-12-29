@@ -226,6 +226,14 @@ public sealed partial class MainViewModel
         return IsCurrent(document);
     }
 
+    /// <summary>Asks about the accounts this host uses, when that is still needed. False when the user cancelled.</summary>
+    private async Task<bool> CheckAccountsAsync(DocumentSession document, Guid hostId)
+    {
+        if (document.Document.FindHost(hostId) is null) return true;
+        var accounts = AccountDestinations.Unchecked(document.Document, ConnectionResolver.Resolve(document.Document, hostId));
+        return accounts.Count == 0 || await CheckAccountsAsync(document, accounts);
+    }
+
     /// <summary>Nothing changed on the server.</summary>
     private async Task KeepTreeAsync(DocumentSession document, ServerLink link, ServerStatusViewModel status, string account)
     {

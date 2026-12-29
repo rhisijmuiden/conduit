@@ -754,6 +754,29 @@ public sealed class ServerFlowTests : IDisposable
         Assert.Equal("own-pw", vm.CurrentDocument!.Vault[0].Password);
     });
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Connect_all_asks_once_about_the_account(bool accept) => WpfApp.Run(() =>
+    {
+        _server.Master.Root.Folders[0].Hosts.Add(new HostEntry { Name = "srv03", Address = "srv03.acme.example" });
+        var vm = Linked();
+        FillAccount(vm);
+        _dialogs.UseAccounts = accept;
+        var hosts = vm.CurrentDocument!.EnumerateHosts().Select(h => h.Host.Id).ToList();
+        vm.CurrentDocument!.Groups.Add(new ConnectionGroup { Name = "All", HostIds = hosts });
+        vm.MarkDirty();
+        Wait(vm.SaveCommand.ExecuteAsync(null));
+        Assert.True(Wait(vm.AutoLockAsync()));
+        Unlock(vm);
+        vm.ShowGroupCommand.Execute(Assert.Single(vm.Groups));
+        Wait(vm.ConnectGroupCommand.ExecuteAsync(null));
+
+        Assert.Single(_dialogs.AccountChecks);
+        Assert.Equal(accept ? hosts.Count : 0, _sessions.Created.Count);
+        Assert.All(vm.Sessions, t => Assert.Equal(vm.Groups[0].Id, t.GroupId));
+    });
+
     [Fact]
     public void Unusual_addresses_come_first_in_the_account_list() => WpfApp.Run(() =>
     {

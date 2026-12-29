@@ -58,11 +58,19 @@ public sealed record NodeChange(
 /// </param>
 public sealed record CredentialRename(Guid Id, string Before, string After, bool NeedsReview);
 
+/// <summary>A group that is added, removed, renamed or gets other connections. Never changes how a host connects.</summary>
+/// <param name="Before">Names of the connections in it, null for an added group.</param>
+/// <param name="After">Names of the connections in it, null for a removed group.</param>
+public sealed record GroupChange(
+    Guid Id, string Name, string? OldName, NodeChangeKind Kind, IReadOnlyList<string>? Before, IReadOnlyList<string>? After);
+
 /// <param name="Totals">What <see cref="MasterExport.UpdateFromMaster"/> will report.</param>
 /// <param name="Changes">Changes that need a review first, then in tree order.</param>
 public sealed record UpdatePreview(MergeResult Totals, IReadOnlyList<NodeChange> Changes)
 {
     public IReadOnlyList<CredentialRename> RenamedCredentials { get; init; } = [];
+
+    public IReadOnlyList<GroupChange> Groups { get; init; } = [];
 
     public int ReviewCount => Changes.Count(c => c.NeedsReview) + RenamedCredentials.Count(c => c.NeedsReview);
 }
@@ -110,6 +118,7 @@ internal static class UpdatePreviewBuilder
             RenamedCredentials = oldSlots.Values
                 .Where(c => newSlots.TryGetValue(c.Id, out var now) && now.Name != c.Name)
                 .Select(c => new CredentialRename(c.Id, c.Name, newSlots[c.Id].Name, c.HasSecret)).ToList(),
+            Groups = CompareGroups(before, after, oldHosts, newHosts),
         };
 
         void AddFolder(Placed<Folder>? previous, Placed<Folder> current)
@@ -208,6 +217,31 @@ internal static class UpdatePreviewBuilder
             CredentialMode.Custom => new ChangeValue(ChangeValueKind.OnNode),
             _ => new ChangeValue(ChangeValueKind.NotSet),
         };
+    }
+
+    private static List<GroupChange> CompareGroups(ConnectionDocument before, ConnectionDocument after,
+        Dictionary<Guid, Placed<HostEntry>> oldHosts, Dictionary<Guid, Placed<HostEntry>> newHosts)
+    {
+        var changes = new List<GroupChange>();
+        var old = new Dictionary<Guid, ConnectionGroup>();
+        foreach (var group in before.Groups) old.TryAdd(group.Id, group);
+        foreach (var group in after.Groups)
+        {
+            var now = Names(group, newHosts);
+            if (!old.Remove(group.Id, out var was))
+                changes.Add(new GroupChange(group.Id, group.Name, null, NodeChangeKind.Added, null, now));
+            else if (was.Name != group.Name || !Members(was, oldHosts).SequenceEqual(Members(group, newHosts)))
+                changes.Add(new GroupChange(group.Id, group.Name, was.Name, NodeChangeKind.Updated, Names(was, oldHosts), now));
+        }
+        foreach (var group in before.Groups.Where(g => old.Remove(g.Id)))
+            changes.Add(new GroupChange(group.Id, group.Name, null, NodeChangeKind.Removed, Names(group, oldHosts), null));
+        return changes;
+
+        static IEnumerable<Guid> Members(ConnectionGroup group, Dictionary<Guid, Placed<HostEntry>> hosts) =>
+            group.HostIds.Where(hosts.ContainsKey).Distinct();
+
+        static List<string> Names(ConnectionGroup group, Dictionary<Guid, Placed<HostEntry>> hosts) =>
+            Members(group, hosts).Select(id => hosts[id].Node.Name).ToList();
     }
 
     private static void Compare(List<FieldChange> fields, ChangedField field, ChangeValue? before, ChangeValue after, bool? same = null)

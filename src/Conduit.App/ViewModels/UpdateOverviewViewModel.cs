@@ -46,9 +46,35 @@ public sealed class UpdateChangeRow
         Fields = [new UpdateFieldRow(Loc.Get("Update_FieldName"), Name, DisplayText.Clean(rename.After))];
     }
 
+    public UpdateChangeRow(GroupChange change)
+    {
+        IsGroup = true;
+        Name = DisplayText.Clean(change.Name);
+        Path = string.Empty;
+        Kind = change.Kind;
+        KindText = Loc.Get(change.Kind switch
+        {
+            NodeChangeKind.Added => "Update_KindAdded",
+            NodeChangeKind.Removed => "Update_KindRemoved",
+            _ => "Update_KindUpdated",
+        });
+        var fields = new List<UpdateFieldRow>();
+        if (change.OldName is { } old && old != change.Name)
+            fields.Add(new UpdateFieldRow(Loc.Get("Update_FieldName"), DisplayText.Clean(old), Name));
+        if (change.Before is null || change.After is null || !change.Before.SequenceEqual(change.After))
+            fields.Add(new UpdateFieldRow(Loc.Get("Update_FieldGroupHosts"), Names(change.Before), Names(change.After)));
+        Fields = fields;
+
+        static string? Names(IReadOnlyList<string>? names) => names is null ? null
+            : names.Count == 0 ? Loc.Get("Update_ValueNone")
+            : DisplayText.Clean(string.Join(", ", names.Select(n => DisplayText.Clean(n))), 1000);
+    }
+
     public bool NeedsReview { get; }
 
     public bool IsCredential { get; }
+
+    public bool IsGroup { get; }
 
     public bool IsFolder { get; }
 
@@ -106,6 +132,7 @@ public sealed partial class UpdateOverviewViewModel : ObservableObject
         SummaryText = Loc.Format("Update_Summary", t.Added, t.Updated, t.Removed);
         ReviewCount = preview.ReviewCount;
         Changes = preview.Changes.Select(c => new UpdateChangeRow(c))
+            .Concat(preview.Groups.Select(g => new UpdateChangeRow(g)))
             .Concat(preview.RenamedCredentials.Select(r => new UpdateChangeRow(r)))
             .OrderBy(c => c.NeedsReview ? 0 : 1).ToList();   // stable sort
     }

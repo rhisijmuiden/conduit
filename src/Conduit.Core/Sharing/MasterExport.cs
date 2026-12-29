@@ -25,6 +25,7 @@ public static class MasterExport
     /// <summary>Limits for a master file, far above real use, so a crafted one cannot freeze the app.</summary>
     internal const int MaxNodes = 50_000;
     internal const int MaxVault = 5_000;
+    internal const int MaxGroups = 5_000;
 
     /// <summary>
     /// Deep copy without secrets. Every vault credential becomes an empty slot (same Id + Name; Username/Domain only
@@ -62,8 +63,15 @@ public static class MasterExport
             }
         }
 
+        var exportedHosts = export.EnumerateHosts().Select(x => x.Host.Id).ToHashSet();
+        foreach (var group in export.Groups)
+            group.HostIds.RemoveAll(id => !exportedHosts.Contains(id));
+
         if (options.FolderIds is not null)
         {
+            // The name of a group can say something about hosts that are not shared.
+            export.Groups.RemoveAll(g => g.HostIds.Count == 0);
+
             // Only keep slots that the exported part still uses.
             var used = AllRefs(export.Root).Where(r => r.Mode == CredentialMode.Vault && r.VaultId is not null)
                 .Select(r => r.VaultId!.Value).ToHashSet();
@@ -76,6 +84,7 @@ public static class MasterExport
         }
 
         export.MasterNodeIds = AllNodeIds(export.Root).ToList();
+        export.MasterGroupIds = export.Groups.Select(g => g.Id).ToList();
         return export;
     }
 
@@ -97,7 +106,7 @@ public static class MasterExport
     /// ones (match by Id), removes nodes deleted in master. Nodes the user added locally (not known from a previous
     /// master, see <see cref="ConnectionDocument.MasterNodeIds"/>) are kept under their old parent, or the root if that
     /// parent is gone. Local vault secrets are kept (slot matched by Id, name updated); new slots are added empty;
-    /// local-only slots are kept.
+    /// local-only slots are kept. Groups follow the same rules, see <see cref="MergeGroups"/>.
     /// </summary>
     /// <exception cref="InvalidOperationException">The file belongs to another master.</exception>
     /// <exception cref="CorruptFileException">The master file is damaged or crafted.</exception>
@@ -162,6 +171,7 @@ public static class MasterExport
         }
 
         local.Root = newRoot;
+        MergeGroups(local, master, masterNodes.Keys);
 
         int newSlots = 0;
         var localVault = new Dictionary<Guid, Credential>(local.Vault.Count);
@@ -195,6 +205,36 @@ public static class MasterExport
         bool IsLocalOnly(Guid id) => id != local.Root.Id && !masterNodes.ContainsKey(id) && !previousMasterIds.Contains(id);
     }
 
+    /// <summary>
+    /// The master decides on its own groups and which of its hosts are in them. Kept: groups the user made, and the
+    /// user's own hosts in a master group. Call after the folder tree was merged.
+    /// </summary>
+    private static void MergeGroups(ConnectionDocument local, ConnectionDocument master, IReadOnlyCollection<Guid> masterNodeIds)
+    {
+        var known = local.EnumerateHosts().Select(x => x.Host.Id).ToHashSet();
+        var ownHosts = known.Except(masterNodeIds).ToHashSet();
+        var previousMasterIds = local.MasterGroupIds.ToHashSet();
+        var localGroups = new Dictionary<Guid, ConnectionGroup>();
+        foreach (var group in local.Groups)
+            localGroups.TryAdd(group.Id, group);
+
+        var merged = new List<ConnectionGroup>();
+        foreach (var masterGroup in master.Groups)
+        {
+            var group = Cloner.Clone(masterGroup);
+            if (localGroups.Remove(group.Id, out var old))
+                group.HostIds.AddRange(old.HostIds.Where(ownHosts.Contains));
+            merged.Add(group);
+        }
+        var own = local.Groups.Where(g => localGroups.ContainsKey(g.Id) && !previousMasterIds.Contains(g.Id)).ToList();
+        foreach (var group in local.Server is null ? merged.Concat(own) : merged)   // on a server, a host comes back with the access to it
+            group.HostIds = group.HostIds.Where(known.Contains).Distinct().ToList();
+        merged.AddRange(own);
+
+        local.Groups = merged;
+        local.MasterGroupIds = master.Groups.Select(g => g.Id).ToList();
+    }
+
     /// <summary>Removes all matching nodes below the folder. Local-only nodes inside them have their own place in the merge.</summary>
     private static void Prune(Folder folder, Func<Guid, bool> remove)
     {
@@ -226,6 +266,12 @@ public static class MasterExport
             throw new CorruptFileException("The master file is incomplete.");
         if (master.Vault.Count > MaxVault)
             throw new CorruptFileException("The master file is too large.");
+        if (master.Groups is null || master.Groups.Any(g => g?.HostIds is null))
+            throw new CorruptFileException("The master file is incomplete.");
+        if (master.Groups.Count > MaxGroups || master.Groups.Sum(g => (long)g.HostIds.Count) > MaxNodes)
+            throw new CorruptFileException("The master file is too large.");
+        if (master.Groups.DistinctBy(g => g.Id).Count() != master.Groups.Count)
+            throw new CorruptFileException("The master file contains the same id twice.");
         var ids = new HashSet<Guid>();
         Check(master.Root);
 

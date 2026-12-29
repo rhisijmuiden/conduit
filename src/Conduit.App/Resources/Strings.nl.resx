@@ -47,7 +47,7 @@
   <data name="Export_Export" xml:space="preserve"><value>Exporteren</value></data>
   <data name="Export_FoldersHeading" xml:space="preserve"><value>Mappen</value></data>
   <data name="Export_FoldersHint" xml:space="preserve"><value>Kies de mappen die je deelt. Standaard zijn ze allemaal gekozen.</value></data>
-  <data name="Export_FoldersHosts" xml:space="preserve"><value>Mappen en hosts</value></data>
+  <data name="Export_FoldersHosts" xml:space="preserve"><value>Mappen, hosts en groepen</value></data>
   <data name="Export_Gateways" xml:space="preserve"><value>RD Gateway-instellingen</value></data>
   <data name="Export_IncludeHeading" xml:space="preserve"><value>Meenemen</value></data>
   <data name="Export_Intro" xml:space="preserve"><value>Maak een masterbestand voor collega's. Daarin staan je mappen, hosts en gatewayinstellingen. Credentials worden lege, benoemde vakjes die elke collega één keer invult.</value></data>
@@ -308,7 +308,7 @@
   <data name="Update_ReviewHint" xml:space="preserve"><value>Deze wijzigingen bepalen welke server je wachtwoord krijgt of bij je lokale schijven kan. Herken je er een niet, vraag het dan eerst aan je collega.</value></data>
   <data name="Update_Reviewed" xml:space="preserve"><value>Ik heb deze wijzigingen gecontroleerd en ze kloppen</value></data>
   <data name="Update_KeepsCredentials" xml:space="preserve"><value>Je eigen credentials blijven staan.</value></data>
-  <data name="Update_NoChanges" xml:space="preserve"><value>Geen wijzigingen in mappen en hosts.</value></data>
+  <data name="Update_NoChanges" xml:space="preserve"><value>Geen wijzigingen in mappen, hosts en groepen.</value></data>
   <data name="Update_ChangesName" xml:space="preserve"><value>Wijzigingen in het masterbestand</value></data>
   <data name="Update_KindAdded" xml:space="preserve"><value>Toegevoegd</value></data>
   <data name="Update_KindUpdated" xml:space="preserve"><value>Bijgewerkt</value></data>
@@ -502,4 +502,36 @@
   <data name="Account_CheckGateway" xml:space="preserve"><value>Gateway: {0}</value></data>
   <data name="Account_CheckListName" xml:space="preserve"><value>Hosts die dit account gebruiken</value></data>
   <data name="Account_CheckUse" xml:space="preserve"><value>Account gebruiken</value></data>
+  <data name="Group_Header" xml:space="preserve"><value>Groepen</value></data>
+  <data name="Group_Empty" xml:space="preserve"><value>Zet verbindingen die bij elkaar horen in een groep, zoals een applicatieserver en de database.</value></data>
+  <data name="Group_New" xml:space="preserve"><value>Nieuwe groep</value></data>
+  <data name="Group_NewFromSelection" xml:space="preserve"><value>Nieuwe groep hiermee…</value></data>
+  <data name="Group_AddTo" xml:space="preserve"><value>In groep</value></data>
+  <data name="Group_Open" xml:space="preserve"><value>Groep openen</value></data>
+  <data name="Group_OpenTooltip" xml:space="preserve"><value>Dubbelklik om de groep te openen</value></data>
+  <data name="Group_ShowTooltip" xml:space="preserve"><value>Toon de verbindingen in deze groep</value></data>
+  <data name="Group_Edit" xml:space="preserve"><value>Groep bewerken…</value></data>
+  <data name="Group_DeleteMessage" xml:space="preserve"><value>Groep "{0}" verwijderen? De verbindingen erin blijven bestaan.</value></data>
+  <data name="Group_NewTitle" xml:space="preserve"><value>Nieuwe groep</value></data>
+  <data name="Group_EditTitle" xml:space="preserve"><value>Groep bewerken</value></data>
+  <data name="Group_Name" xml:space="preserve"><value>Naam</value></data>
+  <data name="Group_Connections" xml:space="preserve"><value>Verbindingen</value></data>
+  <data name="Group_Search" xml:space="preserve"><value>Zoek op naam, adres of map</value></data>
+  <data name="Group_NoMatch" xml:space="preserve"><value>Geen verbindingen gevonden.</value></data>
+  <data name="Group_Selected_One" xml:space="preserve"><value>{0} verbinding gekozen</value></data>
+  <data name="Group_Selected_Other" xml:space="preserve"><value>{0} verbindingen gekozen</value></data>
+  <data name="Group_ErrorName" xml:space="preserve"><value>Geef de groep een naam.</value></data>
+  <data name="Group_Status" xml:space="preserve"><value>{0} van {1} verbonden</value></data>
+  <data name="Group_ClosePanel" xml:space="preserve"><value>Groepsblok sluiten</value></data>
+  <data name="Group_NoHosts" xml:space="preserve"><value>Deze groep heeft nog geen verbindingen.</value></data>
+  <data name="Group_AddHosts" xml:space="preserve"><value>Verbindingen toevoegen</value></data>
+  <data name="Group_ConnectAll" xml:space="preserve"><value>Alles verbinden</value></data>
+  <data name="Group_CloseSessions" xml:space="preserve"><value>Sessies sluiten</value></data>
+  <data name="Group_CloseTitle" xml:space="preserve"><value>Sessies sluiten</value></data>
+  <data name="Group_CloseMessage" xml:space="preserve"><value>{0} van groep "{1}" sluiten?</value></data>
+  <data name="Group_CloseConfirm" xml:space="preserve"><value>Sessies sluiten</value></data>
+  <data name="Update_FieldGroupHosts" xml:space="preserve"><value>Verbindingen</value></data>
+  <data name="Update_ValueNone" xml:space="preserve"><value>Geen</value></data>
+  <data name="Group_ConnectMany" xml:space="preserve"><value>{0} verbindingen van groep "{1}" tegelijk openen?</value></data>
+  <data name="Group_UseSaved" xml:space="preserve"><value>Je opgeslagen wachtwoord wordt ook gebruikt voor "{0}" op {1}. Verbinden?</value></data>
 </root>

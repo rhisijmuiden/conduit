@@ -84,6 +84,9 @@
                                                         <DataTrigger Binding="{Binding IsFolder}" Value="True">
                                                             <Setter Property="Data" Value="{StaticResource Icon.Folder}" />
                                                         </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IsGroup}" Value="True">
+                                                            <Setter Property="Data" Value="{StaticResource Icon.Group}" />
+                                                        </DataTrigger>
                                                         <DataTrigger Binding="{Binding IsCredential}" Value="True">
                                                             <Setter Property="Data" Value="{StaticResource Icon.Key}" />
                                                         </DataTrigger>

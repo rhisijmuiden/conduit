@@ -45,6 +45,7 @@ public sealed partial class MainViewModel : ObservableObject
         Sessions.CollectionChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(HasSessions));
+            ArrangeTabs();
             UpdateConnectedFlags();
         };
         Loc.LanguageChanged += (_, _) =>
@@ -53,6 +54,7 @@ public sealed partial class MainViewModel : ObservableObject
             OnPropertyChanged(nameof(DocumentSummaryText));
             OnPropertyChanged(nameof(ReadOnlyText));
             ServerStatus?.RefreshText();
+            foreach (var group in Groups) group.RefreshText();
         };
     }
 
@@ -71,7 +73,8 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsLocked), nameof(CanEditTree))]
     [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(SaveAndCloseVaultCommand), nameof(SaveAsCommand), nameof(ChangeMasterPasswordCommand), nameof(LockCommand),
-        nameof(ExportCommand), nameof(ImportFromMasterCommand), nameof(NewFolderCommand), nameof(NewHostCommand))]
+        nameof(ExportCommand), nameof(ImportFromMasterCommand), nameof(NewFolderCommand), nameof(NewHostCommand),
+        nameof(NewGroupCommand), nameof(EditGroupCommand), nameof(DeleteGroupCommand))]
     private bool _isUnlocked;
 
     public bool IsLocked => !IsUnlocked;
@@ -360,6 +363,7 @@ public sealed partial class MainViewModel : ObservableObject
             var connected = Sessions.Count(t => t.IsConnected);
             _lockedWithSessions = Sessions.Count > 0 ? (document.FilePath, document.Document.DocumentId) : null;
             var path = document.FilePath;
+            _openGroupBeforeLock = OpenGroup?.Id;
             ForgetDocument();
             Unlock.ShowOpen(path, connected == 0
                 ? Loc.Get("AutoLock_Notice")
@@ -537,9 +541,11 @@ public sealed partial class MainViewModel : ObservableObject
             case Folder f: parentModel.Folders.Remove(f); break;
             case HostEntry h: parentModel.Hosts.Remove(h); break;
         }
+        _document.Document.RemoveFromGroups(node.SelfAndDescendants().Where(n => n.IsHost).Select(n => n.Id).ToHashSet());
         (node.Parent?.Children ?? RootNodes).Remove(node);
         SelectedNode = null;
         MarkDirty();
+        RebuildGroups();
         OnPropertyChanged(nameof(DocumentSummaryText));
     }
 
@@ -564,7 +570,8 @@ public sealed partial class MainViewModel : ObservableObject
 
     // ---------------- sessions ----------------
 
-    public async Task ConnectAsync(TreeNodeViewModel node)
+    /// <param name="group">The group it is opened from. Without one it joins the open group when it is part of that.</param>
+    public async Task ConnectAsync(TreeNodeViewModel node, GroupViewModel? group = null)
     {
         if (_document is null || node.Host is not { } host) return;
         var doc = _document.Document;
@@ -589,7 +596,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (AccountDestinations.Unchecked(doc, resolved) is { Count: > 0 } accounts)
         {
             // Saving gives a server refresh room to change the host, so look everything up again.
-            if (await CheckAccountsAsync(_document, accounts)) await ConnectAsync(node);
+            if (await CheckAccountsAsync(_document, accounts)) await ConnectAsync(node, group);
             return;
         }
 
@@ -637,6 +644,7 @@ public sealed partial class MainViewModel : ObservableObject
         var view = _sessionFactory.Create(request);
         var tab = new SessionTabViewModel(view, request, FolderName);
         tab.StateChangedOnUi += (_, _) => UpdateConnectedFlags();
+        tab.SetGroup(group ?? (OpenGroup is { } open && open.Contains(host.Id) ? open : null));
         Sessions.Add(tab);
         ActivateSession(tab);
 
@@ -694,6 +702,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         foreach (var s in Sessions) s.IsActive = ReferenceEquals(s, value);
         if (value is not null) CurrentPage = ShellPage.Sessions;
+        FollowActiveSession(value);
     }
 
     [RelayCommand]
@@ -701,12 +710,12 @@ public sealed partial class MainViewModel : ObservableObject
     {
         tab ??= ActiveSession;
         if (tab is null || IsLocked) return;   // Ctrl+W still arrives on the lock screen
-        var index = Sessions.IndexOf(tab);
+        var wasActive = ReferenceEquals(ActiveSession, tab);   // the tab strip clears its selection when the tab goes
+        var index = Tabs.IndexOf(tab);
         tab.Session.Disconnect();
         Sessions.Remove(tab);
         tab.Dispose();
-        if (ReferenceEquals(ActiveSession, tab))
-            ActiveSession = Sessions.Count == 0 ? null : Sessions[Math.Min(index, Sessions.Count - 1)];
+        if (wasActive) ActiveSession = NeighbourOf(index, tab.GroupId);
     }
 
     [RelayCommand]
@@ -717,9 +726,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void CycleSession(int delta)
     {
-        if (Sessions.Count == 0 || IsLocked) return;
-        var i = ActiveSession is null ? 0 : Sessions.IndexOf(ActiveSession);
-        ActivateSession(Sessions[(i + delta + Sessions.Count) % Sessions.Count]);
+        if (Tabs.Count == 0 || IsLocked) return;
+        var i = ActiveSession is null ? 0 : Tabs.IndexOf(ActiveSession);
+        ActivateSession(Tabs[(i + delta + Tabs.Count) % Tabs.Count]);
     }
 
     /// <summary>Runs on every session state change: one pass over the sessions, one over the tree.</summary>
@@ -732,6 +741,7 @@ public sealed partial class MainViewModel : ObservableObject
         foreach (var node in AllNodes())
             if (node.IsHost)
                 node.IsConnected = connected.Contains(node.Id);
+        UpdateGroupState();
     }
 
     // ---------------- shell ----------------
@@ -798,6 +808,8 @@ public sealed partial class MainViewModel : ObservableObject
         ServerStatus = session.Document.Server is { } link ? new ServerStatusViewModel(link, _server.Clock) : null;
         Vault = new VaultViewModel(session.Document, _dialogs, MarkDirty);
         RebuildTree();
+        OpenGroup = FindGroup(_openGroupBeforeLock);
+        _openGroupBeforeLock = null;
         IsDirty = false;
         IsUnlocked = true;
         CurrentPage = ShellPage.Sessions;
@@ -848,6 +860,9 @@ public sealed partial class MainViewModel : ObservableObject
     {
         QuickQuery = string.Empty;   // also closes the result list
         RootNodes.Clear();
+        Groups.Clear();
+        OpenGroup = null;
+        SelectedGroup = null;
         SelectedNode = null;
         Vault = null;
         CloseServerStatus();
@@ -954,6 +969,7 @@ public sealed partial class MainViewModel : ObservableObject
             for (var p = sel.Parent; p is not null; p = p.Parent) p.IsExpanded = true;
             sel.IsSelected = true;
         }
+        RebuildGroups();
         UpdateConnectedFlags();
         OnPropertyChanged(nameof(DocumentSummaryText));
     }

@@ -152,6 +152,7 @@ public class XamlLoadTests
             Build(new CredentialPromptWindow("Title", "Message", doc.Vault[0], canSaveToVault: true));
             Build(new CredentialPromptWindow("Title", "Message", doc.Vault[0], canSaveToVault: true, askDomain: false));
             Build(new ExportWindow(new ExportViewModel(doc, "acme.cdx", new DialogService())));
+            Build(new GroupWindow(new GroupEditViewModel(doc, new ConnectionGroup { Name = "Webshop", HostIds = [newHost.Id] }, isNew: false)));
             Build(new InfoWindow(new InfoViewModel(new FakeUpdates(), TestDocs.TempSettings())));
             Build(new MessageDialog("Title", "Message", "OK", "No", "Cancel", danger: true));
             Build(new PasswordPromptWindow("Title", "Message"));

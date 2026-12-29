@@ -215,6 +215,23 @@ public class RemoteTests
     public void An_ordinary_address_is_accepted(string address) => Assert.True(HostAddress.IsReadable(address));
 
     [Fact]
+    public void Own_group_keeps_a_host_that_comes_back()
+    {
+        var s = new Sample();
+        var local = Linked(s);
+        local.Server = new ServerLink();
+        var id = s.Dc01.Id;
+        local.Groups.Add(new ConnectionGroup { Name = "Mine", HostIds = [id] });
+        s.Dc01.Id = Guid.NewGuid();   // the server no longer shares the old one
+        ServerSync.Apply(local, Shared(s));
+        Assert.Null(local.FindHost(id));
+        s.Dc01.Id = id;
+        ServerSync.Apply(local, Shared(s));
+        Assert.NotNull(local.FindHost(id));
+        Assert.Equal([id], Assert.Single(local.Groups).HostIds);
+    }
+
+    [Fact]
     public void Foreign_letters_show_what_the_network_uses()
     {
         var s = new Sample();

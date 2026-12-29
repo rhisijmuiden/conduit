@@ -47,7 +47,7 @@
   <data name="Export_Export" xml:space="preserve"><value>Export</value></data>
   <data name="Export_FoldersHeading" xml:space="preserve"><value>Folders</value></data>
   <data name="Export_FoldersHint" xml:space="preserve"><value>Select the folders to share. All are selected by default.</value></data>
-  <data name="Export_FoldersHosts" xml:space="preserve"><value>Folders and hosts</value></data>
+  <data name="Export_FoldersHosts" xml:space="preserve"><value>Folders, hosts and groups</value></data>
   <data name="Export_Gateways" xml:space="preserve"><value>RD Gateway settings</value></data>
   <data name="Export_IncludeHeading" xml:space="preserve"><value>Include</value></data>
   <data name="Export_Intro" xml:space="preserve"><value>Make a master file for colleagues. It holds your folders, hosts and gateway settings. Credentials become named empty slots that each colleague fills in once.</value></data>
@@ -308,7 +308,7 @@
   <data name="Update_ReviewHint" xml:space="preserve"><value>These changes decide which server gets your password or can reach your local drives. If you do not recognize one, ask your colleague first.</value></data>
   <data name="Update_Reviewed" xml:space="preserve"><value>I checked these changes and they are right</value></data>
   <data name="Update_KeepsCredentials" xml:space="preserve"><value>Your own credentials stay as they are.</value></data>
-  <data name="Update_NoChanges" xml:space="preserve"><value>No changes in folders and hosts.</value></data>
+  <data name="Update_NoChanges" xml:space="preserve"><value>No changes in folders, hosts and groups.</value></data>
   <data name="Update_ChangesName" xml:space="preserve"><value>Changes in the master file</value></data>
   <data name="Update_KindAdded" xml:space="preserve"><value>Added</value></data>
   <data name="Update_KindUpdated" xml:space="preserve"><value>Updated</value></data>
@@ -502,4 +502,36 @@
   <data name="Account_CheckGateway" xml:space="preserve"><value>Gateway: {0}</value></data>
   <data name="Account_CheckListName" xml:space="preserve"><value>Hosts that use this account</value></data>
   <data name="Account_CheckUse" xml:space="preserve"><value>Use account</value></data>
+  <data name="Group_Header" xml:space="preserve"><value>Groups</value></data>
+  <data name="Group_Empty" xml:space="preserve"><value>Put connections that belong together in a group, such as an application server and its database.</value></data>
+  <data name="Group_New" xml:space="preserve"><value>New group</value></data>
+  <data name="Group_NewFromSelection" xml:space="preserve"><value>New group with this…</value></data>
+  <data name="Group_AddTo" xml:space="preserve"><value>In group</value></data>
+  <data name="Group_Open" xml:space="preserve"><value>Open group</value></data>
+  <data name="Group_OpenTooltip" xml:space="preserve"><value>Double-click to open the group</value></data>
+  <data name="Group_ShowTooltip" xml:space="preserve"><value>Show the connections in this group</value></data>
+  <data name="Group_Edit" xml:space="preserve"><value>Edit group…</value></data>
+  <data name="Group_DeleteMessage" xml:space="preserve"><value>Delete group "{0}"? The connections in it stay.</value></data>
+  <data name="Group_NewTitle" xml:space="preserve"><value>New group</value></data>
+  <data name="Group_EditTitle" xml:space="preserve"><value>Edit group</value></data>
+  <data name="Group_Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Group_Connections" xml:space="preserve"><value>Connections</value></data>
+  <data name="Group_Search" xml:space="preserve"><value>Search by name, address or folder</value></data>
+  <data name="Group_NoMatch" xml:space="preserve"><value>No connections found.</value></data>
+  <data name="Group_Selected_One" xml:space="preserve"><value>{0} connection selected</value></data>
+  <data name="Group_Selected_Other" xml:space="preserve"><value>{0} connections selected</value></data>
+  <data name="Group_ErrorName" xml:space="preserve"><value>Give the group a name.</value></data>
+  <data name="Group_Status" xml:space="preserve"><value>{0} of {1} connected</value></data>
+  <data name="Group_ClosePanel" xml:space="preserve"><value>Close group panel</value></data>
+  <data name="Group_NoHosts" xml:space="preserve"><value>This group has no connections yet.</value></data>
+  <data name="Group_AddHosts" xml:space="preserve"><value>Add connections</value></data>
+  <data name="Group_ConnectAll" xml:space="preserve"><value>Connect all</value></data>
+  <data name="Group_CloseSessions" xml:space="preserve"><value>Close sessions</value></data>
+  <data name="Group_CloseTitle" xml:space="preserve"><value>Close sessions</value></data>
+  <data name="Group_CloseMessage" xml:space="preserve"><value>Close {0} of group "{1}"?</value></data>
+  <data name="Group_CloseConfirm" xml:space="preserve"><value>Close sessions</value></data>
+  <data name="Update_FieldGroupHosts" xml:space="preserve"><value>Connections</value></data>
+  <data name="Update_ValueNone" xml:space="preserve"><value>None</value></data>
+  <data name="Group_ConnectMany" xml:space="preserve"><value>Connect {0} connections of group "{1}" at once?</value></data>
+  <data name="Group_UseSaved" xml:space="preserve"><value>Your saved password will also be used for "{0}" at {1}. Connect?</value></data>
 </root>

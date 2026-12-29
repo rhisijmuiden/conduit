@@ -68,6 +68,8 @@ public class DialogService
     public virtual bool ShowProperties(PropertiesViewModel vm) =>
         new PropertiesWindow(vm) { Owner = Owner }.ShowDialog() == true;
 
+    public bool ShowGroup(GroupEditViewModel vm) => new GroupWindow(vm) { Owner = Owner }.ShowDialog() == true;
+
     public void ShowExport(ExportViewModel vm) => new ExportWindow(vm) { Owner = Owner }.ShowDialog();
 
     /// <summary>Shows what an update from a master file changes. True = apply it.</summary>
