@@ -5,7 +5,7 @@ using Conduit.Core.Model;
 
 namespace Conduit.App.ViewModels;
 
-/// <summary>A group in the sidebar and in the group panel. Rebuilt together with the connection tree.</summary>
+/// <summary>A group in the sidebar and in the group bar. Rebuilt together with the connection tree.</summary>
 public sealed partial class GroupViewModel : ObservableObject
 {
     public GroupViewModel(ConnectionGroup model, IEnumerable<TreeNodeViewModel> hosts)
@@ -55,7 +55,7 @@ public sealed partial class GroupViewModel : ObservableObject
     public void RefreshText() => OnPropertyChanged(nameof(StatusText));
 }
 
-/// <summary>One connection in the group panel.</summary>
+/// <summary>One connection in the group bar.</summary>
 public sealed partial class GroupHostViewModel(TreeNodeViewModel node) : ObservableObject
 {
     public TreeNodeViewModel Node { get; } = node;

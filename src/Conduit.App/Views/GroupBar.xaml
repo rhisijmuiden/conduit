@@ -1,0 +1,174 @@
+<UserControl x:Class="Conduit.App.Views.GroupBar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             xmlns:c="clr-namespace:Conduit.App.Controls"
+             xmlns:l="clr-namespace:Conduit.App.Localization"
+             xmlns:vm="clr-namespace:Conduit.App.ViewModels"
+             d:DataContext="{d:DesignInstance Type=vm:MainViewModel}"
+             Height="42" Focusable="False">
+    <UserControl.Resources>
+        <!-- one connection: click switches to its session, or connects -->
+        <Style x:Key="ConnectionChip" TargetType="Button" BasedOn="{StaticResource ButtonBaseStyle}">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingInset}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource Text2Brush}" />
+            <Setter Property="FontWeight" Value="Normal" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Height" Value="30" />
+            <Setter Property="Padding" Value="8,0,10,0" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding HasSession}" Value="True">
+                    <Setter Property="Padding" Value="8,0,30,0" />   <!-- room for the close button -->
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource SelectionBrush}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource SelectionRingBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="StateDot" TargetType="Ellipse">
+            <Setter Property="Fill" Value="{DynamicResource MutedBrush}" />
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Setter Property="ToolTip" Value="{l:Loc Status_Disconnected}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding HasSession}" Value="True">
+                    <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="Connected">
+                    <Setter Property="Fill" Value="{DynamicResource SuccessBrush}" />
+                    <Setter Property="ToolTip" Value="{l:Loc Status_Connected}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="Connecting">
+                    <Setter Property="Fill" Value="{DynamicResource WarningBrush}" />
+                    <Setter Property="ToolTip" Value="{l:Loc Status_Connecting}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="Failed">
+                    <Setter Property="Fill" Value="{DynamicResource DangerBrush}" />
+                    <Setter Property="ToolTip" Value="{l:Loc Status_Failed}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <Border Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1">
+        <Border.ContextMenu>
+            <ContextMenu x:Name="GroupMenu">
+                <MenuItem Header="{l:Loc Group_ConnectAll}" Command="{Binding ConnectGroupCommand}" IsEnabled="{Binding OpenGroup.CanConnectAll, FallbackValue=False}">
+                    <MenuItem.Icon><c:Icon Data="{StaticResource Icon.Play}" /></MenuItem.Icon>
+                </MenuItem>
+                <MenuItem Header="{l:Loc Group_CloseSessions}" Command="{Binding CloseGroupSessionsCommand}" IsEnabled="{Binding OpenGroup.HasSessions, FallbackValue=False}">
+                    <MenuItem.Icon><c:Icon Data="{StaticResource Icon.Close}" /></MenuItem.Icon>
+                </MenuItem>
+                <Separator />
+                <MenuItem Header="{l:Loc Group_Edit}" Command="{Binding EditGroupCommand}" CommandParameter="{Binding OpenGroup}">
+                    <MenuItem.Icon><c:Icon Data="{StaticResource Icon.Edit}" /></MenuItem.Icon>
+                </MenuItem>
+            </ContextMenu>
+        </Border.ContextMenu>
+        <DockPanel Margin="8,0">
+            <!-- name of the group, opens the menu -->
+            <Button x:Name="NameButton" DockPanel.Dock="Left" Style="{StaticResource GhostButton}" MinHeight="0" Height="30" Padding="8,0" Margin="0,0,6,0"
+                    Click="NameButton_Click" AutomationProperties.Name="{Binding OpenGroup.Name}" ToolTip="{Binding OpenGroup.StatusText}">
+                <StackPanel Orientation="Horizontal">
+                    <c:Icon Data="{StaticResource Icon.Group}" Width="14" Height="14" Margin="0,0,7,0" Foreground="{DynamicResource AccentTextBrush}" />
+                    <TextBlock Text="{Binding OpenGroup.Name}" FontWeight="SemiBold" MaxWidth="160" TextTrimming="CharacterEllipsis"
+                               Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" />
+                    <c:Icon Data="{StaticResource Icon.ChevronDown}" Width="11" Height="11" Margin="6,1,0,0" Foreground="{DynamicResource MutedBrush}" />
+                </StackPanel>
+            </Button>
+
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">
+                <!-- only when the connections do not fit -->
+                <StackPanel x:Name="Arrows" Orientation="Horizontal" Visibility="Collapsed">
+                    <RepeatButton x:Name="LeftArrow" Style="{StaticResource IconButton}" Width="26" Height="28" Focusable="False" Click="LeftArrow_Click"
+                                  AutomationProperties.Name="{l:Loc Group_ScrollLeft}" ToolTip="{l:Loc Group_ScrollLeft}">
+                        <c:Icon Data="{StaticResource Icon.ChevronLeft}" Width="14" Height="14" />
+                    </RepeatButton>
+                    <RepeatButton x:Name="RightArrow" Style="{StaticResource IconButton}" Width="26" Height="28" Focusable="False" Click="RightArrow_Click"
+                                  AutomationProperties.Name="{l:Loc Group_ScrollRight}" ToolTip="{l:Loc Group_ScrollRight}">
+                        <c:Icon Data="{StaticResource Icon.ChevronRight}" Width="14" Height="14" />
+                    </RepeatButton>
+                </StackPanel>
+                <Button Style="{StaticResource AccentButton}" MinHeight="0" Height="28" Padding="11,0" Margin="4,0" Command="{Binding ConnectGroupCommand}"
+                        Visibility="{Binding OpenGroup.CanConnectAll, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}">
+                    <StackPanel Orientation="Horizontal">
+                        <c:Icon Data="{StaticResource Icon.Play}" Width="11" Height="11" Margin="0,0,7,0" />
+                        <TextBlock Text="{l:Loc Group_ConnectAll}" />
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource IconButton}" Width="28" Height="28"
+                        Command="{Binding EditGroupCommand}" CommandParameter="{Binding OpenGroup}"
+                        AutomationProperties.Name="{l:Loc Group_Edit}" ToolTip="{l:Loc Group_Edit}">
+                    <c:Icon Data="{StaticResource Icon.Edit}" Width="14" Height="14" />
+                </Button>
+                <Button Style="{StaticResource IconButton}" Width="28" Height="28" Command="{Binding CloseGroupBarCommand}"
+                        AutomationProperties.Name="{l:Loc Group_CloseBar}" ToolTip="{l:Loc Group_CloseBar}">
+                    <c:Icon Data="{StaticResource Icon.Close}" Width="14" Height="14" />
+                </Button>
+            </StackPanel>
+
+            <Grid>
+                <!-- virtualized: a group can come from a large folder or somebody else's file -->
+                <ItemsControl x:Name="Chips" ItemsSource="{Binding OpenGroup.Hosts}" Focusable="False" PreviewMouseWheel="Chips_PreviewMouseWheel"
+                              KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Contained"
+                              VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"
+                              AutomationProperties.Name="{l:Loc Group_Connections}">
+                    <ItemsControl.Template>
+                        <ControlTemplate TargetType="ItemsControl">
+                            <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" CanContentScroll="True"
+                                          Focusable="False" ScrollChanged="Scroller_ScrollChanged">
+                                <ItemsPresenter x:Name="Presenter" />
+                            </ScrollViewer>
+                        </ControlTemplate>
+                    </ItemsControl.Template>
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <VirtualizingStackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:GroupHostViewModel}">
+                            <Grid Margin="0,0,6,0" VerticalAlignment="Center">
+                                <Button Style="{StaticResource ConnectionChip}"
+                                        Command="{Binding DataContext.OpenGroupHostCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}" AutomationProperties.Name="{Binding Node.Name}" ToolTipService.InitialShowDelay="700">
+                                    <Button.ToolTip>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Node.Name}" />
+                                            <TextBlock Text="{Binding Node.Address}" />
+                                        </StackPanel>
+                                    </Button.ToolTip>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border Style="{StaticResource ProtocolTag}" DataContext="{Binding Node}" Margin="0,0,8,0" VerticalAlignment="Center">
+                                            <TextBlock Style="{StaticResource ProtocolTagText}" />
+                                        </Border>
+                                        <TextBlock Text="{Binding Node.Name}" MaxWidth="170" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                        <Ellipse Style="{StaticResource StateDot}" Width="7" Height="7" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource SmallIconButton}" Width="22" Height="22" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,5,0"
+                                        Command="{Binding DataContext.CloseGroupHostCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}"
+                                        Visibility="{Binding HasSession, Converter={StaticResource BoolToVis}}"
+                                        AutomationProperties.Name="{l:Loc Tabs_Close}" ToolTip="{l:Loc Tabs_Close}">
+                                    <c:Icon Data="{StaticResource Icon.Close}" Width="11" Height="11" />
+                                </Button>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                            Visibility="{Binding OpenGroup.HasHosts, Converter={StaticResource BoolToVis}, ConverterParameter=invert, FallbackValue=Collapsed}">
+                    <TextBlock Text="{l:Loc Group_NoHosts}" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="4,0,12,0" />
+                    <Button Content="{l:Loc Group_AddHosts}" MinHeight="0" Height="28" Command="{Binding EditGroupCommand}" CommandParameter="{Binding OpenGroup}" />
+                </StackPanel>
+            </Grid>
+        </DockPanel>
+    </Border>
+</UserControl>

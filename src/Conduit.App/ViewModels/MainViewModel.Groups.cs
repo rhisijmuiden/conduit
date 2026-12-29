@@ -11,7 +11,7 @@ using Conduit.Core.Resolution;
 namespace Conduit.App.ViewModels;
 
 /// <summary>
-/// Groups of connections: the list in the sidebar, the group panel next to the sessions and the order of the tabs.
+/// Groups of connections: the list in the sidebar, the group bar above the sessions and the order of the tabs.
 /// A session belongs to at most one group, the one it was opened or last used from.
 /// </summary>
 public sealed partial class MainViewModel
@@ -28,11 +28,11 @@ public sealed partial class MainViewModel
     [NotifyCanExecuteChangedFor(nameof(EditGroupCommand), nameof(DeleteGroupCommand))]
     private GroupViewModel? _selectedGroup;
 
-    /// <summary>The group in the panel next to the sessions, or null when the panel is closed.</summary>
+    /// <summary>The group in the bar above the sessions, or null when the bar is closed.</summary>
     [ObservableProperty]
     private GroupViewModel? _openGroup;
 
-    /// <summary>The panel comes back after an auto-lock, like the sessions.</summary>
+    /// <summary>The bar comes back after an auto-lock, like the sessions.</summary>
     private Guid? _openGroupBeforeLock;
 
     // ---------------- editing ----------------
@@ -127,9 +127,9 @@ public sealed partial class MainViewModel
             group.ContainsSelected = SelectedNode is { IsHost: true } node && group.Contains(node.Id);
     }
 
-    // ---------------- panel ----------------
+    // ---------------- bar ----------------
 
-    /// <summary>Double click on a group: shows its connections next to the sessions. Does not connect anything.</summary>
+    /// <summary>Double click on a group: shows its connections above the sessions. Does not connect anything.</summary>
     [RelayCommand]
     private void ShowGroup(GroupViewModel? group)
     {
@@ -151,9 +151,9 @@ public sealed partial class MainViewModel
     private void ShowGroupOfTab(SessionTabViewModel? tab) => ShowGroup(FindGroup(tab?.GroupId));
 
     [RelayCommand]
-    private void CloseGroupPanel() => OpenGroup = null;
+    private void CloseGroupBar() => OpenGroup = null;
 
-    /// <summary>Click on a connection in the panel: switches to its session, or connects when there is none.</summary>
+    /// <summary>Click on a connection in the bar: switches to its session, or connects when there is none.</summary>
     [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task OpenGroupHostAsync(GroupHostViewModel? row)
     {
@@ -184,7 +184,7 @@ public sealed partial class MainViewModel
 
     /// <summary>
     /// Opens every connection of the group that is not open yet, one after the other so password questions do not pile
-    /// up. Does not wait until they are connected. Stops when the user closes the panel or one of the new sessions.
+    /// up. Does not wait until they are connected. Stops when the user closes the bar or one of the new sessions.
     /// </summary>
     [RelayCommand]
     private async Task ConnectGroupAsync()
@@ -316,7 +316,7 @@ public sealed partial class MainViewModel
         }
     }
 
-    /// <summary>The panel follows the tabs: a session of another group shows that group.</summary>
+    /// <summary>The bar follows the tabs: a session of another group shows that group.</summary>
     private void FollowActiveSession(SessionTabViewModel? tab)
     {
         if (FindGroup(tab?.GroupId) is { } group)
