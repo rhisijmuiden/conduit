@@ -26,6 +26,10 @@ internal static class OpenDialogs
         }
     }
 
+    /// <summary>A dialog of the app or of Windows is open on the UI thread.</summary>
+    public static bool Any() =>
+        (Application.Current?.Windows.OfType<DialogWindow>().Any(w => w.IsVisible) ?? false) || NativeDialogs().Count > 0;
+
     private static int CloseWpfDialogs()
     {
         var dialogs = Application.Current?.Windows.OfType<DialogWindow>().Where(w => w.IsVisible).ToList() ?? [];
@@ -38,15 +42,23 @@ internal static class OpenDialogs
     private static int CloseNativeDialogs()
     {
         var count = 0;
+        foreach (var hwnd in NativeDialogs())
+            if (PostMessage(hwnd, WmClose, 0, 0)) count++;
+        return count;
+    }
+
+    private static List<nint> NativeDialogs()
+    {
+        var found = new List<nint>();
         EnumThreadWindows(GetCurrentThreadId(), (hwnd, _) =>
         {
             var name = new char[16];
             var length = GetClassName(hwnd, name, name.Length);
-            if (IsWindowVisible(hwnd) && name.AsSpan(0, length).SequenceEqual(NativeDialogClass) && PostMessage(hwnd, WmClose, 0, 0))
-                count++;
+            if (IsWindowVisible(hwnd) && name.AsSpan(0, length).SequenceEqual(NativeDialogClass))
+                found.Add(hwnd);
             return true;
         }, 0);
-        return count;
+        return found;
     }
 
     private delegate bool EnumWindowsCallback(nint hwnd, nint state);

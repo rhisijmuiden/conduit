@@ -13,14 +13,17 @@ public enum DialogChoice { Primary, Secondary, Cancel }
 /// <summary>Credential typed at connect time. <see cref="SaveToVault"/>: also store it in the vault slot it was asked for.</summary>
 public sealed record CredentialPromptResult(Credential Credential, bool SaveToVault);
 
-/// <summary>Opens the app's dialogs owned by the main window. View models never create windows themselves.</summary>
-public sealed class DialogService
+/// <summary>
+/// Opens the app's dialogs owned by the main window. View models never create windows themselves. Members are virtual so
+/// tests can answer without a window.
+/// </summary>
+public class DialogService
 {
     public const string FileFilterKey = "Dialog_FileFilter";
 
     private static Window? Owner => Application.Current?.MainWindow is { IsLoaded: true } w ? w : null;
 
-    public DialogChoice Ask(string title, string message, string primary, string? secondary = null, bool danger = false, string? cancel = null)
+    public virtual DialogChoice Ask(string title, string message, string primary, string? secondary = null, bool danger = false, string? cancel = null)
     {
         var dlg = new MessageDialog(title, message, primary, secondary, cancel ?? Loc.Get("Common_Cancel"), danger) { Owner = Owner };
         dlg.ShowDialog();
@@ -30,7 +33,7 @@ public sealed class DialogService
     public bool Confirm(string title, string message, string confirm, bool danger = false) =>
         Ask(title, message, confirm, null, danger) == DialogChoice.Primary;
 
-    public void Alert(string title, string message)
+    public virtual void Alert(string title, string message)
     {
         var dlg = new MessageDialog(title, message, Loc.Get("Common_Ok"), null, null, false) { Owner = Owner };
         dlg.ShowDialog();
@@ -62,18 +65,21 @@ public sealed class DialogService
         return dlg.ShowDialog(Owner) == true ? dlg.FileName : null;
     }
 
-    public bool ShowProperties(PropertiesViewModel vm) =>
+    public virtual bool ShowProperties(PropertiesViewModel vm) =>
         new PropertiesWindow(vm) { Owner = Owner }.ShowDialog() == true;
 
     public void ShowExport(ExportViewModel vm) => new ExportWindow(vm) { Owner = Owner }.ShowDialog();
 
     /// <summary>Shows what an update from a master file changes. True = apply it.</summary>
-    public bool ConfirmUpdate(UpdateOverviewViewModel vm) => new UpdateOverviewWindow(vm) { Owner = Owner }.ShowDialog() == true;
+    public virtual bool ConfirmUpdate(UpdateOverviewViewModel vm) => new UpdateOverviewWindow(vm) { Owner = Owner }.ShowDialog() == true;
 
     public void ShowInfo(InfoViewModel vm) => new InfoWindow(vm) { Owner = Owner }.ShowDialog();
 
+    /// <summary>Any dialog on top of the main window, also a file picker or a question from a session.</summary>
+    public virtual bool IsDialogOpen => OpenDialogs.Any();
+
     /// <summary>Cancels every open dialog (auto-lock). Returns when the code that opened them has continued.</summary>
-    public Task CancelAllAsync() => OpenDialogs.CancelAllAsync();
+    public virtual Task CancelAllAsync() => OpenDialogs.CancelAllAsync();
 
     /// <summary>Asks for one password. Caller owns and must clear the returned array.</summary>
     public char[]? AskPassword(string title, string message)
@@ -90,7 +96,7 @@ public sealed class DialogService
     }
 
     /// <summary>Asks credentials at connect time. The result is used for this session only and never stored.</summary>
-    public CredentialPromptResult? AskCredential(string title, string message, Credential? prefill, bool canSaveToVault, bool askDomain = true)
+    public virtual CredentialPromptResult? AskCredential(string title, string message, Credential? prefill, bool canSaveToVault, bool askDomain = true)
     {
         var dlg = new CredentialPromptWindow(title, message, prefill, canSaveToVault, askDomain) { Owner = Owner };
         return dlg.ShowDialog() == true ? dlg.Result : null;

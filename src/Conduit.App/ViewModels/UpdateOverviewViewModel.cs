@@ -90,6 +90,19 @@ public sealed partial class UpdateOverviewViewModel : ObservableObject
         Changes = preview.Changes.Select(c => new UpdateChangeRow(c)).ToList();
     }
 
+    /// <summary>Changes of a connection server instead of a master file.</summary>
+    public static UpdateOverviewViewModel ForServer(UpdatePreview preview, string serverName) =>
+        new(preview, serverName) { TitleKey = "Update_ServerTitle", ChangesNameKey = "Update_ServerChangesName" };
+
+    private string TitleKey { get; init; } = "Import_Title";
+
+    private string ChangesNameKey { get; init; } = "Update_ChangesName";
+
+    public string Title => Loc.Get(TitleKey);
+
+    public string ChangesName => Loc.Get(ChangesNameKey);
+
+    /// <summary>Name of the master file or the server.</summary>
     public string FileName { get; }
 
     public string SummaryText { get; }

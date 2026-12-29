@@ -15,8 +15,16 @@ public partial class UnlockView : UserControl
         InitializeComponent();
         DataContextChanged += (_, e) =>
         {
-            if (e.OldValue is MainViewModel old) old.Unlock.PropertyChanged -= OnUnlockChanged;
-            if (e.NewValue is MainViewModel vm) vm.Unlock.PropertyChanged += OnUnlockChanged;
+            if (e.OldValue is MainViewModel old)
+            {
+                old.Unlock.PropertyChanged -= OnUnlockChanged;
+                old.Unlock.Connect.PropertyChanged -= OnConnectChanged;
+            }
+            if (e.NewValue is MainViewModel vm)
+            {
+                vm.Unlock.PropertyChanged += OnUnlockChanged;
+                vm.Unlock.Connect.PropertyChanged += OnConnectChanged;
+            }
         };
     }
 
@@ -25,6 +33,22 @@ public partial class UnlockView : UserControl
     private void OnUnlockChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(UnlockViewModel.Mode)) FocusFirstField();
+    }
+
+    /// <summary>The next step has other controls, and a button that was disabled while busy has lost the focus.</summary>
+    private void OnConnectChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (Vm is not { IsConnectMode: true, Connect: var connect }) return;
+        if (e.PropertyName == nameof(ConnectServerViewModel.Step) ||
+            (e.PropertyName == nameof(ConnectServerViewModel.IsBusy) && !connect.IsBusy))
+            FocusFirstField();
+    }
+
+    private void AddressInput_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter) return;
+        e.Handled = true;
+        if (Vm?.Connect.CheckCommand is { } check && check.CanExecute(null)) check.Execute(null);
     }
 
     private void OnIsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
@@ -57,6 +81,8 @@ public partial class UnlockView : UserControl
         {
             case UnlockMode.Open: OpenPassword.Focus(); break;
             case UnlockMode.Create: CreatePassword.Focus(); break;
+            case UnlockMode.Connect when Vm.Connect.IsSignInStep: SignInButton.Focus(); break;
+            case UnlockMode.Connect: AddressInput.Focus(); break;
             default: CreateButton.Focus(); break;
         }
     }

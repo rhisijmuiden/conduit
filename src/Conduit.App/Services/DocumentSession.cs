@@ -40,6 +40,28 @@ public sealed class DocumentSession : IDisposable
         return new DocumentSession(path, doc, password);
     }
 
+    /// <summary>
+    /// Creates a file with <paramref name="document"/> in it, in a folder that is made when needed. Never replaces a file:
+    /// throws <see cref="IOException"/> when the name is taken. Takes ownership of <paramref name="password"/> on success.
+    /// </summary>
+    public static async Task<DocumentSession> CreateNewAsync(string path, ConnectionDocument document, char[] password, CancellationToken ct = default)
+    {
+        var full = Path.GetFullPath(path);
+        Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+        // ConnectionFile replaces what is there, so write under a name of our own and move that without overwriting.
+        var draft = $"{full}.{Guid.NewGuid():N}.new";
+        try
+        {
+            await ConnectionFile.SaveAsync(draft, document, password, ct);
+            File.Move(draft, full, overwrite: false);
+        }
+        finally
+        {
+            File.Delete(draft);   // no error when it was moved
+        }
+        return new DocumentSession(full, document, password);
+    }
+
     public Task SaveAsync(CancellationToken ct = default) =>
         ConnectionFile.SaveAsync(FilePath, Document, _password, ct);
 

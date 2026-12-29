@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using CommunityToolkit.Mvvm.Input;
 using Conduit.App.Localization;
 using Conduit.App.ViewModels;
@@ -27,7 +28,13 @@ public partial class MainWindow : Window
         Activated += (_, _) =>
         {
             if (_vm.IsLocked) LockScreen.TakeFocus();
+            else _ = _vm.RefreshServerIfDueAsync();
         };
+        // The view model decides when a refresh is due; this only asks often enough.
+        var refresh = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
+        refresh.Tick += (_, _) => _ = _vm.RefreshServerIfDueAsync();
+        Loaded += (_, _) => refresh.Start();
+        Closed += (_, _) => refresh.Stop();
     }
 
     // ---------------- keyboard ----------------

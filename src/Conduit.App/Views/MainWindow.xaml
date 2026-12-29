@@ -99,6 +99,9 @@
             <MenuItem Header="{l:Loc Menu_Open}" InputGestureText="Ctrl+O" Command="{Binding OpenFileCommand}">
                 <MenuItem.Icon><c:Icon Data="{StaticResource Icon.FolderOpen}" /></MenuItem.Icon>
             </MenuItem>
+            <MenuItem Header="{l:Loc Link_Connect}" Command="{Binding ConnectToServerCommand}">
+                <MenuItem.Icon><c:Icon Data="{StaticResource Icon.Server}" /></MenuItem.Icon>
+            </MenuItem>
             <MenuItem Header="{l:Loc Menu_Save}" InputGestureText="Ctrl+S" Command="{Binding SaveCommand}">
                 <MenuItem.Icon><c:Icon Data="{StaticResource Icon.Save}" /></MenuItem.Icon>
             </MenuItem>
@@ -114,7 +117,8 @@
             <MenuItem Header="{l:Loc Menu_Export}" Command="{Binding ExportCommand}">
                 <MenuItem.Icon><c:Icon Data="{StaticResource Icon.Upload}" /></MenuItem.Icon>
             </MenuItem>
-            <MenuItem Header="{l:Loc Menu_Import}" Command="{Binding ImportFromMasterCommand}">
+            <MenuItem Header="{l:Loc Menu_Import}" Command="{Binding ImportFromMasterCommand}"
+                      ToolTip="{Binding ReadOnlyText}" ToolTipService.ShowOnDisabled="True">
                 <MenuItem.Icon><c:Icon Data="{StaticResource Icon.Download}" /></MenuItem.Icon>
             </MenuItem>
             <Separator />
@@ -292,10 +296,15 @@
                         <TextBlock Text="{l:Loc Tree_Header}" Style="{StaticResource SectionLabel}" VerticalAlignment="Center" />
                         <Button x:Name="AddButton" Style="{StaticResource IconButton}" HorizontalAlignment="Right" Width="28" Height="28"
                                 Click="AddButton_Click" IsEnabled="{Binding IsUnlocked}"
+                                Visibility="{Binding IsLinked, Converter={StaticResource BoolToVis}, ConverterParameter=invert}"
                                 AutomationProperties.Name="{l:Loc Tree_Add}" ToolTip="{l:Loc Tree_Add}">
                             <c:Icon Data="{StaticResource Icon.Plus}" />
                         </Button>
                     </Grid>
+
+                    <!-- linked to a server: why nothing can be added or changed here -->
+                    <TextBlock DockPanel.Dock="Top" Text="{Binding ReadOnlyText}" Style="{StaticResource MutedText}" Margin="16,0,16,10"
+                               Visibility="{Binding IsLinked, Converter={StaticResource BoolToVis}}" />
 
                     <!-- bottom navigation -->
                     <StackPanel DockPanel.Dock="Bottom" Margin="8,6,8,10">
@@ -343,20 +352,24 @@
                                         <MenuItem.Icon><c:Icon Data="{StaticResource Icon.Play}" /></MenuItem.Icon>
                                     </MenuItem>
                                     <Separator />
-                                    <MenuItem Header="{l:Loc Tree_NewFolder}" Command="{Binding NewFolderCommand}">
+                                    <MenuItem Header="{l:Loc Tree_NewFolder}" Command="{Binding NewFolderCommand}"
+                                              ToolTip="{Binding ReadOnlyText}" ToolTipService.ShowOnDisabled="True">
                                         <MenuItem.Icon><c:Icon Data="{StaticResource Icon.Folder}" /></MenuItem.Icon>
                                     </MenuItem>
-                                    <MenuItem Header="{l:Loc Tree_NewHost}" Command="{Binding NewHostCommand}">
+                                    <MenuItem Header="{l:Loc Tree_NewHost}" Command="{Binding NewHostCommand}"
+                                              ToolTip="{Binding ReadOnlyText}" ToolTipService.ShowOnDisabled="True">
                                         <MenuItem.Icon><c:Icon Data="{StaticResource Icon.Server}" /></MenuItem.Icon>
                                     </MenuItem>
                                     <Separator />
-                                    <MenuItem Header="{l:Loc Tree_Rename}" InputGestureText="F2" Command="{Binding RenameCommand}">
+                                    <MenuItem Header="{l:Loc Tree_Rename}" InputGestureText="F2" Command="{Binding RenameCommand}"
+                                              ToolTip="{Binding ReadOnlyText}" ToolTipService.ShowOnDisabled="True">
                                         <MenuItem.Icon><c:Icon Data="{StaticResource Icon.Edit}" /></MenuItem.Icon>
                                     </MenuItem>
                                     <MenuItem Header="{l:Loc Tree_Properties}" InputGestureText="Alt+Enter" Command="{Binding PropertiesCommand}">
                                         <MenuItem.Icon><c:Icon Data="{StaticResource Icon.Settings}" /></MenuItem.Icon>
                                     </MenuItem>
-                                    <MenuItem Header="{l:Loc Common_Delete}" InputGestureText="Del" Command="{Binding DeleteCommand}">
+                                    <MenuItem Header="{l:Loc Common_Delete}" InputGestureText="Del" Command="{Binding DeleteCommand}"
+                                              ToolTip="{Binding ReadOnlyText}" ToolTipService.ShowOnDisabled="True">
                                         <MenuItem.Icon><c:Icon Data="{StaticResource Icon.Trash}" /></MenuItem.Icon>
                                     </MenuItem>
                                 </ContextMenu>
@@ -380,11 +393,15 @@
                                 </Style>
                             </StackPanel.Style>
                             <TextBlock Text="{l:Loc Tree_EmptyTitle}" FontWeight="SemiBold" Foreground="{DynamicResource Text2Brush}" />
-                            <TextBlock Text="{l:Loc Tree_EmptyBody}" Style="{StaticResource MutedText}" Margin="0,4,0,12" />
-                            <StackPanel Orientation="Horizontal">
-                                <Button Content="{l:Loc Tree_NewFolder}" Command="{Binding NewFolderCommand}" Margin="0,0,8,0" />
-                                <Button Content="{l:Loc Tree_NewHost}" Command="{Binding NewHostCommand}" />
+                            <StackPanel Visibility="{Binding IsLinked, Converter={StaticResource BoolToVis}, ConverterParameter=invert}">
+                                <TextBlock Text="{l:Loc Tree_EmptyBody}" Style="{StaticResource MutedText}" Margin="0,4,0,12" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="{l:Loc Tree_NewFolder}" Command="{Binding NewFolderCommand}" Margin="0,0,8,0" />
+                                    <Button Content="{l:Loc Tree_NewHost}" Command="{Binding NewHostCommand}" />
+                                </StackPanel>
                             </StackPanel>
+                            <TextBlock Text="{l:Loc Server_TreeEmpty}" Style="{StaticResource MutedText}" Margin="0,4,0,0"
+                                       Visibility="{Binding IsLinked, Converter={StaticResource BoolToVis}}" />
                         </StackPanel>
 
                         <!-- locked -->
@@ -497,7 +514,8 @@
                                         <TextBlock Text="{l:Loc Empty_QuickConnect}" />
                                     </StackPanel>
                                 </Button>
-                                <Button Content="{l:Loc Tree_NewHost}" Command="{Binding NewHostCommand}" />
+                                <Button Content="{l:Loc Tree_NewHost}" Command="{Binding NewHostCommand}"
+                                        Visibility="{Binding IsLinked, Converter={StaticResource BoolToVis}, ConverterParameter=invert}" />
                             </StackPanel>
                         </StackPanel>
                     </Grid>
@@ -511,6 +529,10 @@
                     <Border Grid.Row="2" Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0"
                             Padding="14,0" TextElement.FontSize="12" TextElement.Foreground="{DynamicResource MutedBrush}">
                         <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
                             <!-- active session -->
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" DataContext="{Binding ActiveSession}"
                                         Visibility="{Binding Converter={StaticResource NullToVis}}">
@@ -543,6 +565,59 @@
                             <!-- no session -->
                             <TextBlock Text="{Binding DocumentSummaryText}" VerticalAlignment="Center"
                                        Visibility="{Binding ActiveSession, Converter={StaticResource NullToVis}, ConverterParameter=invert}" />
+
+                            <!-- connection server: name, state, last refresh, and the one thing to do -->
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,-8,0"
+                                        Visibility="{Binding IsLinked, Converter={StaticResource BoolToVis}}">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" DataContext="{Binding ServerStatus}" Background="Transparent"
+                                            ToolTip="{Binding DetailText}">
+                                    <c:Icon Data="{StaticResource Icon.Server}" Width="13" Height="13" Margin="0,0,7,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding ServerName}" Foreground="{DynamicResource Text2Brush}" VerticalAlignment="Center"
+                                               MaxWidth="160" TextTrimming="CharacterEllipsis" />
+                                    <Ellipse Width="7" Height="7" Margin="12,0,7,0" VerticalAlignment="Center">
+                                        <Ellipse.Style>
+                                            <Style TargetType="Ellipse">
+                                                <Setter Property="Fill" Value="{DynamicResource MutedBrush}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding State}" Value="UpToDate">
+                                                        <Setter Property="Fill" Value="{DynamicResource SuccessBrush}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding State}" Value="SignInNeeded">
+                                                        <Setter Property="Fill" Value="{DynamicResource WarningBrush}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding State}" Value="NoAccess">
+                                                        <Setter Property="Fill" Value="{DynamicResource WarningBrush}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding State}" Value="ChangesWaiting">
+                                                        <Setter Property="Fill" Value="{DynamicResource WarningBrush}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding State}" Value="WrongServer">
+                                                        <Setter Property="Fill" Value="{DynamicResource DangerBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Ellipse.Style>
+                                    </Ellipse>
+                                    <TextBlock Text="{Binding StateText}" Foreground="{DynamicResource Text2Brush}" VerticalAlignment="Center"
+                                               AutomationProperties.Name="{Binding Summary}" AutomationProperties.LiveSetting="Polite" />
+                                    <TextBlock Text="{Binding LastRefreshText}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                                </StackPanel>
+                                <Button Style="{StaticResource GhostButton}" Command="{Binding RefreshServerCommand}" Height="24" MinHeight="24" Margin="6,0,0,0"
+                                        FontSize="12" FocusVisualStyle="{StaticResource FocusRingInset}"
+                                        Visibility="{Binding ServerStatus.ShowRefresh, Converter={StaticResource BoolToVis}}"
+                                        AutomationProperties.Name="{l:Loc Server_Refresh}" AutomationProperties.HelpText="{Binding ServerStatus.Summary}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <c:Icon Data="{StaticResource Icon.Refresh}" Width="12" Height="12" Margin="0,0,6,0" />
+                                        <TextBlock Text="{l:Loc Server_Refresh}" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource GhostButton}" Command="{Binding SignInServerCommand}" Height="24" MinHeight="24" Margin="6,0,0,0"
+                                        FontSize="12" Foreground="{DynamicResource AccentTextBrush}" FocusVisualStyle="{StaticResource FocusRingInset}"
+                                        Visibility="{Binding ServerStatus.ShowSignIn, Converter={StaticResource BoolToVis}}"
+                                        AutomationProperties.Name="{l:Loc Server_SignIn}" AutomationProperties.HelpText="{Binding ServerStatus.Summary}">
+                                    <TextBlock Text="{l:Loc Server_SignIn}" />
+                                </Button>
+                            </StackPanel>
                         </Grid>
                     </Border>
                 </Grid>

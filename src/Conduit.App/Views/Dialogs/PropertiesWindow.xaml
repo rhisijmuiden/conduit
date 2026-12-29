@@ -62,7 +62,16 @@
 
         <!-- ===== Section content ===== -->
         <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Focusable="False">
-            <Grid Margin="28,22,28,24">
+            <DockPanel Margin="28,22,28,24">
+            <!-- settings of a connection server -->
+            <Border DockPanel.Dock="Top" Background="{DynamicResource AccentTintBrush}" CornerRadius="{StaticResource RadiusMd}" Padding="12,10" Margin="0,0,0,18"
+                    Visibility="{Binding IsReadOnly, Converter={StaticResource BoolToVis}}">
+                <StackPanel Orientation="Horizontal">
+                    <c:Icon Data="{StaticResource Icon.Lock}" Width="14" Height="14" Foreground="{DynamicResource AccentTextBrush}" Margin="0,1,10,0" VerticalAlignment="Top" />
+                    <TextBlock Text="{Binding ReadOnlyText}" Foreground="{DynamicResource AccentTextBrush}" FontSize="12" TextWrapping="Wrap" MaxWidth="560" />
+                </StackPanel>
+            </Border>
+            <Grid x:Name="SectionContent">
 
                 <!-- General -->
                 <StackPanel Visibility="{Binding SelectedSection.Key, Converter={StaticResource EqualsToVis}, ConverterParameter=General}">
@@ -334,6 +343,7 @@
                     <TextBlock Text="{l:Loc Props_AccessBody}" Style="{StaticResource BodyText}" Margin="0,6,0,0" MaxWidth="520" HorizontalAlignment="Left" />
                 </StackPanel>
             </Grid>
+            </DockPanel>
         </ScrollViewer>
 
         <!-- ===== Footer ===== -->
@@ -342,8 +352,12 @@
                 <TextBlock Text="{Binding ErrorText}" Foreground="{DynamicResource DangerBrush}" VerticalAlignment="Center" TextWrapping="Wrap"
                            Margin="0,0,220,0" AutomationProperties.LiveSetting="Assertive" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                    <Button Content="{l:Loc Common_Cancel}" IsCancel="True" Margin="0,0,8,0" />
-                    <Button Style="{StaticResource AccentButton}" IsDefault="True" Click="Ok_Click">
+                    <Button x:Name="CloseButton" Content="{l:Loc Common_Close}" IsCancel="True"
+                            Visibility="{Binding IsReadOnly, Converter={StaticResource BoolToVis}}" />
+                    <Button Content="{l:Loc Common_Cancel}" IsCancel="True" Margin="0,0,8,0"
+                            Visibility="{Binding IsReadOnly, Converter={StaticResource BoolToVis}, ConverterParameter=invert}" />
+                    <Button Style="{StaticResource AccentButton}" IsDefault="True" Click="Ok_Click"
+                            Visibility="{Binding IsReadOnly, Converter={StaticResource BoolToVis}, ConverterParameter=invert}">
                         <TextBlock>
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
