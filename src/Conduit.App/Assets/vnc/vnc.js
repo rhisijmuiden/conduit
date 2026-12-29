@@ -121,6 +121,7 @@ const onKeyDown = (e) => {
   const letter = e.ctrlKey && (e.key === 'v' || e.key === 'V');
   const insert = e.shiftKey && !e.ctrlKey && e.key === 'Insert';
   if (!letter && !insert) return;
+  if (offerTimer) return;   // just copied on the remote: that is the newest text, so only the key goes
   e.preventDefault();
   e.stopImmediatePropagation();
   if (paste) return;   // key repeat
