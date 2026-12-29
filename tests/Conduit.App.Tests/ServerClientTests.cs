@@ -1,3 +1,4 @@
+using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Text;
@@ -149,7 +150,8 @@ public class ServerClientTests
         var server = new FakeServer();
         var link = ServerSync.CreateLink(Address, server.CurrentInfo);
         server.CurrentInfo = FakeServer.Info(tenant: "33333333-3333-4333-8333-333333333333");
-        var reader = new ServerReader(server, server);
+        server.Approved.Add(Address);
+        var reader = server.For(Path.GetTempPath(), TimeProvider.System).Reader;
         foreach (var mode in Enum.GetValues<SignInMode>())
             Assert.Equal(ServerError.NotSameServer, await ErrorOf(() => reader.ReadAsync(link, null, mode, Ct)));
         Assert.Equal((0, 0, 0), (server.SilentSignIns, server.SignIns.Count, server.Reads));
@@ -162,7 +164,8 @@ public class ServerClientTests
         var link = ServerSync.CreateLink(Address, server.CurrentInfo);
         link.Account = "jan@example.com";
         link.ETag = server.ETag;
-        var result = await new ServerReader(server, server).ReadAsync(link, server.Master.DocumentId, SignInMode.Silent, Ct);
+        server.Approved.Add(Address);
+        var result = await server.For(Path.GetTempPath(), TimeProvider.System).Reader.ReadAsync(link, server.Master.DocumentId, SignInMode.Silent, Ct);
         Assert.NotNull(result.Tree);
         Assert.Null(server.LastETag);
     }

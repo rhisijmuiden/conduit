@@ -38,7 +38,7 @@ public partial class App : Application
         ISessionFactory sessions = new SessionFactory(hostKeys);
 
         var signIn = new MsalSignIn(() => MainWindow is { } owner ? new WindowInteropHelper(owner).Handle : 0);
-        var server = new ServerServices(new ServerClient(), signIn, LinkedFiles.DefaultFolder, TimeProvider.System);
+        var server = new ServerServices(new ServerClient(), signIn, LinkedFiles.DefaultFolder, TimeProvider.System, new ApprovedServers(settings));
 
         vm = new MainViewModel(settings, new DialogService(), sessions, updates, server);
         var window = new MainWindow(vm);

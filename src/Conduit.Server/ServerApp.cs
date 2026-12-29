@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Threading.RateLimiting;
@@ -79,7 +80,10 @@ internal static class ServerApp
 
         var app = builder.Build();
         if (config.BehindTlsProxy)
+        {
             app.UseForwardedHeaders(ForwardedHeaders(config));
+            app.Use(RefuseUnencrypted);
+        }
         app.Use(AddSecurityHeaders);
         app.UseExceptionHandler();
         app.UseStatusCodePages();
@@ -107,6 +111,20 @@ internal static class ServerApp
             return Task.CompletedTask;
         });
         return next(http);
+    }
+
+    /// <summary>
+    /// Someone who goes around the proxy would send a token in the clear. Also when the proxy is not in
+    /// <c>Server:ProxyAddresses</c>, because then nothing says that the colleague's side is encrypted.
+    /// </summary>
+    internal static Task RefuseUnencrypted(HttpContext http, RequestDelegate next)
+    {
+        if (http.Request.IsHttps || http.Connection.RemoteIpAddress is not { } from || IPAddress.IsLoopback(from)
+            || http.Request.Path == "/healthz")
+            return next(http);
+        return Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: "HTTPS is required",
+            detail: "Use the https:// address. Administrator: check Server:ProxyAddresses and the X-Forwarded-Proto header of the proxy.",
+            extensions: new Dictionary<string, object?> { ["code"] = "https_required" }).ExecuteAsync(http);
     }
 
     /// <summary>Without <c>Server:ProxyAddresses</c> only a proxy on this machine is believed.</summary>

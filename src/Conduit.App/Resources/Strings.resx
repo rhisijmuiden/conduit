@@ -84,6 +84,7 @@
   <data name="HostKey_StoredFingerprint" xml:space="preserve"><value>Trusted before</value></data>
   <data name="HostKey_Trust" xml:space="preserve"><value>Trust and connect</value></data>
   <data name="HostKey_UnknownMessage" xml:space="preserve"><value>This is the first connection to {0}. Check that the fingerprint matches the server before you trust it.</value></data>
+  <data name="HostKey_VouchedMessage" xml:space="preserve"><value>This is the first connection to {0}. Your connection server knows the same key. If in doubt, check the fingerprint on the server itself.</value></data>
   <data name="HostKey_UnknownTitle" xml:space="preserve"><value>Unknown host key</value></data>
   <data name="Import_Apply" xml:space="preserve"><value>Update</value></data>
   <data name="Import_PasswordMessage" xml:space="preserve"><value>Enter the export password of {0}. Your colleague shares it separately.</value></data>
@@ -122,6 +123,7 @@
   <data name="Nav_Settings" xml:space="preserve"><value>Settings</value></data>
   <data name="Nav_Vault" xml:space="preserve"><value>Credential vault</value></data>
   <data name="Prompt_Address" xml:space="preserve"><value>Address: {0}</value></data>
+  <data name="Prompt_AlsoGateway" xml:space="preserve"><value>Also used for the gateway: {0}</value></data>
   <data name="Prompt_ConnectionTitle" xml:space="preserve"><value>Sign in to {0}</value></data>
   <data name="Prompt_GatewayTitle" xml:space="preserve"><value>Sign in to gateway {0}</value></data>
   <data name="Prompt_Message" xml:space="preserve"><value>Enter the account for this connection. It is used for this session only.</value></data>
@@ -303,7 +305,7 @@
   <data name="Update_Summary" xml:space="preserve"><value>{0} added, {1} updated, {2} removed</value></data>
   <data name="Update_Review_One" xml:space="preserve"><value>Check {0} change before you update</value></data>
   <data name="Update_Review_Other" xml:space="preserve"><value>Check {0} changes before you update</value></data>
-  <data name="Update_ReviewHint" xml:space="preserve"><value>These changes decide which server gets your saved password or can reach your local drives. If you do not recognize one, ask your colleague first.</value></data>
+  <data name="Update_ReviewHint" xml:space="preserve"><value>These changes decide which server gets your password or can reach your local drives. If you do not recognize one, ask your colleague first.</value></data>
   <data name="Update_Reviewed" xml:space="preserve"><value>I checked these changes and they are right</value></data>
   <data name="Update_KeepsCredentials" xml:space="preserve"><value>Your own credentials stay as they are.</value></data>
   <data name="Update_NoChanges" xml:space="preserve"><value>No changes in folders and hosts.</value></data>
@@ -314,6 +316,8 @@
   <data name="Update_KindAffected" xml:space="preserve"><value>Changed by its folder</value></data>
   <data name="Update_WarnCredential" xml:space="preserve"><value>Uses your saved credential: {0}</value></data>
   <data name="Update_WarnDrives" xml:space="preserve"><value>This server can reach your local drives</value></data>
+  <data name="Update_WarnTyped" xml:space="preserve"><value>The account you fill in for this host goes to the new destination</value></data>
+  <data name="Update_WarnRenamed" xml:space="preserve"><value>Your password is stored here. From now on you see it under the new name</value></data>
   <data name="Update_FieldName" xml:space="preserve"><value>Name</value></data>
   <data name="Update_FieldFolder" xml:space="preserve"><value>Folder</value></data>
   <data name="Update_FieldDestination" xml:space="preserve"><value>Address</value></data>
@@ -481,6 +485,8 @@
   <data name="Server_ErrorSignInCanceled" xml:space="preserve"><value>You closed the sign-in window. Sign in to go on.</value></data>
   <data name="Server_NoAccessTitle" xml:space="preserve"><value>No access any more</value></data>
   <data name="Server_NoAccess" xml:space="preserve"><value>{0} no longer has access to {1}. Its folders and hosts are removed from this file. Your own accounts stay in the vault, and open sessions keep running.</value></data>
+  <data name="Server_NewAddressTitle" xml:space="preserve"><value>New server address</value></data>
+  <data name="Server_NewAddress" xml:space="preserve"><value>This file gets its folders from {0}. You have not signed in to this address on this PC before. Only go on if you know it.</value></data>
   <data name="Server_ReadOnly" xml:space="preserve"><value>Folders and hosts come from {0}. You can look at them here, not change them.</value></data>
   <data name="Server_ReadOnlyTitle" xml:space="preserve"><value>Shared by the server</value></data>
   <data name="Server_TreeEmpty" xml:space="preserve"><value>No folders are shared with you yet. Ask your administrator for access.</value></data>

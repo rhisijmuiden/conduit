@@ -179,6 +179,8 @@ public static class MasterExport
             else
             {
                 localSlot.Name = masterSlot.Name;
+                // A filled credential is the user's: adding a domain would send its next sign-in somewhere else.
+                if (localSlot.HasSecret) continue;
                 localSlot.Kind ??= masterSlot.Kind;
                 localSlot.Username ??= masterSlot.Username;
                 localSlot.Domain ??= masterSlot.Domain;

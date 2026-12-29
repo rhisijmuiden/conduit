@@ -408,6 +408,32 @@ public sealed class ServerFlowTests : IDisposable
     });
 
     [Fact]
+    public void A_file_from_someone_else_sends_no_token_before_a_yes() => WpfApp.Run(() =>
+    {
+        Linked();
+        _clock.Now += TimeSpan.FromHours(1);
+        _server.Approved = new(TestDocs.TempSettings());   // another PC
+        var vm = NewVm();
+        vm.Unlock.ShowOpen(FilePath);
+        Unlock(vm);
+        Wait(vm.RefreshTask);
+        Assert.Equal(ServerState.SignInNeeded, vm.ServerStatus!.State);
+        Assert.Equal((0, 1, 1), (_server.SilentSignIns, _server.SignIns.Count, _server.Reads));
+
+        _dialogs.Answer = DialogChoice.Cancel;
+        Wait(vm.SignInServerCommand.ExecuteAsync(null));
+        Assert.Contains(FakeServer.Url, Assert.Single(_dialogs.Questions));
+        Assert.Single(_server.SignIns);
+
+        _dialogs.Answer = DialogChoice.Primary;
+        Wait(vm.SignInServerCommand.ExecuteAsync(null));
+        Assert.Equal(ServerState.UpToDate, vm.ServerStatus.State);
+        Tick(vm);
+        Assert.Equal(1, _server.SilentSignIns);
+        Assert.Equal(2, _dialogs.Questions.Count);
+    });
+
+    [Fact]
     public void Changed_identity_stops_without_signing_in() => WpfApp.Run(() =>
     {
         var vm = Linked();
@@ -664,6 +690,7 @@ public sealed class ServerFlowTests : IDisposable
         _dialogs.Credentials.Enqueue(new CredentialPromptResult(new Credential { Username = "own", Password = "a" }, SaveToVault: true));
         Wait(vm.ConnectAsync(vm.RootNodes[0].Children[0]));
         Assert.Equal(1, _dialogs.CredentialPrompts);
+        Assert.Contains(folder.Gateway.Host!, Assert.Single(_dialogs.CredentialMessages));   // the account goes there too
         Assert.Equal("a", Assert.Single(_sessions.Created).Request.GatewayCredential!.Password);
     });
 

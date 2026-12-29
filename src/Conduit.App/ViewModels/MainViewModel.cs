@@ -310,6 +310,7 @@ public sealed partial class MainViewModel : ObservableObject
         // Locking keeps your work: pending changes are saved first.
         while (IsDirty && ReferenceEquals(document, _document))   // again when something changed during the save
             if (!await SaveCoreAsync()) return;
+        await WhenSavedAsync();   // a server refresh can have started one while the question was open
         if (!ReferenceEquals(document, _document)) return;   // auto-locked meanwhile
         var path = document.FilePath;
         CloseDocumentCore();
@@ -584,20 +585,24 @@ public sealed partial class MainViewModel : ObservableObject
         var credential = resolved.Credentials.Credential;
         // VNC: many servers want no sign-in or only a password, so the session asks once it knows.
         var isVnc = host.Protocol == Protocol.Vnc;
+        var gatewayAddress = $"{resolved.Gateway.Host}:{resolved.Gateway.Port}";
+        var gatewayUsesSame = resolved.Gateway is { Enabled: true, Credentials: { } g }
+            && (ReferenceEquals(g, resolved.Credentials) || SameSlot(g, resolved.Credentials));
         if (resolved.Credentials.MustPrompt && !isVnc)
         {
             credential = PromptCredential(Loc.Format("Prompt_ConnectionTitle", host.Name), resolved.Credentials,
-                address: $"{resolved.Address}:{resolved.Port}", askDomain: host.Protocol != Protocol.Ssh);
+                address: $"{resolved.Address}:{resolved.Port}", askDomain: host.Protocol != Protocol.Ssh,
+                gateway: gatewayUsesSame ? gatewayAddress : null);
             if (credential is null) return;
         }
 
         Credential? gatewayCredential = null;
         if (resolved.Gateway is { Enabled: true, Credentials: { } gw })
         {
-            if (ReferenceEquals(gw, resolved.Credentials) || SameSlot(gw, resolved.Credentials)) gatewayCredential = credential;
+            if (gatewayUsesSame) gatewayCredential = credential;
             else if (gw.MustPrompt)
             {
-                gatewayCredential = PromptCredential(Loc.Format("Prompt_GatewayTitle", resolved.Gateway.Host ?? string.Empty), gw);
+                gatewayCredential = PromptCredential(Loc.Format("Prompt_GatewayTitle", resolved.Gateway.Host ?? string.Empty), gw, gatewayAddress);
                 if (gatewayCredential is null) return;
             }
             else gatewayCredential = gw.Credential;
@@ -630,14 +635,15 @@ public sealed partial class MainViewModel : ObservableObject
         a.Credential is { } x && b.Credential is { } y && x.Id == y.Id;
 
     /// <summary>Asks for a credential. When it fills an empty vault slot, the user can keep it in the vault.</summary>
-    private Credential? PromptCredential(string title, ResolvedCredential resolved, string? address = null, bool askDomain = true)
+    private Credential? PromptCredential(string title, ResolvedCredential resolved, string address, bool askDomain = true, string? gateway = null)
     {
         var slot = resolved.Credential;
         var message = slot is not null && !string.IsNullOrEmpty(slot.Name)
             ? Loc.Format("Prompt_SlotMessage", slot.Name)
             : Loc.Get("Prompt_Message");
         // The name of a host says nothing about where the password goes; the address does.
-        if (address is not null) message += $"\n\n{Loc.Format("Prompt_Address", DisplayText.Clean(address, 500))}";
+        message += $"\n\n{Loc.Format("Prompt_Address", DisplayText.Clean(address, 500))}";
+        if (gateway is not null) message += $"\n{Loc.Format("Prompt_AlsoGateway", DisplayText.Clean(gateway, 500))}";
         var answer = _dialogs.AskCredential(title, message, slot, canSaveToVault: slot is not null && slot.Id != Guid.Empty, askDomain);
         if (answer is null) return null;
 
@@ -882,7 +888,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             return false;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is not OutOfMemoryException)   // whatever it is, it must not stop auto-lock for good
         {
             error = ex;
         }

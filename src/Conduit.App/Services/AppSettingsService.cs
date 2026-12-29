@@ -15,6 +15,9 @@ public sealed class AppSettings
     public string? LastFile { get; set; }
     public List<string> RecentFiles { get; set; } = [];
 
+    /// <summary>Connection servers this PC signs in to without a click.</summary>
+    public List<string> ApprovedServers { get; set; } = [];
+
     /// <summary>Lock the open file when Windows locks, the user is switched or the PC goes to sleep.</summary>
     public bool LockWithWindows { get; set; } = true;
 

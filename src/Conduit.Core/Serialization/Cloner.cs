@@ -133,6 +133,7 @@ internal static class Cloner
         KeyType = k.KeyType ?? "",
         Fingerprint = k.Fingerprint ?? "",
         AddedUtc = k.AddedUtc,
+        FromServer = k.FromServer,
     };
 
     /// <summary>Null list -> empty (JSON omits it, the deserializer keeps the default). Null items stay null.</summary>

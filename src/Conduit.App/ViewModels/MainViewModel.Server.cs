@@ -62,8 +62,18 @@ public sealed partial class MainViewModel
     private Task RefreshServerAsync() => StartRefresh(RefreshReason.Clicked, SignInMode.Silent);
 
     [RelayCommand(CanExecute = nameof(CanRefresh))]
-    private Task SignInServerAsync() => StartRefresh(RefreshReason.Clicked,
-        ServerStatus?.State == ServerState.NoAccess ? SignInMode.ChooseAccount : SignInMode.Interactive);
+    private Task SignInServerAsync()
+    {
+        if (CurrentDocument?.Server is not { } link) return Task.CompletedTask;
+        if (ServerSync.ParseAddress(link.Url) is { } address && !_server.Approved.Contains(address)
+            && !_dialogs.Confirm(Loc.Get("Server_NewAddressTitle"),
+                Loc.Format("Server_NewAddress", DisplayText.Clean(address.AbsoluteUri, 500)), Loc.Get("Server_SignIn")))
+            return Task.CompletedTask;
+        // Locked or another file while the question was open: then nobody agreed to this address.
+        if (!ReferenceEquals(CurrentDocument?.Server, link)) return Task.CompletedTask;
+        return StartRefresh(RefreshReason.Clicked,
+            ServerStatus?.State == ServerState.NoAccess ? SignInMode.ChooseAccount : SignInMode.Interactive);
+    }
 
     private bool CanRefresh() => ServerStatus is { IsRefreshing: false };
 
@@ -137,6 +147,11 @@ public sealed partial class MainViewModel
             if (explain && reason != RefreshReason.Background && await WhenFreeAsync(document, reason, CancellationToken.None))
                 _dialogs.Alert(status.ServerName, ServerText.Describe(ex));
         }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // Nobody waits for a refresh, so a bug would go unseen and leave it "refreshing" for good.
+            status.SetError(new ServerException(ServerError.InvalidResponse));
+        }
         finally
         {
             if (ReferenceEquals(_refreshing, cts)) _refreshing = null;
@@ -201,7 +216,7 @@ public sealed partial class MainViewModel
         link.LastRefreshUtc = now;
         status.Set(ServerState.UpToDate);
         // Writing the file every five minutes for a time stamp is too much; once a day keeps it honest.
-        if (newDay && !IsDirty && !IsSaving && !_autoLocking) await SaveRefreshAsync(document);
+        if (newDay && !IsDirty && !IsSaving && !_autoLocking && !_dialogs.AnyOpen) await SaveRefreshAsync(document);
     }
 
     /// <summary>Access was taken away: say so, then remove the server's folders and hosts. Own accounts stay in the vault.</summary>

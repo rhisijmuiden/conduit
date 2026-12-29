@@ -6,10 +6,16 @@ using Conduit.Core.Serialization;
 namespace Conduit.Core.Remote;
 
 /// <summary>What a server tells anyone who asks, so the client knows where to sign in.</summary>
-/// <param name="Scope">Scope to request, always <c>api://…/access_as_user</c>.</param>
+/// <param name="Scope">Scope to request, always <see cref="ScopeFor"/> the client id.</param>
 public sealed record ServerInfo(string Name, string Version, int ApiVersion, string TenantId, string ClientId, string Scope)
 {
     public const int CurrentApiVersion = 1;
+
+    /// <summary>
+    /// The only scope a client asks a token for. Tied to the client id, so a rogue server cannot get a token for mail
+    /// or for another internal service.
+    /// </summary>
+    public static string ScopeFor(string clientId) => $"api://{clientId}/access_as_user";
 }
 
 /// <summary>A named account slot. There is deliberately no field for a secret: colleagues fill in their own.</summary>
@@ -140,10 +146,8 @@ public static class RemoteJson
         {
             throw new InvalidDataException("Not a Conduit server.", ex);
         }
-        // The fixed scope name keeps a rogue server from asking for a token for another service, such as mail.
         if (info is null || !Guid.TryParse(info.TenantId, out _) || !Guid.TryParse(info.ClientId, out _)
-            || info.Scope is null || !info.Scope.StartsWith("api://", StringComparison.Ordinal)
-            || !info.Scope.EndsWith("/access_as_user", StringComparison.Ordinal) || info.Scope.Any(char.IsWhiteSpace))
+            || !string.Equals(info.Scope, ServerInfo.ScopeFor(info.ClientId), StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Not a Conduit server.");
         return info with { Name = info.Name ?? "", Version = info.Version ?? "" };
     }

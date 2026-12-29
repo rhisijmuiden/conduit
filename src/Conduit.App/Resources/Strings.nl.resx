@@ -84,6 +84,7 @@
   <data name="HostKey_StoredFingerprint" xml:space="preserve"><value>Eerder vertrouwd</value></data>
   <data name="HostKey_Trust" xml:space="preserve"><value>Vertrouwen en verbinden</value></data>
   <data name="HostKey_UnknownMessage" xml:space="preserve"><value>Dit is de eerste verbinding met {0}. Controleer of de vingerafdruk overeenkomt met de server voordat je hem vertrouwt.</value></data>
+  <data name="HostKey_VouchedMessage" xml:space="preserve"><value>Dit is de eerste verbinding met {0}. Je verbindingsserver kent dezelfde sleutel. Twijfel je, controleer de vingerafdruk dan op de server zelf.</value></data>
   <data name="HostKey_UnknownTitle" xml:space="preserve"><value>Onbekende hostsleutel</value></data>
   <data name="Import_Apply" xml:space="preserve"><value>Bijwerken</value></data>
   <data name="Import_PasswordMessage" xml:space="preserve"><value>Vul het exportwachtwoord van {0} in. Je collega deelt dat apart.</value></data>
@@ -122,6 +123,7 @@
   <data name="Nav_Settings" xml:space="preserve"><value>Instellingen</value></data>
   <data name="Nav_Vault" xml:space="preserve"><value>Credentialkluis</value></data>
   <data name="Prompt_Address" xml:space="preserve"><value>Adres: {0}</value></data>
+  <data name="Prompt_AlsoGateway" xml:space="preserve"><value>Ook gebruikt voor de gateway: {0}</value></data>
   <data name="Prompt_ConnectionTitle" xml:space="preserve"><value>Aanmelden bij {0}</value></data>
   <data name="Prompt_GatewayTitle" xml:space="preserve"><value>Aanmelden bij gateway {0}</value></data>
   <data name="Prompt_Message" xml:space="preserve"><value>Vul het account voor deze verbinding in. Het wordt alleen voor deze sessie gebruikt.</value></data>
@@ -303,7 +305,7 @@
   <data name="Update_Summary" xml:space="preserve"><value>{0} toegevoegd, {1} bijgewerkt, {2} verwijderd</value></data>
   <data name="Update_Review_One" xml:space="preserve"><value>Controleer {0} wijziging voordat je bijwerkt</value></data>
   <data name="Update_Review_Other" xml:space="preserve"><value>Controleer {0} wijzigingen voordat je bijwerkt</value></data>
-  <data name="Update_ReviewHint" xml:space="preserve"><value>Deze wijzigingen bepalen welke server je opgeslagen wachtwoord krijgt of bij je lokale schijven kan. Herken je er een niet, vraag het dan eerst aan je collega.</value></data>
+  <data name="Update_ReviewHint" xml:space="preserve"><value>Deze wijzigingen bepalen welke server je wachtwoord krijgt of bij je lokale schijven kan. Herken je er een niet, vraag het dan eerst aan je collega.</value></data>
   <data name="Update_Reviewed" xml:space="preserve"><value>Ik heb deze wijzigingen gecontroleerd en ze kloppen</value></data>
   <data name="Update_KeepsCredentials" xml:space="preserve"><value>Je eigen credentials blijven staan.</value></data>
   <data name="Update_NoChanges" xml:space="preserve"><value>Geen wijzigingen in mappen en hosts.</value></data>
@@ -314,6 +316,8 @@
   <data name="Update_KindAffected" xml:space="preserve"><value>Gewijzigd via de map</value></data>
   <data name="Update_WarnCredential" xml:space="preserve"><value>Gebruikt je opgeslagen credential: {0}</value></data>
   <data name="Update_WarnDrives" xml:space="preserve"><value>Deze server kan bij je lokale schijven</value></data>
+  <data name="Update_WarnTyped" xml:space="preserve"><value>Het account dat je voor deze host invult, gaat naar de nieuwe bestemming</value></data>
+  <data name="Update_WarnRenamed" xml:space="preserve"><value>Je wachtwoord is hier opgeslagen. Vanaf nu zie je het onder de nieuwe naam</value></data>
   <data name="Update_FieldName" xml:space="preserve"><value>Naam</value></data>
   <data name="Update_FieldFolder" xml:space="preserve"><value>Map</value></data>
   <data name="Update_FieldDestination" xml:space="preserve"><value>Adres</value></data>
@@ -481,6 +485,8 @@
   <data name="Server_ErrorSignInCanceled" xml:space="preserve"><value>Je hebt het aanmeldvenster gesloten. Meld je aan om verder te gaan.</value></data>
   <data name="Server_NoAccessTitle" xml:space="preserve"><value>Geen toegang meer</value></data>
   <data name="Server_NoAccess" xml:space="preserve"><value>{0} heeft geen toegang meer tot {1}. De mappen en hosts daarvan verdwijnen uit dit bestand. Je eigen accounts blijven in de kluis en open sessies lopen door.</value></data>
+  <data name="Server_NewAddressTitle" xml:space="preserve"><value>Nieuw serveradres</value></data>
+  <data name="Server_NewAddress" xml:space="preserve"><value>Dit bestand haalt zijn mappen op bij {0}. Je hebt op deze pc nog niet eerder bij dit adres ingelogd. Ga alleen door als je het kent.</value></data>
   <data name="Server_ReadOnly" xml:space="preserve"><value>Mappen en hosts komen van {0}. Je kunt ze hier bekijken, niet wijzigen.</value></data>
   <data name="Server_ReadOnlyTitle" xml:space="preserve"><value>Gedeeld door de server</value></data>
   <data name="Server_TreeEmpty" xml:space="preserve"><value>Er zijn nog geen mappen met je gedeeld. Vraag je beheerder om toegang.</value></data>

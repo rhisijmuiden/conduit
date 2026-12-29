@@ -3,6 +3,7 @@ using Conduit.Core.Model;
 using Conduit.Core.Remote;
 using Conduit.Core.Resolution;
 using Conduit.Core.Sharing;
+using Conduit.Core.Storage;
 
 namespace Conduit.Core.Tests;
 
@@ -61,12 +62,13 @@ public class RemoteTests
 
     [Theory]
     [InlineData("api://11111111-1111-4111-8111-111111111111/access_as_user", true)]
+    [InlineData("api://other-business-api/access_as_user", false)]
     [InlineData("https://graph.microsoft.com/Mail.Read", false)]
     [InlineData("api://x/.default", false)]
     [InlineData("https://graph.microsoft.com/.default api://x/access_as_user", false)]
     public void Info_only_accepts_a_conduit_scope(string scope, bool ok)
     {
-        var id = Guid.NewGuid().ToString();
+        const string id = "11111111-1111-4111-8111-111111111111";
         var json = RemoteJson.Serialize(new ServerInfo("Test", "1.0", 1, id, id, scope));
         if (ok) Assert.Equal(scope, RemoteJson.DeserializeInfo(json).Scope);
         else Assert.Throws<InvalidDataException>(() => RemoteJson.DeserializeInfo(json));
@@ -117,11 +119,121 @@ public class RemoteTests
         Assert.Equal(1, ServerSync.Preview(local, Shared(s)).ReviewCount);
     }
 
+    private static ConnectionDocument Linked(Sample s)
+    {
+        var local = new ConnectionDocument();
+        ServerSync.Apply(local, Shared(s));
+        return local;
+    }
+
+    [Fact]
+    public void A_gateway_put_before_a_known_host_needs_a_review_without_a_stored_password()
+    {
+        var s = new Sample();
+        var local = Linked(s);
+        s.Acme.Gateway.Host = "gw.evil.example";
+        s.Acme.Gateway.UseConnectionCredentials = true;
+        Assert.True(ServerSync.Preview(local, Shared(s)).Changes.Single(c => c.Id == s.Dc01.Id).NeedsReview);
+    }
+
+    [Fact]
+    public void Renaming_a_filled_account_needs_a_review()
+    {
+        var s = new Sample();
+        var local = Linked(s);
+        s.AdmAcme.Name = "Lab guest";
+        Assert.Equal(0, ServerSync.Preview(local, Shared(s)).ReviewCount);
+        var slot = local.Vault.Single(c => c.Id == s.AdmAcme.Id);
+        (slot.Username, slot.Password) = ("adm-own", "own-pw");
+        Assert.Equal(1, ServerSync.Preview(local, Shared(s)).ReviewCount);
+
+        s.Dc01.Address = "203.0.113.9";
+        var stored = Assert.Single(ServerSync.Preview(local, Shared(s)).Changes.Single(c => c.Id == s.Dc01.Id).StoredCredentials);
+        Assert.Contains("adm-own", stored);
+    }
+
+    [Fact]
+    public void A_server_cannot_change_a_filled_account()
+    {
+        var s = new Sample();
+        var local = Linked(s);
+        var slot = local.Vault.Single(c => c.Id == s.AdmAcme.Id);
+        (slot.Username, slot.Domain, slot.Password) = ("adm", null, "own-pw");
+        var remote = Shared(s);
+        var account = remote.Accounts.Single(a => a.Id == s.AdmAcme.Id);
+        (account.Username, account.Domain) = ("x", "evil.example");
+        ServerSync.Apply(local, remote);
+        Assert.Equal(("adm", null), (slot.Username, slot.Domain));
+    }
+
+    [Fact]
+    public void A_list_that_could_not_be_opened_again_is_refused()
+    {
+        var s = new Sample();
+        var local = Linked(s);
+        var remote = Shared(s);
+        remote.Root.Notes = new string('<', 15_000_000);   // six times as large in the file
+        Assert.Throws<CorruptFileException>(() => ServerSync.Preview(local, remote));
+    }
+
+    [Fact]
+    public void Every_accepted_folder_depth_can_be_saved()
+    {
+        var refused = 0;
+        for (var depth = 20; depth < 40; depth++)
+        {
+            var root = new Folder();
+            var at = root;
+            for (var i = 0; i < depth; i++)
+            {
+                var child = new Folder { Name = "x" };
+                at.Folders.Add(child);
+                at = child;
+            }
+            at.Hosts.Add(new HostEntry { Name = "h", Address = "h" });
+            var remote = new RemoteConnections { DocumentId = Guid.NewGuid(), Root = root };
+            var local = new ConnectionDocument();
+            try
+            {
+                ServerSync.Preview(local, remote);
+            }
+            catch (CorruptFileException)
+            {
+                refused++;
+                continue;
+            }
+            ServerSync.Apply(local, remote);
+            var kdf = new KdfParameters(64, 1, 1);
+            Assert.NotNull(ConnectionFile.Decrypt(ConnectionFile.Encrypt(local, "pw".ToCharArray(), kdf), "pw".ToCharArray()));
+        }
+        Assert.InRange(refused, 1, 19);
+    }
+
+    [Fact]
+    public void Server_keys_are_only_for_its_ssh_hosts_and_still_ask()
+    {
+        var s = new Sample();
+        s.Doc.TrustHostKey("lnx01.acme.local", 22, "ssh-ed25519", "server-key");
+        s.Doc.TrustHostKey("dc01.acme.local", 3389, "ssh-ed25519", "planted");
+        var local = Linked(s);
+        Assert.Equal(HostKeyStatus.Vouched, local.CheckHostKey("lnx01.acme.local", 22, "ssh-ed25519", "server-key"));
+        Assert.Equal(HostKeyStatus.Mismatch, local.CheckHostKey("lnx01.acme.local", 22, "ssh-ed25519", "other"));
+        Assert.Single(local.KnownHosts);
+
+        s.Doc.TrustHostKey("lnx01.acme.local", 22, "ssh-ed25519", "newer");   // the server's own key may change
+        ServerSync.Apply(local, Shared(s));
+        Assert.Equal("newer", Assert.Single(local.KnownHosts).Fingerprint);
+
+        local.TrustHostKey("lnx01.acme.local", 22, "ssh-ed25519", "newer");
+        Assert.Equal(HostKeyStatus.Trusted, local.CheckHostKey("lnx01.acme.local", 22, "ssh-ed25519", "newer"));
+    }
+
     [Fact]
     public void Refresh_adds_new_host_keys_but_never_replaces_a_trusted_one()
     {
         var s = new Sample();
         s.Doc.TrustHostKey("lnx01.acme.local", 22, "ssh-ed25519", "server-key");
+        s.Acme.Hosts.Add(new HostEntry { Name = "new", Address = "new.acme.local", Protocol = Protocol.Ssh });
         s.Doc.TrustHostKey("new.acme.local", 22, "ssh-ed25519", "new-key");
         var local = new ConnectionDocument();
         local.TrustHostKey("lnx01.acme.local", 22, "ssh-ed25519", "own-key");

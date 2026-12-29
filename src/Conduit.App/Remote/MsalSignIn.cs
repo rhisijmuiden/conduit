@@ -1,5 +1,6 @@
 using System.Net.Http;
 using Conduit.Core.Model;
+using Conduit.Core.Remote;
 using Microsoft.Identity.Client;
 using Microsoft.Identity.Client.Broker;
 
@@ -66,7 +67,8 @@ public sealed class MsalSignIn(Func<nint> parentWindow) : IServerSignIn
     private IPublicClientApplication AppFor(ServerLink link)
     {
         // The link comes from a file, so check again that these are plain ids: they become part of the sign-in address.
-        if (!Guid.TryParse(link.TenantId, out var tenant) || !Guid.TryParse(link.ClientId, out var client))
+        if (!Guid.TryParse(link.TenantId, out var tenant) || !Guid.TryParse(link.ClientId, out var client)
+            || !string.Equals(link.Scope, ServerInfo.ScopeFor(link.ClientId), StringComparison.OrdinalIgnoreCase))
             throw new ServerException(ServerError.NotSameServer);
         lock (_lock)
         {

@@ -21,7 +21,8 @@ Create one app registration (single tenant). Conduit and the server share it.
 Then write down the tenant id, the client id, and the **object id** of every group you want to give access.
 
 Groups are looked up in Microsoft Graph, including nested groups. An answer is used for at most 5 minutes, so removing
-someone from a group takes effect within 5 minutes. If Graph does not answer, access is refused; colleagues keep working
+someone from a group takes effect within 5 minutes. Someone whose account is disabled in Entra ID can still read until
+their sign-in expires, usually within 60 to 90 minutes. Remove them from the groups too to stop it at once. If Graph does not answer, access is refused; colleagues keep working
 with the folders they already have in Conduit.
 
 ## 2. Database
@@ -65,8 +66,8 @@ with a message that names the setting.
 | Setting | |
 |---|---|
 | `Server:Name` | Name that colleagues see. Default `Conduit` |
-| `Server:BehindTlsProxy` | `true` allows plain HTTP on other addresses than localhost, because a reverse proxy handles HTTPS. Only on a network you trust |
-| `Server:ProxyAddresses` | List of IP addresses of that proxy. Needed when it runs on another machine; otherwise all colleagues count as one address for the request limit |
+| `Server:BehindTlsProxy` | `true` allows plain HTTP on other addresses than localhost, because a reverse proxy handles HTTPS. Only on a network you trust. The proxy must send `X-Forwarded-Proto`; requests that did not come in over HTTPS are refused |
+| `Server:ProxyAddresses` | List of IP addresses of that proxy. Needed when it runs on another machine; otherwise every request is refused |
 | `ConnectionStrings:Conduit` | PostgreSQL connection string |
 | `Entra:TenantId`, `Entra:ClientId` | From the app registration |
 | `Entra:AdminGroupId` | Optional. Members manage, and see, everything |
@@ -96,6 +97,11 @@ reads the first line of the input when that is redirected. Passwords and keys ar
 **`grant`** gives a group access to a folder and everything below it. `<folder>` is a path such as `"/Acme/Servers"`, `/`
 for everything, or a folder id when two folders have the same path. The highest level wins; there is no deny. In this
 version all levels only read.
+
+**Protect this server like a domain controller.** It holds no passwords, but it decides where colleagues connect to.
+Conduit asks a colleague to check a changed destination or gateway, a renamed account and every new SSH host key, and signs
+in to a new server address only after a click. Tell colleagues to type only the address you gave them: a false server can
+pass on their sign-in and read the folders they may see.
 
 Colleagues see the names of the folders above a folder they have access to, plus the account names and gateway settings that
 their hosts inherit from there.

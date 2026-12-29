@@ -13,7 +13,7 @@ namespace Conduit.App.Remote;
 /// </summary>
 public sealed class ServerClient : IServerClient, IDisposable
 {
-    public const int MaxTreeBytes = 64 * 1024 * 1024;
+    public const int MaxTreeBytes = 32 * 1024 * 1024;
     private const int MaxSmallBytes = 64 * 1024;
     private const int MaxETagLength = 200;
 

@@ -41,13 +41,22 @@ public sealed record FieldChange(ChangedField Field, ChangeValue? Before, Change
 
 /// <param name="Path">Names of the folders above the node, from the top down.</param>
 /// <param name="StoredCredentials">Names of the filled-in credentials that would be used at a new or changed destination.</param>
-/// <param name="NeedsReview">Stored credentials would go somewhere new, or local drives become available to the server.</param>
+/// <param name="NeedsReview">
+/// Credentials would go somewhere new, stored ones or the ones the user types for a host they already know, or local
+/// drives become available to the server.
+/// </param>
 public sealed record NodeChange(
     Guid Id, bool IsFolder, string Name, IReadOnlyList<string> Path, NodeChangeKind Kind,
-    IReadOnlyList<FieldChange> Fields, IReadOnlyList<string> StoredCredentials, bool NeedsReview);
+    IReadOnlyList<FieldChange> Fields, IReadOnlyList<string> StoredCredentials, bool NeedsReview)
+{
+    public bool ExposesDrives { get; init; }
+}
 
 /// <summary>A credential in the user's own vault that gets another name.</summary>
-public sealed record CredentialRename(Guid Id, string Before, string After);
+/// <param name="NeedsReview">
+/// It is filled in. A harmless new name would make a later question about this credential look harmless too.
+/// </param>
+public sealed record CredentialRename(Guid Id, string Before, string After, bool NeedsReview);
 
 /// <param name="Totals">What <see cref="MasterExport.UpdateFromMaster"/> will report.</param>
 /// <param name="Changes">Changes that need a review first, then in tree order.</param>
@@ -55,7 +64,7 @@ public sealed record UpdatePreview(MergeResult Totals, IReadOnlyList<NodeChange>
 {
     public IReadOnlyList<CredentialRename> RenamedCredentials { get; init; } = [];
 
-    public int ReviewCount => Changes.Count(c => c.NeedsReview);
+    public int ReviewCount => Changes.Count(c => c.NeedsReview) + RenamedCredentials.Count(c => c.NeedsReview);
 }
 
 /// <summary>
@@ -100,7 +109,7 @@ internal static class UpdatePreviewBuilder
         {
             RenamedCredentials = oldSlots.Values
                 .Where(c => newSlots.TryGetValue(c.Id, out var now) && now.Name != c.Name)
-                .Select(c => new CredentialRename(c.Id, c.Name, newSlots[c.Id].Name)).ToList(),
+                .Select(c => new CredentialRename(c.Id, c.Name, newSlots[c.Id].Name, c.HasSecret)).ToList(),
         };
 
         void AddFolder(Placed<Folder>? previous, Placed<Folder> current)
@@ -172,7 +181,8 @@ internal static class UpdatePreviewBuilder
             // Drives that were already shared become reachable for another machine when the destination changes.
             var exposesDrives = drives && (!drivesBefore || routeChanged);
             var kind = old is null ? NodeChangeKind.Added : ownChange ? NodeChangeKind.Updated : NodeChangeKind.Affected;
-            changes.Add(new NodeChange(host.Id, false, host.Name, current.Path, kind, fields, stored, stored.Count > 0 || exposesDrives));
+            changes.Add(new NodeChange(host.Id, false, host.Name, current.Path, kind, fields, stored,
+                stored.Count > 0 || exposesDrives || (old is not null && routeChanged)) { ExposesDrives = exposesDrives });
         }
 
         // The user knows a slot by the name in their own file; the master may rename it in the same update.
@@ -181,10 +191,14 @@ internal static class UpdatePreviewBuilder
         List<string> StoredCredentials(ResolvedConnection c)
         {
             var names = new List<string>();
-            if (c.Credentials.Credential is { HasSecret: true } own) names.Add(SlotName(own));
-            if (c.Gateway is { Enabled: true, Credentials.Credential: { HasSecret: true } gw } && !names.Contains(SlotName(gw))) names.Add(SlotName(gw));
+            if (c.Credentials.Credential is { HasSecret: true } own) names.Add(Label(own));
+            if (c.Gateway is { Enabled: true, Credentials.Credential: { HasSecret: true } gw } && !names.Contains(Label(gw))) names.Add(Label(gw));
             return names;
         }
+
+        // With the user name: that is what the user recognizes, whatever the slot is called.
+        string Label(Credential c) => c.Username is not { Length: > 0 } user ? SlotName(c)
+            : c.Domain is { Length: > 0 } domain ? $"{SlotName(c)} ({domain}\\{user})" : $"{SlotName(c)} ({user})";
 
         ChangeValue DescribeResolved(ResolvedCredential r) => r.Kind switch
         {

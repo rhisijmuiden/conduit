@@ -1,5 +1,8 @@
 using Conduit.Core.Model;
+using Conduit.Core.Resolution;
+using Conduit.Core.Serialization;
 using Conduit.Core.Sharing;
+using Conduit.Core.Storage;
 
 namespace Conduit.Core.Remote;
 
@@ -36,22 +39,36 @@ public static class ServerSync
         && string.Equals(link.ClientId, info.ClientId, StringComparison.OrdinalIgnoreCase)
         && string.Equals(link.Scope, info.Scope, StringComparison.Ordinal);
 
-    /// <summary>What <see cref="Apply"/> would change; works on a copy.</summary>
-    public static UpdatePreview Preview(ConnectionDocument local, RemoteConnections remote) =>
-        MasterExport.PreviewUpdate(local, remote.ToMaster());
+    /// <summary>What <see cref="Apply"/> would change; works on a copy. Always call this first.</summary>
+    /// <exception cref="CorruptFileException">Also when the result could not be saved and opened again.</exception>
+    public static UpdatePreview Preview(ConnectionDocument local, RemoteConnections remote)
+    {
+        var preview = MasterExport.PreviewUpdate(local, remote.ToMaster());
+        var result = Cloner.Clone(local);
+        Apply(result, remote);
+        ConnectionFile.EnsureStorable(result);
+        return preview;
+    }
 
     /// <summary>
-    /// Replaces the folders and hosts by the server's, keeps the colleague's own accounts, and adds SSH host keys for
-    /// addresses that have none yet. A key the colleague already trusts is never replaced here: a difference shows up
-    /// as a warning when connecting.
+    /// Replaces the folders and hosts by the server's, keeps the colleague's own accounts, and takes over the server's
+    /// keys of its SSH hosts. Those only help with the question at the first connection
+    /// (<see cref="HostKeyStatus.Vouched"/>); a key the colleague trusts is never replaced here.
     /// </summary>
     public static MergeResult Apply(ConnectionDocument local, RemoteConnections remote)
     {
-        var result = MasterExport.UpdateFromMaster(local, remote.ToMaster());
-        var known = local.KnownHosts.Select(k => (k.Host, k.Port)).ToHashSet();
-        foreach (var key in remote.ToMaster().KnownHosts)
-            if (!known.Contains((key.Host, key.Port)))
-                local.KnownHosts.Add(key);
+        var master = remote.ToMaster();
+        var ssh = master.EnumerateHosts().Where(h => h.Host.Protocol == Protocol.Ssh)
+            .Select(h => (Host: h.Host.Address?.Trim().ToLowerInvariant(), Port: h.Host.Port ?? ConnectionResolver.DefaultSshPort)).ToHashSet();
+        var result = MasterExport.UpdateFromMaster(local, master);
+        local.KnownHosts.RemoveAll(k => k.FromServer);
+        var own = local.KnownHosts.Select(k => (k.Host, k.Port)).ToHashSet();
+        foreach (var key in master.KnownHosts.Where(k => ssh.Contains((k.Host, k.Port)) && !own.Contains((k.Host, k.Port)))
+                     .DistinctBy(k => (k.Host, k.Port, k.Fingerprint)))
+        {
+            key.FromServer = true;
+            local.KnownHosts.Add(key);
+        }
         return result;
     }
 }

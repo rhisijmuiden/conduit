@@ -28,13 +28,17 @@ public sealed class UpdateChangeRow
         Fields = change.Fields.Select(ToRow).ToList();
         if (change.StoredCredentials.Count > 0)
             WarningText = Loc.Format("Update_WarnCredential", string.Join(", ", change.StoredCredentials.Select(c => DisplayText.Clean(c))));
-        else if (change.NeedsReview)
+        else if (change.ExposesDrives)
             WarningText = Loc.Get("Update_WarnDrives");
+        else if (change.NeedsReview)
+            WarningText = Loc.Get("Update_WarnTyped");
     }
 
     public UpdateChangeRow(CredentialRename rename)
     {
         IsCredential = true;
+        NeedsReview = rename.NeedsReview;
+        if (rename.NeedsReview) WarningText = Loc.Get("Update_WarnRenamed");
         Name = DisplayText.Clean(rename.Before);
         Path = string.Empty;
         Kind = NodeChangeKind.Updated;
@@ -102,7 +106,8 @@ public sealed partial class UpdateOverviewViewModel : ObservableObject
         SummaryText = Loc.Format("Update_Summary", t.Added, t.Updated, t.Removed);
         ReviewCount = preview.ReviewCount;
         Changes = preview.Changes.Select(c => new UpdateChangeRow(c))
-            .Concat(preview.RenamedCredentials.Select(r => new UpdateChangeRow(r))).ToList();
+            .Concat(preview.RenamedCredentials.Select(r => new UpdateChangeRow(r)))
+            .OrderBy(c => c.NeedsReview ? 0 : 1).ToList();   // stable sort
     }
 
     /// <summary>Changes of a connection server instead of a master file.</summary>

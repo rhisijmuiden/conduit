@@ -21,7 +21,10 @@ internal sealed class FakeServer : IServerClient, IServerSignIn
     /// <summary>For tests that never talk to a server.</summary>
     public static ServerServices Services() => new FakeServer().For(Path.GetTempPath(), TimeProvider.System);
 
-    public ServerServices For(string folder, TimeProvider clock) => new(this, this, folder, clock);
+    /// <summary>The same PC for every view model of a test.</summary>
+    public ApprovedServers Approved { get; set; } = new(TestDocs.TempSettings());
+
+    public ServerServices For(string folder, TimeProvider clock) => new(this, this, folder, clock, Approved);
 
     public ServerInfo CurrentInfo { get; set; } = Info();
 
@@ -85,6 +88,9 @@ internal sealed class FakeDialogs : DialogService
     public bool ApplyUpdates { get; set; } = true;
     public PropertiesViewModel? Properties { get; private set; }
     public Queue<CredentialPromptResult> Credentials { get; } = [];
+    public List<string> CredentialMessages { get; } = [];
+    public List<string> Questions { get; } = [];
+    public DialogChoice Answer { get; set; } = DialogChoice.Primary;
     public int CredentialPrompts { get; private set; }
     public bool Open { get; set; }
 
@@ -95,8 +101,11 @@ internal sealed class FakeDialogs : DialogService
 
     public override void Alert(string title, string message) => Alerts.Add(message);
 
-    public override DialogChoice Ask(string title, string message, string primary, string? secondary = null, bool danger = false, string? cancel = null) =>
-        DialogChoice.Primary;
+    public override DialogChoice Ask(string title, string message, string primary, string? secondary = null, bool danger = false, string? cancel = null)
+    {
+        Questions.Add(message);
+        return Answer;
+    }
 
     public override bool ConfirmUpdate(UpdateOverviewViewModel vm)
     {
@@ -114,6 +123,7 @@ internal sealed class FakeDialogs : DialogService
     public override CredentialPromptResult? AskCredential(string title, string message, Credential? prefill, bool canSaveToVault, bool askDomain = true)
     {
         CredentialPrompts++;
+        CredentialMessages.Add(message);
         return Credentials.TryDequeue(out var answer) ? answer : null;
     }
 

@@ -294,7 +294,7 @@ public sealed class SshSessionView : SessionViewBase
             if (status == HostKeyStatus.Trusted) return true;
 
             var owner = Application.Current?.MainWindow is { IsLoaded: true } w ? w : null;
-            var prompt = new HostKeyPromptWindow($"{host}:{port}", keyType, fingerprint, stored) { Owner = owner };
+            var prompt = new HostKeyPromptWindow($"{host}:{port}", keyType, fingerprint, stored, status == HostKeyStatus.Vouched) { Owner = owner };
             prompt.ShowDialog();
             switch (prompt.Decision)
             {
