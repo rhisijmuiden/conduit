@@ -153,7 +153,7 @@ Public additions on top of the contract above (contract API exists as written).
 - **SSH** `SshSessionView`: SSH.NET 2026.0.1, `xterm-256color` shell stream, auth = private key (+ passphrase) and/or password + keyboard-interactive (hidden prompts answered with the password). Terminal = `TerminalWebView`: WebView2 1.0.4402.50 + xterm.js 6.0.0 + addon-fit 0.11.0 (from the npm registry tarballs, sha512 checked, files verbatim under `src/Conduit.App/Assets/terminal/` with their MIT licences) served from embedded resources at `https://conduit.terminal/`. WebView2 user data: `%LocalAppData%\Conduit\WebView2`. Status lines are written into the terminal; Enter reconnects after an end/failure.
 - **Host keys**: `Services/IHostKeyStore` / `DocumentHostKeyStore` (uses `MainViewModel.CurrentDocument`, trusting marks the file dirty). Unknown key -> `HostKeyPromptWindow` (Cancel / Connect once / Trust and connect); changed key -> warning variant, Cancel focused, "Replace key and connect" as danger button.
 - **VNC** `VncSessionView`: not available yet; the tab fails with `Vnc_NotAvailable`. `RemoteViewing` 1.1.0 only ships `lib/net35` (NU1701 on net10.0-windows, warnings are errors), so it was not added.
-- **Updates** `Services/VelopackUpdateService` (Velopack 1.2.161): `GithubSource("https://github.com/rhisijmuiden/conduit", token, prerelease: Test)`, `ExplicitChannel` `prod` / `test`, `AllowVersionDowngrade` on Production (switching back from Test). Not installed via Velopack -> `IsInstalled=false` (App interface `IUpdateInstallState`), `CheckAsync` returns null and the Info dialog shows `Info_StatusNotInstalled`. Token: env `CONDUIT_UPDATE_TOKEN`, else `AppSettings.UpdateTokenProtected` (DPAPI, current user; no UI yet).
+- **Updates** `Services/VelopackUpdateService` (Velopack 1.2.161): `GithubSource("https://github.com/rhisijmuiden/conduit", accessToken: null, prerelease: Test)`, `ExplicitChannel` `prod` / `test`, `AllowVersionDowngrade` on Production (switching back from Test). Not installed via Velopack -> `IsInstalled=false` (App interface `IUpdateInstallState`), `CheckAsync` returns null and the Info dialog shows `Info_StatusNotInstalled`. The repository is public, so update checks are anonymous (no token).
 - **Entry point**: `Program.Main` (`StartupObject`) runs `VelopackApp.Build().Run()` before WPF; `App.xaml` is a `Page` now, not the `ApplicationDefinition`.
 
 ### Polish round (JuniorPiet)
@@ -201,8 +201,6 @@ Measured on the dev box (4 cores, .NET 10, Release) with a generated document of
 - **Tree**: every TreeView level uses a `VirtualizingStackPanel` (recycling, pixel scrolling). Connected dots are recomputed with one pass over the sessions and one over the tree.
 
 ## Security notes by SecPiet
-Full review: `docs/SECURITY_REVIEW.md`.
-
 - **KDF caps** (`ConnectionFile`): header params must satisfy m <= 1 GiB, t <= 10, p <= 16 and m x t <= 2 GiB (the default 64 MiB x 3 is ~10x below), files over 256 MiB (`MaxFileLength`) are refused unread. A shared file is untrusted input and the KDF runs before the password is checked.
 - **Backup after a password change**: `ConnectionFile.BackupPath(path)` / `DeleteBackup(path)` (public). `ChangePasswordAsync` and `DocumentSession.ChangePasswordAsync` delete the `.bak`, which would otherwise still open with the old password.
 - **RDP server authentication**: `RdpSessionView` sets `AuthenticationLevel = PromptIfAuthenticationFails` (mstsc behaviour). The RoyalApps default is `NoAuthenticationOfServer`.

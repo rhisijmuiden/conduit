@@ -44,6 +44,12 @@
     <None Include="Assets/terminal/LICENSE.*.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- The license travels with every build and installer. -->
+  <ItemGroup>
+    <None Include="../../LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../ADDITIONAL_PERMISSIONS.md" Link="ADDITIONAL_PERMISSIONS.md" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="../Conduit.Core/Conduit.Core.csproj" />
   </ItemGroup>
