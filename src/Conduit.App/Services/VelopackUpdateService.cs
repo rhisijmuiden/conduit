@@ -22,16 +22,13 @@ public sealed class VelopackUpdateService : IUpdateService, IUpdateInstallState
 {
     public const string RepositoryUrl = "https://github.com/rhisijmuiden/conduit";
 
-    private readonly Func<string?> _accessToken;
     private readonly string? _installedChannel;
     private Velopack.UpdateInfo? _pending;
     private UpdateChannel _pendingChannel;
 
-    /// <param name="accessToken">GitHub token for the private repository; null for anonymous access.</param>
-    public VelopackUpdateService(UpdateChannel channel, Func<string?> accessToken)
+    public VelopackUpdateService(UpdateChannel channel)
     {
         Channel = channel;
-        _accessToken = accessToken;
         var manager = CreateManager();
         IsInstalled = manager.IsInstalled;
         CurrentVersion = manager.CurrentVersion?.ToString() ?? AssemblyVersion();
@@ -92,9 +89,8 @@ public sealed class VelopackUpdateService : IUpdateService, IUpdateInstallState
 
     private UpdateManager CreateManager()
     {
-        var token = _accessToken();
-        var source = new GithubSource(RepositoryUrl, string.IsNullOrWhiteSpace(token) ? null : token,
-            prerelease: Channel == UpdateChannel.Test, downloader: null);
+        // The repository is public: anonymous access, no token needed.
+        var source = new GithubSource(RepositoryUrl, accessToken: null, prerelease: Channel == UpdateChannel.Test, downloader: null);
         var options = new UpdateOptions
         {
             ExplicitChannel = ChannelName(Channel),
