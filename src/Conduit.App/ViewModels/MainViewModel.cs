@@ -65,7 +65,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsLocked))]
-    [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(SaveAsCommand), nameof(ChangeMasterPasswordCommand), nameof(LockCommand),
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(SaveAndCloseVaultCommand), nameof(SaveAsCommand), nameof(ChangeMasterPasswordCommand), nameof(LockCommand),
         nameof(ExportCommand), nameof(ImportFromMasterCommand), nameof(NewFolderCommand), nameof(NewHostCommand))]
     private bool _isUnlocked;
 
@@ -240,6 +240,14 @@ public sealed partial class MainViewModel : ObservableObject
 
     [RelayCommand(CanExecute = nameof(IsUnlocked))]
     private async Task SaveAsync() => await SaveCoreAsync();
+
+    /// <summary>Save button of the vault page: saves pending changes and returns to the sessions. Stays open when saving failed.</summary>
+    [RelayCommand(CanExecute = nameof(IsUnlocked))]
+    private async Task SaveAndCloseVaultAsync()
+    {
+        if (IsDirty && !await SaveCoreAsync()) return;
+        if (CurrentPage == ShellPage.Vault) CurrentPage = ShellPage.Sessions;
+    }
 
     [RelayCommand(CanExecute = nameof(IsUnlocked))]
     private async Task SaveAsAsync()
