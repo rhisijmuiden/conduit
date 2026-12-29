@@ -1,13 +1,16 @@
 using System.IO;
+using System.Security;
 using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
+using System.Windows.Threading;
 using Conduit.App.Localization;
 using Conduit.App.Services;
 using Conduit.App.ViewModels;
 using Conduit.App.Views;
 using Conduit.Core.Model;
+using Conduit.Core.Storage;
 using Conduit.Core.Updates;
 
 namespace Conduit.App.Tests;
@@ -152,6 +155,85 @@ public class BehaviourTests
         public Task<UpdateInfo?> CheckAsync(CancellationToken ct) =>
             Task.FromException<UpdateInfo?>(new System.Net.Http.HttpRequestException("refused", null, status));
         public Task DownloadAndRestartAsync(UpdateInfo info, IProgress<int>? progress, CancellationToken ct) => Task.CompletedTask;
+    }
+
+    [Fact]
+    public void Vault_save_button_writes_the_file_and_closes_the_vault()
+    {
+        WpfApp.Run(() =>
+        {
+            WpfApp.Use(ThemeService.Dark, "en");
+            var dir = Directory.CreateTempSubdirectory("conduit-tests").FullName;
+            try
+            {
+                var path = Path.Combine(dir, "test.cdx");
+                var vm = new MainViewModel(TestDocs.TempSettings(), new DialogService(), new NoSessions(), new FakeUpdates());
+                var window = new MainWindow(vm);   // never shown
+                vm.Unlock.ShowCreate(path);
+                using var password = new SecureString();
+                foreach (var c in "correct horse") password.AppendChar(c);
+                Wait(vm.Unlock.CreateAsync(password, password));
+                Assert.True(vm.IsUnlocked, vm.Unlock.ErrorText);
+
+                vm.CurrentPage = ShellPage.Vault;
+                vm.Vault!.AddCommand.Execute(null);
+                vm.Vault.Selected!.Name = "ADM Test";
+                Assert.True(vm.IsDirty);
+
+                Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);   // let bindings settle
+                var button = FindAll<Button>(window).Single(b => b.Name == "SaveButton");
+                Assert.Same(vm.SaveAndCloseVaultCommand, button.Command);
+                Wait(vm.SaveAndCloseVaultCommand.ExecuteAsync(null));
+
+                Assert.False(vm.IsDirty);
+                Assert.Equal(ShellPage.Sessions, vm.CurrentPage);
+                var saved = Wait(ConnectionFile.LoadAsync(path, "correct horse".ToCharArray()));
+                Assert.Equal("ADM Test", Assert.Single(saved.Vault).Name);
+            }
+            finally
+            {
+                Directory.Delete(dir, recursive: true);
+            }
+        });
+    }
+
+    [Fact]
+    public void Ssh_credential_has_no_domain_field()
+    {
+        var model = new Credential { Name = "root" };
+        var item = new CredentialItemViewModel(model, 0, () => { });
+        Assert.True(item.ShowDomain);
+        Assert.False(item.ShowPrivateKey);
+
+        item.Kind = CredentialKind.Ssh;
+        Assert.Equal(CredentialKind.Ssh, model.Kind);
+        Assert.False(item.ShowDomain);
+        Assert.True(item.ShowPrivateKey);
+
+        // What is stored stays visible.
+        item.Domain = "ACME";
+        Assert.True(item.ShowDomain);
+
+        // Credential from an older file, without a kind: a private key means SSH, also while the key is being replaced.
+        var old = new CredentialItemViewModel(new Credential { PrivateKeyPem = "key" }, 0, () => { });
+        Assert.Equal(CredentialKind.Ssh, old.Kind);
+        old.PrivateKeyPem = null;
+        Assert.True(old.ShowPrivateKey);
+    }
+
+    /// <summary>Waits for a task on the UI thread while its continuations keep running.</summary>
+    private static void Wait(Task task)
+    {
+        var frame = new DispatcherFrame();
+        task.ContinueWith(_ => frame.Continue = false, TaskScheduler.Default);
+        Dispatcher.PushFrame(frame);
+        task.GetAwaiter().GetResult();
+    }
+
+    private static T Wait<T>(Task<T> task)
+    {
+        Wait((Task)task);
+        return task.Result;
     }
 
     private static IEnumerable<T> FindAll<T>(DependencyObject parent) where T : DependencyObject

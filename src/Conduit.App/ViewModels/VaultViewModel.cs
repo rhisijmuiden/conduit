@@ -87,10 +87,12 @@ public sealed partial class VaultViewModel : ObservableObject
 public sealed partial class CredentialItemViewModel : ObservableObject
 {
     private readonly Action _markDirty;
+    private CredentialKind _kind;   // kept here, so clearing the key while editing does not change an unset kind
 
     public CredentialItemViewModel(Credential model, int usageCount, Action markDirty)
     {
         Model = model;
+        _kind = model.EffectiveKind;
         UsageCount = usageCount;
         _markDirty = markDirty;
     }
@@ -111,6 +113,18 @@ public sealed partial class CredentialItemViewModel : ObservableObject
         get => Model.Name;
         set { if (Model.Name != value) { Model.Name = value; Changed(); } }
     }
+
+    public CredentialKind Kind
+    {
+        get => _kind;
+        set { if (_kind != value) { _kind = value; Model.Kind = value; Changed(); } }
+    }
+
+    /// <summary>SSH has no domain. A stored one stays visible, so nothing is kept out of sight.</summary>
+    public bool ShowDomain => Kind != CredentialKind.Ssh || Domain is not null;
+
+    /// <summary>Only SSH uses a private key. A stored one stays visible.</summary>
+    public bool ShowPrivateKey => Kind == CredentialKind.Ssh || HasPrivateKey;
 
     public string? Username
     {
@@ -167,6 +181,8 @@ public sealed partial class CredentialItemViewModel : ObservableObject
         OnPropertyChanged(property);
         OnPropertyChanged(nameof(NeedsSecret));
         OnPropertyChanged(nameof(HasPrivateKey));
+        OnPropertyChanged(nameof(ShowDomain));
+        OnPropertyChanged(nameof(ShowPrivateKey));
         _markDirty();
     }
 }

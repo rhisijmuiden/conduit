@@ -327,6 +327,9 @@
   <data name="Vault_FieldPassphrase" xml:space="preserve"><value>Wachtwoordzin van de sleutel</value></data>
   <data name="Vault_FieldPassword" xml:space="preserve"><value>Wachtwoord</value></data>
   <data name="Vault_FieldUsername" xml:space="preserve"><value>Gebruikersnaam</value></data>
+  <data name="Vault_FieldKind" xml:space="preserve"><value>Type</value></data>
+  <data name="Vault_KindWindows" xml:space="preserve"><value>Windows / RDP</value></data>
+  <data name="Vault_KindSsh" xml:space="preserve"><value>SSH</value></data>
   <data name="Vault_KeyPlaceholder" xml:space="preserve"><value>Plak de privésleutel (PEM / OpenSSH)</value></data>
   <data name="Vault_KeyStored" xml:space="preserve"><value>Er is een sleutel opgeslagen.</value></data>
   <data name="Vault_ListName" xml:space="preserve"><value>Credentials</value></data>
