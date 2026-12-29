@@ -1,0 +1,16 @@
+[package]
+name="rdptest"
+version="0.1.0"
+edition="2024"
+[dependencies]
+ironrdp-server={version="0.15.0",features=["rustls-ring","helper"]}
+ironrdp-cliprdr="0.10.0"
+ironrdp-core="*"
+tokio={version="1",features=["full"]}
+async-trait="0.1"
+anyhow="1"
+bytes="1"
+rcgen={version="0.13",default-features=false,features=["ring","pem"]}
+tracing-subscriber={version="0.3",features=["env-filter"]}
+[profile.release]
+strip=true
