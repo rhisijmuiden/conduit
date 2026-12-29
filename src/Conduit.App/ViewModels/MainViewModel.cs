@@ -864,9 +864,12 @@ public sealed partial class MainViewModel : ObservableObject
     {
         var document = _document;
         _runningSaves++;
+        // One at a time: two saves of the same file would write over each other. In line before IsSaving is announced,
+        // so whoever locks or closes in answer to it waits behind this save.
+        var turn = _saveGate.WaitAsync();
         IsSaving = true;
         Exception error;
-        await _saveGate.WaitAsync();   // one at a time: two saves of the same file would write over each other
+        await turn;
         try
         {
             if (!ReferenceEquals(document, _document)) return false;   // closed or locked while waiting

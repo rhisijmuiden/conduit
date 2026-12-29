@@ -16,7 +16,7 @@ Create one app registration (single tenant). Conduit and the server share it.
 | Manifest | `requestedAccessTokenVersion` = `2`. Without it every sign-in ends in 401 |
 | API permissions | Microsoft Graph, **application** permissions `User.ReadBasic.All` and `GroupMember.Read.All`, with admin consent |
 | Certificates & secrets | A certificate (preferred) or a client secret. The server uses it to look up group membership |
-| Authentication | Mobile and desktop applications: redirect URI `ms-appx-web://Microsoft.AAD.BrokerPlugin/<client id>` |
+| Authentication | Mobile and desktop applications: redirect URIs `ms-appx-web://Microsoft.AAD.BrokerPlugin/<client id>` (Windows sign-in) and `http://localhost` (sign-in through the browser, when Windows sign-in is not available) |
 
 Then write down the tenant id, the client id, and the **object id** of every group you want to give access.
 
