@@ -75,6 +75,8 @@ public sealed class DialogService
     /// <summary>Cancels every open dialog (auto-lock). Returns when the code that opened them has continued.</summary>
     public Task CancelAllAsync() => OpenDialogs.CancelAllAsync();
 
+    public bool AnyOpen => OpenDialogs.AnyOpen();
+
     /// <summary>Asks for one password. Caller owns and must clear the returned array.</summary>
     public char[]? AskPassword(string title, string message)
     {

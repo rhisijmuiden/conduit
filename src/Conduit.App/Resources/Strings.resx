@@ -38,6 +38,8 @@
   <data name="Empty_Body" xml:space="preserve"><value>Double-click a host in the list, or press Ctrl+K and type its name. Sessions open as tabs, RDP, SSH and VNC side by side.</value></data>
   <data name="Empty_QuickConnect" xml:space="preserve"><value>Find a host</value></data>
   <data name="Empty_Title" xml:space="preserve"><value>No open sessions</value></data>
+  <data name="Error_Title" xml:space="preserve"><value>Something went wrong</value></data>
+  <data name="Error_Message" xml:space="preserve"><value>Conduit ran into an unexpected error ({0}). Save your file and restart Conduit.</value></data>
   <data name="Export_DefaultName" xml:space="preserve"><value>{0} master.cdx</value></data>
   <data name="Export_Done" xml:space="preserve"><value>Exported to {0}. Send the file and the export password separately.</value></data>
   <data name="Export_EmptySlots" xml:space="preserve"><value>Credentials as empty slots</value></data>
@@ -119,6 +121,7 @@
   <data name="Nav_Info" xml:space="preserve"><value>Info and updates</value></data>
   <data name="Nav_Settings" xml:space="preserve"><value>Settings</value></data>
   <data name="Nav_Vault" xml:space="preserve"><value>Credential vault</value></data>
+  <data name="Prompt_Address" xml:space="preserve"><value>Address: {0}</value></data>
   <data name="Prompt_ConnectionTitle" xml:space="preserve"><value>Sign in to {0}</value></data>
   <data name="Prompt_GatewayTitle" xml:space="preserve"><value>Sign in to gateway {0}</value></data>
   <data name="Prompt_Message" xml:space="preserve"><value>Enter the account for this connection. It is used for this session only.</value></data>
@@ -313,6 +316,8 @@
   <data name="Update_FieldDestination" xml:space="preserve"><value>Address</value></data>
   <data name="Update_FieldProtocol" xml:space="preserve"><value>Protocol</value></data>
   <data name="Update_FieldCredential" xml:space="preserve"><value>Credential</value></data>
+  <data name="Update_FieldGatewayBypass" xml:space="preserve"><value>Skip gateway for local addresses</value></data>
+  <data name="Update_FieldClipboard" xml:space="preserve"><value>Clipboard shared</value></data>
   <data name="Update_FieldGateway" xml:space="preserve"><value>Gateway</value></data>
   <data name="Update_FieldGatewayCredential" xml:space="preserve"><value>Gateway credential</value></data>
   <data name="Update_FieldLocalDrives" xml:space="preserve"><value>Local drives shared</value></data>

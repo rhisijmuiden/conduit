@@ -32,7 +32,19 @@ public sealed class UpdateChangeRow
             WarningText = Loc.Get("Update_WarnDrives");
     }
 
+    public UpdateChangeRow(CredentialRename rename)
+    {
+        IsCredential = true;
+        Name = DisplayText.Clean(rename.Before);
+        Path = string.Empty;
+        Kind = NodeChangeKind.Updated;
+        KindText = Loc.Get("Update_KindUpdated");
+        Fields = [new UpdateFieldRow(Loc.Get("Update_FieldName"), Name, DisplayText.Clean(rename.After))];
+    }
+
     public bool NeedsReview { get; }
+
+    public bool IsCredential { get; }
 
     public bool IsFolder { get; }
 
@@ -58,6 +70,8 @@ public sealed class UpdateChangeRow
             ChangedField.Credential => Loc.Get("Update_FieldCredential"),
             ChangedField.Gateway => Loc.Get("Update_FieldGateway"),
             ChangedField.GatewayCredential => Loc.Get("Update_FieldGatewayCredential"),
+            ChangedField.GatewayBypass => Loc.Get("Update_FieldGatewayBypass"),
+            ChangedField.Clipboard => Loc.Get("Update_FieldClipboard"),
             ChangedField.LocalDrives => Loc.Get("Update_FieldLocalDrives"),
             _ => Loc.Get("Update_FieldOther"),
         },
@@ -65,7 +79,7 @@ public sealed class UpdateChangeRow
 
     private static string? ToText(ChangeValue? value) => value is not { } v ? null : v.Kind switch
     {
-        ChangeValueKind.Text => DisplayText.Clean(v.Text),
+        ChangeValueKind.Text => DisplayText.Clean(v.Text, 1000),
         ChangeValueKind.Inherit => Loc.Get("Update_ValueInherit"),
         ChangeValueKind.Ask => Loc.Get("Update_ValueAsk"),
         ChangeValueKind.OnNode => Loc.Get("Update_ValueOnNode"),
@@ -87,7 +101,8 @@ public sealed partial class UpdateOverviewViewModel : ObservableObject
         FileName = fileName;
         SummaryText = Loc.Format("Update_Summary", t.Added, t.Updated, t.Removed);
         ReviewCount = preview.ReviewCount;
-        Changes = preview.Changes.Select(c => new UpdateChangeRow(c)).ToList();
+        Changes = preview.Changes.Select(c => new UpdateChangeRow(c))
+            .Concat(preview.RenamedCredentials.Select(r => new UpdateChangeRow(r))).ToList();
     }
 
     public string FileName { get; }

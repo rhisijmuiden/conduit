@@ -38,6 +38,8 @@
   <data name="Empty_Body" xml:space="preserve"><value>Dubbelklik op een host in de lijst, of druk op Ctrl+K en typ de naam. Sessies openen als tabbladen, RDP, SSH en VNC naast elkaar.</value></data>
   <data name="Empty_QuickConnect" xml:space="preserve"><value>Host zoeken</value></data>
   <data name="Empty_Title" xml:space="preserve"><value>Geen open sessies</value></data>
+  <data name="Error_Title" xml:space="preserve"><value>Er ging iets mis</value></data>
+  <data name="Error_Message" xml:space="preserve"><value>Er is een onverwachte fout opgetreden ({0}). Sla je bestand op en start Conduit opnieuw.</value></data>
   <data name="Export_DefaultName" xml:space="preserve"><value>{0} master.cdx</value></data>
   <data name="Export_Done" xml:space="preserve"><value>Geëxporteerd naar {0}. Stuur het bestand en het exportwachtwoord apart.</value></data>
   <data name="Export_EmptySlots" xml:space="preserve"><value>Credentials als lege vakjes</value></data>
@@ -119,6 +121,7 @@
   <data name="Nav_Info" xml:space="preserve"><value>Info en updates</value></data>
   <data name="Nav_Settings" xml:space="preserve"><value>Instellingen</value></data>
   <data name="Nav_Vault" xml:space="preserve"><value>Credentialkluis</value></data>
+  <data name="Prompt_Address" xml:space="preserve"><value>Adres: {0}</value></data>
   <data name="Prompt_ConnectionTitle" xml:space="preserve"><value>Aanmelden bij {0}</value></data>
   <data name="Prompt_GatewayTitle" xml:space="preserve"><value>Aanmelden bij gateway {0}</value></data>
   <data name="Prompt_Message" xml:space="preserve"><value>Vul het account voor deze verbinding in. Het wordt alleen voor deze sessie gebruikt.</value></data>
@@ -313,6 +316,8 @@
   <data name="Update_FieldDestination" xml:space="preserve"><value>Adres</value></data>
   <data name="Update_FieldProtocol" xml:space="preserve"><value>Protocol</value></data>
   <data name="Update_FieldCredential" xml:space="preserve"><value>Credential</value></data>
+  <data name="Update_FieldGatewayBypass" xml:space="preserve"><value>Gateway overslaan voor lokale adressen</value></data>
+  <data name="Update_FieldClipboard" xml:space="preserve"><value>Klembord gedeeld</value></data>
   <data name="Update_FieldGateway" xml:space="preserve"><value>Gateway</value></data>
   <data name="Update_FieldGatewayCredential" xml:space="preserve"><value>Gateway-credential</value></data>
   <data name="Update_FieldLocalDrives" xml:space="preserve"><value>Lokale schijven gedeeld</value></data>

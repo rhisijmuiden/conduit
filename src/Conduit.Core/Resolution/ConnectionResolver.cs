@@ -48,7 +48,12 @@ public static class ConnectionResolver
         }
         if (host is null)
             throw new KeyNotFoundException($"Host {hostId} not found.");
+        return Resolve(doc, host, path);
+    }
 
+    /// <summary>For callers that already walk the tree. <paramref name="path"/>: folders from the root to the host's parent.</summary>
+    internal static ResolvedConnection Resolve(ConnectionDocument doc, HostEntry host, IReadOnlyList<Folder> path)
+    {
         var credentials = ResolveCredentials(doc, host.Credentials, host.Name, path, startIndex: path.Count - 1, sourceFolderId: null);
         var gateway = host.Protocol == Protocol.Rdp
             ? ResolveGateway(doc, host, path, credentials)

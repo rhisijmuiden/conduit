@@ -145,7 +145,7 @@
 
     <!-- Amber pill: TEST channel and gateway markers -->
     <Style x:Key="WarningPill" TargetType="Border">
-        <Setter Property="CornerRadius" Value="999" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusLg}" />
         <Setter Property="Padding" Value="8,2" />
         <Setter Property="Background" Value="{DynamicResource WarningTintBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource WarningBrush}" />

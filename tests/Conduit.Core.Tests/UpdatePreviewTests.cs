@@ -163,6 +163,59 @@ public class UpdatePreviewTests
     }
 
     [Fact]
+    public void Host_moved_out_of_a_local_folder_is_not_kept_twice()
+    {
+        // The user's own source file: it has no MasterNodeIds, so folder X counts as local-only.
+        var srv = new HostEntry { Name = "srv", Address = "good.example" };
+        var x = new Folder { Name = "X", Hosts = [srv, new HostEntry { Name = "mine", Address = "mine" }] };
+        _s.Acme.Folders.Add(x);
+        var master = MasterExport.CreateShareable(_s.Doc, new ExportOptions());
+        var folder = master.FindFolder(_s.Acme.Id)!;
+        folder.Folders.RemoveAll(f => f.Id == x.Id);
+        folder.Folders.Add(new Folder { Name = "Q", Hosts = [new HostEntry { Id = srv.Id, Name = "srv", Address = "203.0.113.9" }] });
+
+        var change = Of(MasterExport.PreviewUpdate(_s.Doc, master), srv.Id);
+        Assert.True(change.NeedsReview);
+        Assert.Equal(ChangeValue.Of("203.0.113.9:3389"), Field(change, ChangedField.Destination).After);
+
+        MasterExport.UpdateFromMaster(_s.Doc, master);
+        Assert.Single(_s.Doc.EnumerateHosts(), h => h.Host.Id == srv.Id);
+        Assert.Equal("mine", Assert.Single(_s.Doc.FindFolder(x.Id)!.Hosts).Name);
+    }
+
+    [Fact]
+    public void Id_reused_for_another_kind_of_node_is_refused()
+    {
+        var master = MasterExport.CreateShareable(_s.Doc, new ExportOptions());
+        master.FindFolder(_s.Acme.Id)!.Hosts.RemoveAll(h => h.Id == _s.Dc01.Id);
+        master.Root.Folders.Add(new Folder { Id = _s.Dc01.Id, Name = "dc01" });
+        Assert.Throws<CorruptFileException>(() => MasterExport.PreviewUpdate(_local, master));
+    }
+
+    [Fact]
+    public void Renamed_credential_gateway_bypass_and_clipboard_are_named()
+    {
+        _s.AdmAcme.Name = "Lab test";
+        _s.Acme.Gateway.BypassForLocal = false;
+        _s.App01.Rdp.RedirectClipboard = false;
+        var p = Preview();
+        Assert.Equal(new CredentialRename(_s.AdmAcme.Id, "ADM Acme", "Lab test"), Assert.Single(p.RenamedCredentials));
+        Assert.Equal(ChangeValueKind.Off, Field(Of(p, _s.Dc01.Id), ChangedField.GatewayBypass).After!.Value.Kind);
+        Assert.Equal(ChangeValueKind.Off, Field(Of(p, _s.App01.Id), ChangedField.Clipboard).After!.Value.Kind);
+    }
+
+    [Fact]
+    public void Large_update_stays_fast()
+    {
+        var folder = _s.Doc.Root.Folders[0];
+        for (var i = 0; i < 20_000; i++) folder.Hosts.Add(new HostEntry { Name = $"h{i}", Address = $"h{i}" });
+        var master = MasterExport.CreateShareable(_s.Doc, new ExportOptions());
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        Assert.Equal(20_000, MasterExport.PreviewUpdate(_local, master).Totals.Added);
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(3), $"took {watch.Elapsed}");
+    }
+
+    [Fact]
     public void Crafted_master_files_are_refused()
     {
         var master = MasterExport.CreateShareable(_s.Doc, new ExportOptions());

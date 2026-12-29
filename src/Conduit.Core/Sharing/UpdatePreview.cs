@@ -14,7 +14,7 @@ public enum NodeChangeKind
     Affected,
 }
 
-public enum ChangedField { Name, Folder, Destination, Protocol, Credential, Gateway, GatewayCredential, LocalDrives, Other }
+public enum ChangedField { Name, Folder, Destination, Protocol, Credential, Gateway, GatewayCredential, GatewayBypass, LocalDrives, Clipboard, Other }
 
 public enum ChangeValueKind
 {
@@ -46,10 +46,15 @@ public sealed record NodeChange(
     Guid Id, bool IsFolder, string Name, IReadOnlyList<string> Path, NodeChangeKind Kind,
     IReadOnlyList<FieldChange> Fields, IReadOnlyList<string> StoredCredentials, bool NeedsReview);
 
+/// <summary>A credential in the user's own vault that gets another name.</summary>
+public sealed record CredentialRename(Guid Id, string Before, string After);
+
 /// <param name="Totals">What <see cref="MasterExport.UpdateFromMaster"/> will report.</param>
 /// <param name="Changes">Changes that need a review first, then in tree order.</param>
 public sealed record UpdatePreview(MergeResult Totals, IReadOnlyList<NodeChange> Changes)
 {
+    public IReadOnlyList<CredentialRename> RenamedCredentials { get; init; } = [];
+
     public int ReviewCount => Changes.Count(c => c.NeedsReview);
 }
 
@@ -59,64 +64,79 @@ public sealed record UpdatePreview(MergeResult Totals, IReadOnlyList<NodeChange>
 /// </summary>
 internal static class UpdatePreviewBuilder
 {
+    /// <summary>A node with the folders above it, from the root down (empty for the root itself).</summary>
+    private readonly record struct Placed<T>(T Node, IReadOnlyList<Folder> Above)
+    {
+        public List<string> Path => Above.Skip(1).Select(f => f.Name).ToList();
+    }
+
     public static UpdatePreview Build(ConnectionDocument before, ConnectionDocument after, MergeResult totals)
     {
         var changes = new List<NodeChange>();
-        var oldFolders = IndexFolders(before);
-        var newFolders = IndexFolders(after);
-        var oldHosts = new Dictionary<Guid, HostEntry>();
-        foreach (var (host, _) in before.EnumerateHosts())
-            oldHosts.TryAdd(host.Id, host);
-        var newHostIds = after.EnumerateHosts().Select(x => x.Host.Id).ToHashSet();
+        var (oldFolders, oldHosts) = Index(before);
+        var (newFolders, newHosts) = Index(after);
+        var oldSlots = new Dictionary<Guid, Credential>();
+        foreach (var c in before.Vault) oldSlots.TryAdd(c.Id, c);
+        var newSlots = new Dictionary<Guid, Credential>();
+        foreach (var c in after.Vault) newSlots.TryAdd(c.Id, c);
 
-        foreach (var (id, (folder, path)) in newFolders)
+        foreach (var (id, folder) in newFolders)
         {
             // The root is the same folder even when the ids differ (first import into an own file).
-            var old = id == after.Root.Id ? (before.Root, (IReadOnlyList<string>)[]) : oldFolders.GetValueOrDefault(id);
-            AddFolder(old.Item1, old.Item2, folder, path);
-            foreach (var host in folder.Hosts)
-                AddHost(oldHosts.GetValueOrDefault(host.Id), host);
+            var oldId = id == after.Root.Id ? before.Root.Id : id;
+            AddFolder(oldFolders.TryGetValue(oldId, out var old) ? old : null, folder);
+            foreach (var host in folder.Node.Hosts)
+                AddHost(oldHosts.TryGetValue(host.Id, out var oldHost) ? oldHost : null, newHosts[host.Id]);
         }
-        foreach (var (id, (folder, path)) in oldFolders)
+        foreach (var (id, folder) in oldFolders)
         {
             if (id != before.Root.Id && !newFolders.ContainsKey(id))
-                changes.Add(new NodeChange(id, true, folder.Name, path, NodeChangeKind.Removed, [], [], false));
-            foreach (var host in folder.Hosts.Where(h => !newHostIds.Contains(h.Id)))
-                changes.Add(new NodeChange(host.Id, false, host.Name, PathOf(before, host.Id), NodeChangeKind.Removed, [], [], false));
+                changes.Add(new NodeChange(id, true, folder.Node.Name, folder.Path, NodeChangeKind.Removed, [], [], false));
+            foreach (var host in folder.Node.Hosts.Where(h => !newHosts.ContainsKey(h.Id)))
+                changes.Add(new NodeChange(host.Id, false, host.Name, oldHosts[host.Id].Path, NodeChangeKind.Removed, [], [], false));
         }
 
-        return new UpdatePreview(totals, [.. changes.OrderBy(c => c.NeedsReview ? 0 : 1)]);   // stable sort
-
-        void AddFolder(Folder? old, IReadOnlyList<string>? oldPath, Folder folder, IReadOnlyList<string> path)
+        return new UpdatePreview(totals, [.. changes.OrderBy(c => c.NeedsReview ? 0 : 1)])   // stable sort
         {
-            if (old is null)
+            RenamedCredentials = oldSlots.Values
+                .Where(c => newSlots.TryGetValue(c.Id, out var now) && now.Name != c.Name)
+                .Select(c => new CredentialRename(c.Id, c.Name, newSlots[c.Id].Name)).ToList(),
+        };
+
+        void AddFolder(Placed<Folder>? previous, Placed<Folder> current)
+        {
+            var folder = current.Node;
+            if (previous is not { Node: var old } was)
             {
-                changes.Add(new NodeChange(folder.Id, true, folder.Name, path, NodeChangeKind.Added, [], [], false));
+                changes.Add(new NodeChange(folder.Id, true, folder.Name, current.Path, NodeChangeKind.Added, [], [], false));
                 return;
             }
             var fields = new List<FieldChange>();
             Compare(fields, ChangedField.Name, ChangeValue.Of(old.Name), ChangeValue.Of(folder.Name));
-            ComparePath(fields, oldPath!, path);
+            ComparePath(fields, was.Path, current.Path);
             Compare(fields, ChangedField.Credential, Describe(before, old.Credentials), Describe(after, folder.Credentials),
                 same: SameRef(old.Credentials, folder.Credentials));
             Compare(fields, ChangedField.Gateway, Describe(old.Gateway), Describe(folder.Gateway));
+            if (folder.Gateway.Mode == GatewayMode.On && old.Gateway.Mode == GatewayMode.On)
+                Compare(fields, ChangedField.GatewayBypass, OnOff(old.Gateway.BypassForLocal), OnOff(folder.Gateway.BypassForLocal));
             if (fields.Count == 0 && !SameExceptId(old, folder))
                 fields.Add(new FieldChange(ChangedField.Other, null, null));
             if (fields.Count > 0)
-                changes.Add(new NodeChange(folder.Id, true, folder.Name, path, NodeChangeKind.Updated, fields, [], false));
+                changes.Add(new NodeChange(folder.Id, true, folder.Name, current.Path, NodeChangeKind.Updated, fields, [], false));
         }
 
-        void AddHost(HostEntry? old, HostEntry host)
+        void AddHost(Placed<HostEntry>? previous, Placed<HostEntry> current)
         {
-            var now = ConnectionResolver.Resolve(after, host.Id);
-            var was = old is null ? null : ConnectionResolver.Resolve(before, host.Id);
-            var path = PathOf(after, host.Id);
+            var host = current.Node;
+            var old = previous?.Node;
+            var now = ConnectionResolver.Resolve(after, host, current.Above);
+            var was = previous is { } p ? ConnectionResolver.Resolve(before, p.Node, p.Above) : null;
             var fields = new List<FieldChange>();
 
-            if (old is not null)
+            if (previous is not null)
             {
-                Compare(fields, ChangedField.Name, ChangeValue.Of(old.Name), ChangeValue.Of(host.Name));
-                ComparePath(fields, PathOf(before, host.Id), path);
+                Compare(fields, ChangedField.Name, ChangeValue.Of(old!.Name), ChangeValue.Of(host.Name));
+                ComparePath(fields, previous.Value.Path, current.Path);
             }
             // Everything from here on decides where a stored credential goes.
             var first = fields.Count;
@@ -131,10 +151,14 @@ internal static class UpdatePreviewBuilder
                     same: was is not null && SameCredential(was.Gateway.Credentials!, now.Gateway.Credentials!));
             var routeChanged = fields.Count > first;
 
+            if (was is { Gateway.Enabled: true } && now.Gateway.Enabled)
+                Compare(fields, ChangedField.GatewayBypass, OnOff(was.Gateway.BypassForLocal), OnOff(now.Gateway.BypassForLocal));
             var drives = host.Protocol == Protocol.Rdp && host.Rdp.RedirectDrives;
             var drivesBefore = old is { Protocol: Protocol.Rdp, Rdp.RedirectDrives: true };
             if (drives != drivesBefore)
                 fields.Add(new FieldChange(ChangedField.LocalDrives, old is null ? null : OnOff(drivesBefore), OnOff(drives)));
+            if (old is { Protocol: Protocol.Rdp } && host.Protocol == Protocol.Rdp)
+                Compare(fields, ChangedField.Clipboard, OnOff(old.Rdp.RedirectClipboard), OnOff(host.Rdp.RedirectClipboard));
 
             var ownChange = old is not null && !ModelComparer.SameOwnContent(old, host);
             if (ownChange && fields.Count == 0)
@@ -146,11 +170,11 @@ internal static class UpdatePreviewBuilder
             // Drives that were already shared become reachable for another machine when the destination changes.
             var exposesDrives = drives && (!drivesBefore || routeChanged);
             var kind = old is null ? NodeChangeKind.Added : ownChange ? NodeChangeKind.Updated : NodeChangeKind.Affected;
-            changes.Add(new NodeChange(host.Id, false, host.Name, path, kind, fields, stored, stored.Count > 0 || exposesDrives));
+            changes.Add(new NodeChange(host.Id, false, host.Name, current.Path, kind, fields, stored, stored.Count > 0 || exposesDrives));
         }
 
         // The user knows a slot by the name in their own file; the master may rename it in the same update.
-        string SlotName(Credential c) => before.FindVaultCredential(c.Id)?.Name ?? c.Name;
+        string SlotName(Credential c) => oldSlots.GetValueOrDefault(c.Id)?.Name ?? c.Name;
 
         List<string> StoredCredentials(ResolvedConnection c)
         {
@@ -160,17 +184,14 @@ internal static class UpdatePreviewBuilder
             return names;
         }
 
-        ChangeValue DescribeResolved(ResolvedCredential r) => r.Credential is { } c
-            ? after.FindVaultCredential(c.Id) is not null || before.FindVaultCredential(c.Id) is not null
-                ? ChangeValue.Of(SlotName(c))
-                : new ChangeValue(ChangeValueKind.OnNode)
-            : new ChangeValue(r.Kind switch
-            {
-                CredentialMode.Ask => ChangeValueKind.Ask,
-                CredentialMode.Vault => ChangeValueKind.MissingSlot,
-                CredentialMode.Custom => ChangeValueKind.OnNode,
-                _ => ChangeValueKind.NotSet,
-            });
+        ChangeValue DescribeResolved(ResolvedCredential r) => r.Kind switch
+        {
+            CredentialMode.Vault when r.Credential is { } c => ChangeValue.Of(SlotName(c)),
+            CredentialMode.Vault => new ChangeValue(ChangeValueKind.MissingSlot),
+            CredentialMode.Ask => new ChangeValue(ChangeValueKind.Ask),
+            CredentialMode.Custom => new ChangeValue(ChangeValueKind.OnNode),
+            _ => new ChangeValue(ChangeValueKind.NotSet),
+        };
     }
 
     private static void Compare(List<FieldChange> fields, ChangedField field, ChangeValue? before, ChangeValue after, bool? same = null)
@@ -224,20 +245,20 @@ internal static class UpdatePreviewBuilder
         return ModelComparer.SameOwnContent(copy, b);
     }
 
-    private static List<string> PathOf(ConnectionDocument doc, Guid id) =>
-        ConnectionResolver.PathTo(doc, id).Skip(1).Select(f => f.Name).ToList();
-
-    /// <summary>All folders incl. the root, in tree order, with the names of the folders above them.</summary>
-    private static Dictionary<Guid, (Folder Folder, IReadOnlyList<string> Path)> IndexFolders(ConnectionDocument doc)
+    /// <summary>All folders (incl. the root) and hosts by id, in tree order, in one walk. The first of two equal ids wins.</summary>
+    private static (Dictionary<Guid, Placed<Folder>> Folders, Dictionary<Guid, Placed<HostEntry>> Hosts) Index(ConnectionDocument doc)
     {
-        var index = new Dictionary<Guid, (Folder, IReadOnlyList<string>)> { [doc.Root.Id] = (doc.Root, []) };
-        foreach (var child in doc.Root.Folders) Add(child, []);
-        return index;
+        var folders = new Dictionary<Guid, Placed<Folder>>();
+        var hosts = new Dictionary<Guid, Placed<HostEntry>>();
+        Add(doc.Root, []);
+        return (folders, hosts);
 
-        void Add(Folder folder, IReadOnlyList<string> path)
+        void Add(Folder folder, IReadOnlyList<Folder> above)
         {
-            index[folder.Id] = (folder, path);
-            foreach (var child in folder.Folders) Add(child, [.. path, folder.Name]);
+            folders.TryAdd(folder.Id, new(folder, above));
+            List<Folder> inside = [.. above, folder];
+            foreach (var host in folder.Hosts) hosts.TryAdd(host.Id, new(host, inside));
+            foreach (var child in folder.Folders) Add(child, inside);
         }
     }
 }

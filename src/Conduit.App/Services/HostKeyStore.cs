@@ -7,7 +7,8 @@ namespace Conduit.App.Services;
 public interface IHostKeyStore
 {
     /// <param name="stored">On a mismatch: the key trusted before, possibly of another type.</param>
-    HostKeyStatus Check(string host, int port, string keyType, string fingerprint, out KnownHost? stored);
+    /// <returns>Null when no file is open (locked): nothing can be verified, so the key must be refused.</returns>
+    HostKeyStatus? Check(string host, int port, string keyType, string fingerprint, out KnownHost? stored);
 
     void Trust(string host, int port, string keyType, string fingerprint);
 }
@@ -18,10 +19,10 @@ public interface IHostKeyStore
 /// </summary>
 public sealed class DocumentHostKeyStore(Func<ConnectionDocument?> document, Action markDirty) : IHostKeyStore
 {
-    public HostKeyStatus Check(string host, int port, string keyType, string fingerprint, out KnownHost? stored)
+    public HostKeyStatus? Check(string host, int port, string keyType, string fingerprint, out KnownHost? stored)
     {
         stored = null;
-        if (document() is not { } doc) return HostKeyStatus.Unknown;
+        if (document() is not { } doc) return null;
         return doc.CheckHostKey(host, port, keyType, fingerprint, out stored);
     }
 

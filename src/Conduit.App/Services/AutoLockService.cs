@@ -107,6 +107,10 @@ public sealed class AutoLockService : IDisposable
         {
             if (await _lock()) _pending = false;
         }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // Still pending: tried again, and reported when the user is back.
+        }
         finally
         {
             _running = false;
