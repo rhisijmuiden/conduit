@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Globalization;
 using System.Net.Security;
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using Org.BouncyCastle.Crypto.Engines;
 using Org.BouncyCastle.Crypto.Parameters;
@@ -35,7 +36,6 @@ internal sealed class VncHandshake(Stream network, string host, IVncHandshakeCal
     private const int X509Plain = 262;
 
     private const int MaxReasonBytes = 64 * 1024;
-    private const int MaxReasonChars = 300;
 
     /// <summary>
     /// Best first. VeNCrypt wins although its subtypes are only known after choosing it; there is no way back to this list.
@@ -183,7 +183,8 @@ internal sealed class VncHandshake(Stream network, string host, IVncHandshakeCal
         {
             await ConfirmNoIdentityAsync().ConfigureAwait(false);
         }
-        if (subtype == Plain && !await callbacks.ConfirmExposedLoginAsync(ct).ConfigureAwait(false))
+        // Anonymous TLS hides the password from a listener, not from whoever answers in place of the server.
+        if (subtype is Plain or TlsPlain && !await callbacks.ConfirmExposedLoginAsync(ct).ConfigureAwait(false))
         {
             throw Cancelled();
         }
@@ -225,6 +226,11 @@ internal sealed class VncHandshake(Stream network, string host, IVncHandshakeCal
             await tls.AuthenticateAsClientAsync(new SslClientAuthenticationOptions
             {
                 TargetHost = host,
+                CertificateChainPolicy = new X509ChainPolicy
+                {
+                    RevocationMode = X509RevocationMode.NoCheck,
+                    DisableCertificateDownloads = true, // A hostile certificate must not make us fetch its URLs.
+                },
                 AllowRenegotiation = false, // The certificate that was judged must stay the one in use.
                 RemoteCertificateValidationCallback = (_, certificate, _, errors) =>
                 {
@@ -243,13 +249,15 @@ internal sealed class VncHandshake(Stream network, string host, IVncHandshakeCal
         {
             throw TlsFailed(null);
         }
-        if (!chainIsValid)
+        var fingerprint = Convert.ToBase64String(SHA256.HashData(certificate.GetRawCertData())).TrimEnd('=');
+        var identity = new VncServerIdentity(VncServerIdentity.X509, fingerprint);
+        if (chainIsValid)
         {
-            var fingerprint = Convert.ToBase64String(SHA256.HashData(certificate.GetRawCertData())).TrimEnd('=');
-            if (!await callbacks.VerifyServerAsync(new VncServerIdentity(VncServerIdentity.X509, fingerprint), ct).ConfigureAwait(false))
-            {
-                throw new VncException(VncError.ServerNotTrusted, "The certificate of the VNC server is not trusted.");
-            }
+            await callbacks.RememberServerAsync(identity, ct).ConfigureAwait(false);
+        }
+        else if (!await callbacks.VerifyServerAsync(identity, ct).ConfigureAwait(false))
+        {
+            throw new VncException(VncError.ServerNotTrusted, "The certificate of the VNC server is not trusted.");
         }
         _stream = tls;
         _protection = VncProtection.EncryptedVerified;
@@ -385,23 +393,7 @@ internal sealed class VncHandshake(Stream network, string host, IVncHandshakeCal
         {
         }
 
-        var text = new StringBuilder();
-        foreach (var rune in Encoding.UTF8.GetString(bytes, 0, count).EnumerateRunes())
-        {
-            // Format characters can reverse or hide the text around them.
-            var keep = Rune.GetUnicodeCategory(rune) is not (UnicodeCategory.Control or UnicodeCategory.Format
-                or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator);
-            if (keep && text.Length + rune.Utf16SequenceLength > MaxReasonChars)
-            {
-                break;
-            }
-            if (keep)
-            {
-                text.Append(rune);
-            }
-        }
-        var reason = text.ToString().Trim();
-        return reason.Length == 0 ? null : reason;
+        return VncException.CleanReason(Encoding.UTF8.GetString(bytes, 0, count));
     }
 
     private async Task<byte[]> ReadAsync(int count)

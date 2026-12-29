@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Windows;
+using Conduit.Core.Vnc;
 
 namespace Conduit.App.Views.Sessions;
 
@@ -47,8 +48,8 @@ internal sealed class VncWebView : IDisposable
     /// <summary>Text the server put on its clipboard.</summary>
     public event Action<string>? ClipboardReceived;
 
-    /// <summary>The remote screen got the keyboard.</summary>
-    public event Action? Focused;
+    /// <summary>The user pastes. Always answer with <see cref="Paste"/>: the page holds the key until then.</summary>
+    public event Action? PasteRequested;
 
     public event Action? Crashed
     {
@@ -85,7 +86,8 @@ internal sealed class VncWebView : IDisposable
 
     public void SetScale(bool scale) => _web.Post(new { t = "set", scale });
 
-    public void SendClipboard(string text) => _web.Post(new { t = "clipboard", d = text });
+    /// <param name="text">Null: nothing to share; only the key goes to the server.</param>
+    public void Paste(string? text) => _web.Post(new { t = "paste", d = text });
 
     public void SendCtrlAltDel() => _web.Post(new { t = "cad" });
 
@@ -112,7 +114,7 @@ internal sealed class VncWebView : IDisposable
         ServerKeyReceived = null;
         SecurityFailed = null;
         ClipboardReceived = null;
-        Focused = null;
+        PasteRequested = null;
         _loaded.TrySetCanceled();
         _web.Element.Dispatcher.BeginInvoke(_web.Dispose);
     }
@@ -149,8 +151,8 @@ internal sealed class VncWebView : IDisposable
             case "clipboard":
                 if (m.TryGetProperty("d", out var d) && d.GetString() is { Length: > 0 and <= MaxClipboard } text) ClipboardReceived?.Invoke(text);
                 break;
-            case "focusin":
-                Focused?.Invoke();
+            case "paste":
+                PasteRequested?.Invoke();
                 break;
         }
     }
@@ -159,12 +161,7 @@ internal sealed class VncWebView : IDisposable
         m.TryGetProperty(name, out var d) && d.TryGetBytesFromBase64(out var bytes) ? bytes : null;
 
     /// <summary>Same limits as the reasons that come from Conduit.Core: no control characters, at most 300 characters.</summary>
-    internal static string? CleanReason(string? reason)
-    {
-        if (reason is null) return null;
-        var clean = new string([.. reason.Where(c => !char.IsControl(c)).Take(300)]).Trim();
-        return clean.Length == 0 ? null : clean;
-    }
+    internal static string? CleanReason(string? reason) => VncException.CleanReason(reason);
 
     /// <summary>Fingerprint in the format of the known hosts: SHA-256, base64 without padding.</summary>
     internal static string KeyFingerprint(ReadOnlySpan<byte> key) =>

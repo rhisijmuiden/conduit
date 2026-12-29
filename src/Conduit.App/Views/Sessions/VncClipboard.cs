@@ -5,14 +5,14 @@ using System.Windows;
 namespace Conduit.App.Views.Sessions;
 
 /// <summary>
-/// Text clipboard of one VNC connection: remembers what was last exchanged, so nothing is echoed back or sent twice.
+/// Text clipboard of one VNC connection: remembers what was last exchanged, so what we sent does not come back as something new.
 /// UI thread only.
 /// </summary>
 internal sealed class VncClipboard
 {
     private string? _last;
 
-    /// <summary>Text to send to the server, or null when there is nothing new (or nothing that may leave this PC).</summary>
+    /// <summary>Text to send to the server, or null when there is none (or none that may leave this PC).</summary>
     public string? TakeLocal()
     {
         try
@@ -29,8 +29,7 @@ internal sealed class VncClipboard
     {
         if (IsPrivate(data) || data.GetData(DataFormats.UnicodeText) is not string { Length: > 0 and <= VncWebView.MaxClipboard } text) return null;
         text = Normalize(text);
-        if (text == _last) return null;
-        return _last = text;
+        return _last = text;   // the server may send it back; that is not news
     }
 
     /// <summary>Puts text from the server on the Windows clipboard.</summary>
@@ -52,7 +51,10 @@ internal sealed class VncClipboard
     /// <summary>Password managers mark what they copy with one of these formats so that nothing else keeps or forwards it.</summary>
     internal static bool IsPrivate(IDataObject data) =>
         data.GetDataPresent("ExcludeClipboardContentFromMonitorProcessing") ||
-        (data.GetDataPresent("CanIncludeInClipboardHistory") && !IsNonZero(data.GetData("CanIncludeInClipboardHistory")));
+        data.GetDataPresent("Clipboard Viewer Ignore") ||
+        IsZero(data, "CanIncludeInClipboardHistory") || IsZero(data, "CanUploadToCloudClipboard");
+
+    private static bool IsZero(IDataObject data, string format) => data.GetDataPresent(format) && !IsNonZero(data.GetData(format));
 
     /// <summary>A DWORD as WPF hands it over. Unreadable counts as 0: rather not sent than leaked.</summary>
     private static bool IsNonZero(object? value)

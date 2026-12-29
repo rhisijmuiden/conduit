@@ -96,6 +96,20 @@ public sealed class VncRealServerTests : IDisposable
         Assert.NotNull(ex.ServerReason);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Username_sign_in_without_proof_of_identity_asks_first(bool accept)
+    {
+        await StartServerAsync("TLSPlain");
+        var callbacks = new VncTestCallbacks { Credentials = new("nobody", "wrong"), AcceptExposedLogin = accept };
+
+        var ex = await Assert.ThrowsAnyAsync<Exception>(() => OpenAsync(callbacks));
+
+        Assert.Equal(accept ? ["no-identity", "exposed", "login"] : ["no-identity", "exposed"], callbacks.Calls);
+        Assert.True(accept ? ex is VncException { Error: VncError.AuthFailed } : ex is OperationCanceledException, ex.ToString());
+    }
+
     [Fact]
     public async Task Too_many_attempts_are_refused_with_a_reason()
     {

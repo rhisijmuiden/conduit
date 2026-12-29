@@ -168,7 +168,7 @@ public class VncSessionTests
         public void Break()
         {
             _client.LingerState = new LingerOption(true, 0);   // close = reset
-            _client.Dispose();
+            _client.Client.Dispose();   // TcpClient.Dispose would say goodbye first
         }
 
         public void Dispose() => _client.Dispose();

@@ -1,17 +1,18 @@
 // Bridge between noVNC and VncSessionView (WebView2 web messages). The page has no network: the host owns the
 // connection and noVNC talks to a channel object that passes the bytes on.
 // Host -> page: {t:'init', viewOnly, scale, label, theme} | {t:'rx', d:<base64>} | {t:'close'} | {t:'approve'}
-//               {t:'credentials', username?, password?} | {t:'set', viewOnly?, scale?} | {t:'clipboard', d}
+//               {t:'credentials', username?, password?} | {t:'set', viewOnly?, scale?} | {t:'paste', d?}
 //               {t:'cad'} | {t:'focus'} | {t:'theme', theme}
 // Page -> host: {t:'loaded'} | {t:'connected'} | {t:'disconnected', clean} | {t:'tx', d:<base64>} | {t:'ack', n}
 //               {t:'needCredentials', types} | {t:'verifyServer', key:<base64>} | {t:'securityFailure', reason}
-//               {t:'clipboard', d} | {t:'focusin'}
+//               {t:'clipboard', d} | {t:'paste'}
 import RFB from './novnc/core/rfb.js';
 
 const host = window.chrome && window.chrome.webview;
 const send = (m) => host.postMessage(m);
 const target = document.getElementById('screen');
 const MAX_CLIPBOARD = 1024 * 1024;
+const CLIPBOARD_INTERVAL = 250;   // ms
 
 let rfb = null;
 let channel = null;
@@ -91,8 +92,55 @@ const create = (m) => {
   rfb.addEventListener('securityfailure', (e) => send({ t: 'securityFailure', reason: e.detail.reason || '' }));
   rfb.addEventListener('clipboard', (e) => {
     const text = e.detail.text;
-    if (text && text.length <= MAX_CLIPBOARD) send({ t: 'clipboard', d: text });
+    if (text && text.length <= MAX_CLIPBOARD) offerClipboard(text);
   });
+};
+
+// A server can send thousands of texts per second: only the latest one goes to the host, a few times per second.
+let offered = null;
+let offerTimer = 0;
+const offerClipboard = (text) => {
+  offered = text;
+  if (offerTimer) return;
+  offerTimer = setTimeout(() => {
+    offerTimer = 0;
+    send({ t: 'clipboard', d: offered });
+    offered = null;
+  }, CLIPBOARD_INTERVAL);
+};
+
+// The local clipboard only leaves this PC when the user pastes: Ctrl+V, Ctrl+Shift+V or Shift+Insert. The key waits
+// until the host has answered with the text (or without, when it may not be shared), so the remote pastes the right one.
+const CONTROL = { keysym: 0xffe3, code: 'ControlLeft', key: 'Control' };
+const SHIFT = { keysym: 0xffe1, code: 'ShiftLeft', key: 'Shift' };
+const INSERT = 0xff63;
+let paste = null;
+
+const onKeyDown = (e) => {
+  if (!rfb || rfb.viewOnly || e.altKey || e.metaKey) return;
+  const letter = e.ctrlKey && (e.key === 'v' || e.key === 'V');
+  const insert = e.shiftKey && !e.ctrlKey && e.key === 'Insert';
+  if (!letter && !insert) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  if (paste) return;   // key repeat
+  paste = { keysym: insert ? INSERT : e.key.charCodeAt(0), code: e.code, modifier: insert ? SHIFT : CONTROL, held: true };
+  send({ t: 'paste' });
+};
+
+const onKeyUp = (e) => {
+  if (paste && e.key === paste.modifier.key) paste.held = false;
+};
+
+const finishPaste = (text) => {
+  const p = paste;
+  paste = null;
+  if (!p || !rfb) return;
+  if (typeof text === 'string') rfb.clipboardPasteFrom(text);
+  // Already let go of Ctrl or Shift: press it again around the key.
+  if (!p.held) rfb.sendKey(p.modifier.keysym, p.modifier.code, true);
+  rfb.sendKey(p.keysym, p.code);
+  if (!p.held) rfb.sendKey(p.modifier.keysym, p.modifier.code, false);
 };
 
 const receive = (d) => {
@@ -133,7 +181,7 @@ if (host) {
       case 'approve': if (rfb) rfb.approveServer(); break;
       case 'credentials': setCredentials(m); break;
       case 'set': set(m); break;
-      case 'clipboard': if (rfb) rfb.clipboardPasteFrom(m.d); break;
+      case 'paste': finishPaste(m.d); break;
       case 'cad': if (rfb) rfb.sendCtrlAltDel(); break;
       case 'focus': if (rfb) rfb.focus({ preventScroll: true }); break;
       case 'theme': applyTheme(m.theme); break;
@@ -143,9 +191,9 @@ if (host) {
   // The canvas handles its own right click (it goes to the remote); this covers the area around it.
   document.addEventListener('contextmenu', (e) => e.preventDefault());
 
-  // A click in the page, or the window coming back to the front with the remote screen still focused.
-  document.addEventListener('focusin', () => send({ t: 'focusin' }));
-  window.addEventListener('focus', () => send({ t: 'focusin' }));
+  // Capture: before noVNC, which listens on the canvas.
+  document.addEventListener('keydown', onKeyDown, true);
+  document.addEventListener('keyup', onKeyUp, true);
 
   send({ t: 'loaded' });
 }

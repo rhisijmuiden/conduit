@@ -119,14 +119,22 @@ public partial class VncTests
         Assert.Null(VncSessionView.Usable(new Credential { Username = "adm" }, needsUsername: false));
         Assert.Null(VncSessionView.Usable(null, needsUsername: false));
 
-        // An account inherited from a folder is not given to a server that only asks for a VNC password.
-        Assert.False(VncSessionView.MayAnswer(full, needsUsername: false, inherited: true));
-        Assert.True(VncSessionView.MayAnswer(full, needsUsername: false, inherited: false));
-        Assert.True(VncSessionView.MayAnswer(full, needsUsername: true, inherited: true));
-        Assert.True(VncSessionView.MayAnswer(passwordOnly, needsUsername: false, inherited: true));
+        // An account is not given to a server that only asks for a VNC password.
+        Assert.False(VncSessionView.MayAnswer(full, needsUsername: false));
+        Assert.True(VncSessionView.MayAnswer(full, needsUsername: true));
+        Assert.True(VncSessionView.MayAnswer(passwordOnly, needsUsername: false));
         Assert.Equal("ACME\\adm", VncSessionView.AccountName(full));
         Assert.Equal("adm", VncSessionView.AccountName(new Credential { Username = "adm" }));
     }
+
+    [Theory]
+    [InlineData(6, true, false)]    // RA2ne: the server key was checked
+    [InlineData(16, false, false)]
+    [InlineData(16, true, true)]
+    [InlineData(30, true, true)]
+    [InlineData(113, true, true)]
+    public void Account_is_not_handed_to_an_unproven_server_without_asking(int type, bool needsUsername, bool exposed) =>
+        Assert.Equal(exposed, VncSessionView.ExposesLogin(type, needsUsername));
 
     [Fact]
     public void Known_identity_is_found_for_the_same_host_and_port_only()
@@ -170,7 +178,7 @@ public partial class VncTests
             var clipboard = new VncClipboard();
             var data = new DataObject(DataFormats.UnicodeText, "a\r\nb");
             Assert.Equal("a\nb", clipboard.TakeFrom(data));
-            Assert.Null(clipboard.TakeFrom(data));
+            Assert.Equal("a\nb", clipboard.TakeFrom(data));   // pasting twice sends it twice
             Assert.Null(clipboard.TakeFrom(new DataObject(DataFormats.UnicodeText, new string('x', VncWebView.MaxClipboard + 1))));
             Assert.Equal("c", clipboard.TakeFrom(new DataObject(DataFormats.UnicodeText, "c")));
         });
@@ -190,6 +198,8 @@ public partial class VncTests
 
             Assert.Null(new VncClipboard().TakeFrom(Text("ExcludeClipboardContentFromMonitorProcessing", new MemoryStream([1]))));
             Assert.Null(new VncClipboard().TakeFrom(Text("CanIncludeInClipboardHistory", new MemoryStream([0, 0, 0, 0]))));
+            Assert.Null(new VncClipboard().TakeFrom(Text("CanUploadToCloudClipboard", new MemoryStream([0, 0, 0, 0]))));
+            Assert.Null(new VncClipboard().TakeFrom(Text("Clipboard Viewer Ignore", new MemoryStream([1]))));
             Assert.Equal("secret", new VncClipboard().TakeFrom(Text("CanIncludeInClipboardHistory", new MemoryStream([1, 0, 0, 0]))));
         });
     }

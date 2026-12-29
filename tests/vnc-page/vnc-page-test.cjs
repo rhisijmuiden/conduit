@@ -119,7 +119,7 @@ const mainScenario = async (browser) => {
   // Keyboard: focus comes from the host message, not from a click.
   await s.page.mouse.move(500, 300);
   await s.post({ t: 'focus' });
-  check('focus message focuses the canvas and reports it', await until(async () => (await s.canvas()).focused && s.has('focusin')));
+  check('focus message focuses the canvas', await until(async () => (await s.canvas()).focused));
   await typeLine(s, `echo "Typed: A-z_0-9 @#" > ${tmp}/typed`);
   check('typed text reaches the xterm', await until(() => read('typed') === 'Typed: A-z_0-9 @#\n'), read('typed'));
 
@@ -134,7 +134,7 @@ const mainScenario = async (browser) => {
   check('right click arrives', read('mouse').includes('\x1b[M"'));
   check('wheel arrives', read('mouse').includes('\x1b[Ma'), JSON.stringify(read('mouse')));
 
-  // Clipboard: server -> page (select a word in xterm), page -> server (middle click pastes the X selection).
+  // Clipboard: server -> page (select a word in xterm), page -> server (Shift+Insert; the key waits for the text).
   await typeLine(s, 'clear; echo; echo RemoteClipboardWord');
   await sleep(400);
   const cell = await s.canvas();
@@ -142,10 +142,11 @@ const mainScenario = async (browser) => {
   await s.page.mouse.dblclick(cell.x + 40 * k, cell.y + 21 * k);
   check('clipboard from the server', await until(() => s.seen.some((m) => m.t === 'clipboard' && m.d === 'RemoteClipboardWord')),
     JSON.stringify(s.seen.filter((m) => m.t === 'clipboard')));
-  await s.post({ t: 'clipboard', d: 'local \u20ac tekst' });
-  await sleep(300);
+  check('nothing asks for the local clipboard before a paste', !s.has('paste'));
   await s.page.keyboard.type(`echo "`, { delay: 4 });
-  await s.page.mouse.click(500, 300, { button: 'middle' });
+  await s.page.keyboard.press('Shift+Insert');   // released before the host answers
+  check('paste key asks the host for the text', await until(() => s.has('paste')));
+  await s.post({ t: 'paste', d: 'local \u20ac tekst' });
   await sleep(500);
   await typeLine(s, `" > ${tmp}/pasted`);
   await until(() => read('pasted'));
@@ -161,7 +162,8 @@ const mainScenario = async (browser) => {
   await typeLine(s, `echo no > ${tmp}/viewonly`);
   await s.page.mouse.click(300, 200);
   await s.post({ t: 'cad' });
-  await s.post({ t: 'clipboard', d: 'secret' });
+  await s.page.keyboard.press('Control+v');
+  await s.post({ t: 'paste', d: 'secret' });
   await sleep(700);
   check('view only blocks keys, mouse, Ctrl+Alt+Del and clipboard', read('viewonly') === '' && !types.some((t) => t === 4 || t === 5 || t === 6 || t === 255), types.join());
   await s.post({ t: 'set', viewOnly: false });

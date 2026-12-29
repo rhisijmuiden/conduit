@@ -202,7 +202,7 @@
   <data name="Props_TitleNewHost" xml:space="preserve"><value>New host</value></data>
   <data name="Props_VaultCredential" xml:space="preserve"><value>Credential</value></data>
   <data name="Props_VaultEmpty" xml:space="preserve"><value>The vault is empty. Add credentials on the Credential vault page first.</value></data>
-  <data name="Props_VncClipboard" xml:space="preserve"><value>Share clipboard (text)</value></data>
+  <data name="Props_VncClipboard" xml:space="preserve"><value>Share clipboard (text, sent with Ctrl+V)</value></data>
   <data name="Props_VncDisplayHeading" xml:space="preserve"><value>Remote screen</value></data>
   <data name="Props_VncDisplayHint" xml:space="preserve"><value>You can change this during a session too. Off shows the screen at its real size, with scrollbars.</value></data>
   <data name="Props_VncViewOnly" xml:space="preserve"><value>View only: no keyboard, mouse or clipboard goes to the server</value></data>
@@ -355,7 +355,7 @@
   <data name="Vnc_ErrorSecurity" xml:space="preserve"><value>This server only offers sign-in methods that Conduit does not support.</value></data>
   <data name="Vnc_ErrorTls" xml:space="preserve"><value>The encrypted (TLS) connection could not be set up.</value></data>
   <data name="Vnc_ExposedConfirm" xml:space="preserve"><value>Sign in anyway</value></data>
-  <data name="Vnc_ExposedMessage" xml:space="preserve"><value>{0} only accepts a sign-in that does not protect your username and password on the network. Anyone who can listen in can read them. Only continue on a network you trust, or through a VPN.</value></data>
+  <data name="Vnc_ExposedMessage" xml:space="preserve"><value>{0} only accepts a sign-in that does not properly protect your username and password. It did not prove who it is: someone on the network could read them or pose as the server. Only continue on a network you trust, or through a VPN.</value></data>
   <data name="Vnc_ExposedTitle" xml:space="preserve"><value>Unprotected sign-in</value></data>
   <data name="Vnc_FitToWindow" xml:space="preserve"><value>Fit to window</value></data>
   <data name="Vnc_FitTooltip" xml:space="preserve"><value>Scale the remote screen to this tab. Off shows the real size.</value></data>
@@ -365,6 +365,7 @@
   <data name="Vnc_NotEncrypted" xml:space="preserve"><value>Not encrypted</value></data>
   <data name="Vnc_NotEncryptedTooltip" xml:space="preserve"><value>Anyone who can listen in on the network can see the screen and read what you type. Only use this on a network you trust, or through a VPN.</value></data>
   <data name="Vnc_PasswordPrompt" xml:space="preserve"><value>This server asks for its VNC password. It is only used for this session.</value></data>
+  <data name="Vnc_PasswordPromptAccount" xml:space="preserve"><value>This server only asks for a VNC password. Conduit does not use your account password for that, because this check protects it badly. Type the VNC password. To store it, use a credential without a username.</value></data>
   <data name="Vnc_ScreenCrashed" xml:space="preserve"><value>The part of the app that shows the screen stopped working.</value></data>
   <data name="Vnc_ScreenFailed" xml:space="preserve"><value>The remote screen could not be shown: {0}</value></data>
   <data name="Vnc_ScreenName" xml:space="preserve"><value>Remote screen of {0}</value></data>

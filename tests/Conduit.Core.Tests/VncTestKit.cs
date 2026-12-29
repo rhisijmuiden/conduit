@@ -29,6 +29,13 @@ internal sealed class VncTestCallbacks : IVncHandshakeCallbacks
         return Task.FromResult(TrustServer);
     }
 
+    public Task RememberServerAsync(VncServerIdentity identity, CancellationToken ct)
+    {
+        Calls.Add("remember");
+        Identity = identity;
+        return Task.CompletedTask;
+    }
+
     public Task<bool> ConfirmExposedLoginAsync(CancellationToken ct)
     {
         Calls.Add("exposed");

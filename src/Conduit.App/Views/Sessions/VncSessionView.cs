@@ -27,8 +27,12 @@ public sealed class VncSessionView : SessionViewBase
     private readonly Border _screenHost = new();
     private Attempt? _attempt;
 
-    /// <summary>What the user typed for this tab, so a reconnect does not ask again. Dropped when the server refuses it.</summary>
-    private Credential? _typed;
+    /// <summary>
+    /// What the user typed for this tab, so a reconnect does not ask again. Dropped when the server refuses it. Apart,
+    /// because a server that first asked for an account must not get that password by asking for a VNC password later.
+    /// </summary>
+    private Credential? _typedAccount;
+    private Credential? _typedPassword;
 
     public VncSessionView(SessionConnectRequest request, IHostKeyStore hostKeys) : base(request, "Icon.Monitor")
     {
@@ -93,7 +97,7 @@ public sealed class VncSessionView : SessionViewBase
     {
         ThemeService.ThemeChanged -= OnThemeChanged;
         CloseAttempt();
-        _typed = null;
+        _typedAccount = _typedPassword = null;
     }
 
     protected override string DescribeError(Exception ex) => ex switch
@@ -144,7 +148,7 @@ public sealed class VncSessionView : SessionViewBase
 
     private void ForgetRefusedCredential(Exception ex)
     {
-        if (ex is VncException { Error: VncError.AuthFailed }) _typed = null;   // reconnect asks again
+        if (ex is VncException { Error: VncError.AuthFailed }) _typedAccount = _typedPassword = null;   // reconnect asks again
     }
 
     private void OnThemeChanged(object? sender, EventArgs e) => _attempt?.Web?.ApplyTheme();
@@ -153,19 +157,21 @@ public sealed class VncSessionView : SessionViewBase
     private VncCredentials? GetCredentials(SessionConnectRequest request, bool needsUsername, CancellationToken ct)
     {
         var stored = request.Credential;
-        var inherited = request.Connection.Credentials.SourceFolderId is not null;
-        var credential = Usable(_typed, needsUsername) ?? (MayAnswer(stored, needsUsername, inherited) ? Usable(stored, needsUsername) : null);
+        var mayAnswer = MayAnswer(stored, needsUsername);
+        var credential = (needsUsername ? _typedAccount : _typedPassword) ?? (mayAnswer ? Usable(stored, needsUsername) : null);
         if (credential is null)
         {
             var save = request.SaveCredential;
             var emptySlot = save is not null && string.IsNullOrEmpty(stored?.Password) && !string.IsNullOrEmpty(stored?.Name) &&
-                            MayAnswer(stored, needsUsername, inherited);   // never save a VNC password over an account
+                            mayAnswer;   // never save a VNC password over an account
             var message = emptySlot ? Loc.Format("Prompt_SlotMessage", stored!.Name)
-                : Loc.Get(needsUsername ? "Prompt_Message" : "Vnc_PasswordPrompt");
+                : Loc.Get(needsUsername ? "Prompt_Message" : mayAnswer ? "Vnc_PasswordPrompt" : "Vnc_PasswordPromptAccount");
             var dialog = new CredentialPromptWindow(Loc.Format("Prompt_ConnectionTitle", Title), message, stored,
                 canSaveToVault: emptySlot, passwordOnly: !needsUsername);
             if (ShowDialog(dialog, ct) != true || dialog.Result is not { } answer) return null;
-            credential = _typed = answer.Credential;
+            credential = answer.Credential;
+            if (needsUsername) _typedAccount = credential;
+            else _typedPassword = credential;
             if (answer.SaveToVault) save?.Invoke(credential);
         }
         return new VncCredentials(needsUsername ? AccountName(credential) : null, credential.Password ?? string.Empty);
@@ -173,11 +179,18 @@ public sealed class VncSessionView : SessionViewBase
 
     /// <summary>
     /// The classic VNC password check has no username and gives a listener enough to guess the password offline. An
-    /// account (with a username) that a host merely inherits from its folder is therefore not used for it: the user
-    /// never said that this server may have the domain password.
+    /// account (with a username) is therefore never used for it, also because someone in between can ask for this check
+    /// instead of the safer one the real server uses.
     /// </summary>
-    internal static bool MayAnswer(Credential? stored, bool needsUsername, bool inherited) =>
-        needsUsername || !inherited || string.IsNullOrWhiteSpace(stored?.Username);
+    internal static bool MayAnswer(Credential? stored, bool needsUsername) =>
+        needsUsername || string.IsNullOrWhiteSpace(stored?.Username);
+
+    /// <summary>
+    /// Sign-ins done by the page that hand the account to whoever answers: MS-Logon II (113, 64-bit key exchange), Tight
+    /// with a username (16, readable) and Apple (30: the server picks the key exchange numbers and proves nothing).
+    /// </summary>
+    internal static bool ExposesLogin(int pageSecurityType, bool needsUsername) =>
+        pageSecurityType is 30 or 113 || (pageSecurityType == 16 && needsUsername);
 
     internal static Credential? Usable(Credential? credential, bool needsUsername) =>
         credential is not null && !string.IsNullOrEmpty(credential.Password) &&
@@ -395,12 +408,12 @@ public sealed class VncSessionView : SessionViewBase
             web.SecurityFailed += reason => _ending = new VncException(VncError.AuthFailed, "Sign-in failed.", reason);
             web.ClipboardReceived += text =>
             {
-                if (SharesClipboard && _view.IsVisible && _view.State == SessionState.Connected) _clipboard.PutLocal(text);
+                // Only while the user works in this window: a server must not replace what they copied elsewhere.
+                if (SharesClipboard && _view.IsVisible && _view.State == SessionState.Connected && Window.GetWindow(_view) is { IsActive: true })
+                    _clipboard.PutLocal(text);
             };
-            web.Focused += () =>
-            {
-                if (SharesClipboard && _view.State == SessionState.Connected && _clipboard.TakeLocal() is { } text) Web?.SendClipboard(text);
-            };
+            web.PasteRequested += () =>
+                Web?.Paste(SharesClipboard && _view.State == SessionState.Connected ? _clipboard.TakeLocal() : null);
             web.Crashed += () => End(new ScreenUnavailableException(new InvalidOperationException(Loc.Get("Vnc_ScreenCrashed"))));
             return web;
         }
@@ -493,6 +506,13 @@ public sealed class VncSessionView : SessionViewBase
         public Task<bool> VerifyServerAsync(VncServerIdentity identity, CancellationToken ct) =>
             AskAsync(token => _view.VerifyServer(Host, Port, identity, token), ct);
 
+        public Task RememberServerAsync(VncServerIdentity identity, CancellationToken ct) => AskAsync(_ =>
+        {
+            if (_view._hostKeys.Check(Host, Port, identity.KeyType, identity.Fingerprint, out var _) != HostKeyStatus.Trusted)
+                _view._hostKeys.Trust(Host, Port, identity.KeyType, identity.Fingerprint);
+            return true;
+        }, ct);
+
         public Task<bool> ConfirmExposedLoginAsync(CancellationToken ct) =>
             AskAsync(token => ConfirmDanger("Vnc_ExposedTitle", Loc.Format("Vnc_ExposedMessage", $"{Host}:{Port}"), "Vnc_ExposedConfirm", token), ct);
 
@@ -515,12 +535,11 @@ public sealed class VncSessionView : SessionViewBase
         /// </summary>
         private async Task AnswerCredentialsAsync(bool needsUsername)
         {
-            if (_askedByPage) return;
+            if (_askedByPage || _connection?.PageSecurityType is null) return;   // signed in already: nothing to ask
             _askedByPage = true;
             try
             {
-                var exposed = _connection is { PageSecurityType: { } type, Protection: VncProtection.None } &&
-                              (type == 113 || (type == 16 && needsUsername));
+                var exposed = _connection is { PageSecurityType: { } type } && ExposesLogin(type, needsUsername);
                 if (exposed && !await ConfirmExposedLoginAsync(_alive)) throw new OperationCanceledException();
                 var answer = await GetCredentialsAsync(new VncCredentialRequest(needsUsername), _alive) ?? throw new OperationCanceledException();
                 Web?.SendCredentials(needsUsername ? answer.Username ?? string.Empty : null, answer.Password ?? string.Empty);
