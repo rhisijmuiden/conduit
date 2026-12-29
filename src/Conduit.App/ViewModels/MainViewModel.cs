@@ -490,7 +490,9 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         var credential = resolved.Credentials.Credential;
-        if (resolved.Credentials.MustPrompt)
+        // VNC: many servers want no sign-in or only a password, so the session asks once it knows.
+        var isVnc = host.Protocol == Protocol.Vnc;
+        if (resolved.Credentials.MustPrompt && !isVnc)
         {
             credential = PromptCredential(Loc.Format("Prompt_ConnectionTitle", host.Name), resolved.Credentials, askDomain: host.Protocol != Protocol.Ssh);
             if (credential is null) return;
@@ -508,7 +510,12 @@ public sealed partial class MainViewModel : ObservableObject
             else gatewayCredential = gw.Credential;
         }
 
-        var request = new SessionConnectRequest(resolved, credential, gatewayCredential);
+        var request = new SessionConnectRequest(resolved, credential, gatewayCredential)
+        {
+            SaveCredential = isVnc && credential is { } slot && doc.FindVaultCredential(slot.Id) is not null
+                ? answer => SaveToVault(slot.Id, answer)
+                : null,
+        };
         var view = _sessionFactory.Create(request);
         var tab = new SessionTabViewModel(view, request, FolderName);
         tab.StateChangedOnUi += (_, _) => UpdateConnectedFlags();
@@ -535,16 +542,19 @@ public sealed partial class MainViewModel : ObservableObject
         var answer = _dialogs.AskCredential(title, message, slot, canSaveToVault: slot is not null && slot.Id != Guid.Empty, askDomain);
         if (answer is null) return null;
 
-        // Filling an empty slot (e.g. after importing a colleague's master file): keep it when the user asked to.
-        if (answer.SaveToVault && slot is not null && _document?.Document.FindVaultCredential(slot.Id) is { } stored)
-        {
-            stored.Username = answer.Credential.Username;
-            stored.Domain = answer.Credential.Domain;
-            stored.Password = answer.Credential.Password;
-            MarkDirty();
-            Vault?.Reload();
-        }
+        if (answer.SaveToVault && slot is not null) SaveToVault(slot.Id, answer.Credential);
         return answer.Credential;
+    }
+
+    /// <summary>Filling an empty slot (e.g. after importing a colleague's master file): keep it when the user asked to.</summary>
+    private void SaveToVault(Guid slotId, Credential answer)
+    {
+        if (_document?.Document.FindVaultCredential(slotId) is not { } stored) return;
+        stored.Username = answer.Username;
+        stored.Domain = answer.Domain;
+        stored.Password = answer.Password;
+        MarkDirty();
+        Vault?.Reload();
     }
 
     [RelayCommand]

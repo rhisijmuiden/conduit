@@ -196,6 +196,15 @@ public sealed partial class PropertiesViewModel : ObservableObject
     [ObservableProperty]
     private bool _agentForwarding;
 
+    [ObservableProperty]
+    private bool _vncScaleToFit = true;
+
+    [ObservableProperty]
+    private bool _vncShareClipboard = true;
+
+    [ObservableProperty]
+    private bool _vncViewOnly;
+
     // ---------------- inheritance preview ----------------
 
     public ObservableCollection<InheritRow> InheritRows { get; } = [];
@@ -278,6 +287,9 @@ public sealed partial class PropertiesViewModel : ObservableObject
             TerminalFont = h.Ssh.TerminalFont ?? string.Empty;
             FontSizeText = h.Ssh.FontSize.ToString(Loc.Instance.Culture);
             AgentForwarding = h.Ssh.AgentForwarding;
+            VncScaleToFit = h.Vnc.ScaleToFit;
+            VncShareClipboard = h.Vnc.ShareClipboard;
+            VncViewOnly = h.Vnc.ViewOnly;
         }
     }
 
@@ -323,6 +335,9 @@ public sealed partial class PropertiesViewModel : ObservableObject
             h.Ssh.TerminalFont = string.IsNullOrWhiteSpace(TerminalFont) ? null : TerminalFont.Trim();
             h.Ssh.FontSize = ParseInt(FontSizeText) ?? 13;
             h.Ssh.AgentForwarding = AgentForwarding;
+            h.Vnc.ScaleToFit = VncScaleToFit;
+            h.Vnc.ShareClipboard = VncShareClipboard;
+            h.Vnc.ViewOnly = VncViewOnly;
         }
         _newCustomPassword = null;
         return true;

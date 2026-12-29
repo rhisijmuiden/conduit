@@ -44,6 +44,19 @@
     <None Include="Assets/terminal/LICENSE.*.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- noVNC page for VNC sessions, served from memory by VncSessionView. RecursiveDir has backslashes on a Windows build;
+       the resource names must be the same everywhere. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Assets/vnc/**/*.html;Assets/vnc/**/*.js;Assets/vnc/**/*.css" WithCulture="false"
+                      LogicalName="vnc/$([System.String]::Copy('%(RecursiveDir)').Replace('\', '/'))%(Filename)%(Extension)" />
+    <None Include="Assets/vnc/novnc/AUTHORS;Assets/vnc/novnc/LICENSE*;Assets/vnc/novnc/vendor/pako/LICENSE;Assets/vnc/novnc/vendor/pako/README.md"
+          CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Conduit.App.Tests" />
+  </ItemGroup>
+
   <!-- The license travels with every build and installer. -->
   <ItemGroup>
     <None Include="../../LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
