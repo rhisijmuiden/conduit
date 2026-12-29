@@ -470,4 +470,6 @@
   <data name="Group_CloseConfirm" xml:space="preserve"><value>Close sessions</value></data>
   <data name="Update_FieldGroupHosts" xml:space="preserve"><value>Connections</value></data>
   <data name="Update_ValueNone" xml:space="preserve"><value>None</value></data>
+  <data name="Group_ConnectMany" xml:space="preserve"><value>Connect {0} connections of group "{1}" at once?</value></data>
+  <data name="Group_UseSaved" xml:space="preserve"><value>Your saved password will also be used for "{0}" at {1}. Connect?</value></data>
 </root>

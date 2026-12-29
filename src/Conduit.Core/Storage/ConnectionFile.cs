@@ -181,8 +181,12 @@ public static class ConnectionFile
 
             try
             {
-                return JsonSerializer.Deserialize(plaintext, ConduitJsonContext.Default.ConnectionDocument)
-                       ?? throw new CorruptFileException("Empty document.");
+                var doc = JsonSerializer.Deserialize(plaintext, ConduitJsonContext.Default.ConnectionDocument)
+                          ?? throw new CorruptFileException("Empty document.");
+                // Damaged groups are no reason to refuse the connections.
+                doc.Groups = doc.Groups?.Where(g => g?.HostIds is not null).ToList() ?? [];
+                doc.MasterGroupIds ??= [];
+                return doc;
             }
             catch (JsonException ex)
             {

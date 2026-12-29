@@ -47,9 +47,11 @@ public sealed class GroupTests : IDisposable
     private sealed class FakeSessions : ISessionFactory
     {
         public List<FakeSession> Created { get; } = [];
+        public Action? OnCreate { get; set; }
 
         public ISessionView Create(SessionConnectRequest request)
         {
+            OnCreate?.Invoke();
             Created.Add(new FakeSession(request));
             return Created[^1];
         }
@@ -196,6 +198,39 @@ public sealed class GroupTests : IDisposable
             Assert.Equal("[Webshop] db app", Strip(vm));
             Assert.Equal("app", vm.ActiveSession!.Title);
             Assert.False(vm.OpenGroup!.CanConnectAll);
+        });
+    }
+
+    [Fact]
+    public void Connect_all_asks_before_a_password_saved_along_the_way_goes_to_another_server()
+    {
+        WpfApp.Run(() =>
+        {
+            var vm = Open();
+            var doc = vm.CurrentDocument!;
+            var slot = new Credential { Name = "Shared", Username = "adm" };
+            doc.Vault.Add(slot);
+            foreach (var h in doc.Root.Hosts)
+            {
+                h.Protocol = Protocol.Vnc;   // the session asks, not the shell
+                h.Credentials = new CredentialRef { Mode = CredentialMode.Vault, VaultId = slot.Id };
+            }
+            _sessions.OnCreate = () => slot.Password = "typed and saved for app";
+            vm.ShowGroupCommand.Execute(Group(vm, "Webshop"));
+
+            var asked = new List<string>();
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
+            timer.Tick += (_, _) =>
+            {
+                if (Application.Current.Windows.OfType<Views.Dialogs.DialogWindow>().FirstOrDefault(w => w.IsVisible) is not { } dialog) return;
+                asked.Add(dialog.GetType().Name);
+                dialog.Close();   // cancel
+            };
+            timer.Start();
+            try { Wait(vm.ConnectGroupCommand.ExecuteAsync(null)); }
+            finally { timer.Stop(); }
+            Assert.Equal(["MessageDialog"], asked);
+            Assert.Equal("[Webshop] app", Strip(vm));
         });
     }
 

@@ -91,9 +91,23 @@
             </StackPanel>
 
             <Grid>
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-                    <ItemsControl ItemsSource="{Binding OpenGroup.Hosts}" Focusable="False" Margin="8,0"
+                    <!-- virtualized: a group can come from a large folder or somebody else's file -->
+                    <ItemsControl ItemsSource="{Binding OpenGroup.Hosts}" Focusable="False"
+                                  VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"
                                   AutomationProperties.Name="{l:Loc Group_Connections}">
+                        <ItemsControl.Template>
+                            <ControlTemplate TargetType="ItemsControl">
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="True"
+                                              Focusable="False" Padding="8,0">
+                                    <ItemsPresenter />
+                                </ScrollViewer>
+                            </ControlTemplate>
+                        </ItemsControl.Template>
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <VirtualizingStackPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="{x:Type vm:GroupHostViewModel}">
                                 <Grid Margin="0,0,0,2">
@@ -128,7 +142,6 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                </ScrollViewer>
                 <StackPanel Margin="16,8" VerticalAlignment="Top"
                             Visibility="{Binding OpenGroup.HasHosts, Converter={StaticResource BoolToVis}, ConverterParameter=invert, FallbackValue=Collapsed}">
                     <TextBlock Text="{l:Loc Group_NoHosts}" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,0,0,12" />

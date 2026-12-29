@@ -470,4 +470,6 @@
   <data name="Group_CloseConfirm" xml:space="preserve"><value>Sessies sluiten</value></data>
   <data name="Update_FieldGroupHosts" xml:space="preserve"><value>Verbindingen</value></data>
   <data name="Update_ValueNone" xml:space="preserve"><value>Geen</value></data>
+  <data name="Group_ConnectMany" xml:space="preserve"><value>{0} verbindingen van groep "{1}" tegelijk openen?</value></data>
+  <data name="Group_UseSaved" xml:space="preserve"><value>Je opgeslagen wachtwoord wordt ook gebruikt voor "{0}" op {1}. Verbinden?</value></data>
 </root>

@@ -54,6 +54,27 @@ public sealed class GroupTests
     }
 
     [Fact]
+    public async Task Damaged_groups_do_not_stop_a_file_from_opening()
+    {
+        AddGroup("Good", _s.Dc01);
+        _s.Doc.Groups.Add(new ConnectionGroup { Name = "No list", HostIds = null! });
+        _s.Doc.Groups.Add(null!);
+        var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.cdx");
+        try
+        {
+            var ct = TestContext.Current.CancellationToken;
+            await ConnectionFile.SaveAsync(path, _s.Doc, "correct horse".ToCharArray(), ct);
+            var loaded = await ConnectionFile.LoadAsync(path, "correct horse".ToCharArray(), ct);
+            Assert.Equal("Good", loaded.Groups[0].Name);
+            Assert.DoesNotContain(loaded.Groups, g => g?.HostIds is null);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void Hosts_come_in_group_order_without_unknown_or_repeated_ids()
     {
         var group = AddGroup("Webshop", _s.App01, _s.Dc01, _s.App01);

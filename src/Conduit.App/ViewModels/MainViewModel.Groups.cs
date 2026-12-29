@@ -3,8 +3,10 @@ using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Conduit.App.Localization;
+using Conduit.App.Services;
 using Conduit.App.Views.Sessions;
 using Conduit.Core.Model;
+using Conduit.Core.Resolution;
 
 namespace Conduit.App.ViewModels;
 
@@ -91,7 +93,8 @@ public sealed partial class MainViewModel
     {
         var open = OpenGroup?.Id;
         var selected = SelectedGroup?.Id;
-        var last = Groups.Where(g => g.LastSession is not null).ToDictionary(g => g.Id, g => g.LastSession);
+        var last = new Dictionary<Guid, SessionTabViewModel?>();
+        foreach (var group in Groups) last.TryAdd(group.Id, group.LastSession);
         Groups.Clear();
         if (_document is { } document)
         {
@@ -176,27 +179,62 @@ public sealed partial class MainViewModel
         if (row is not null && OpenGroup is { } group && SessionFor(group, row.Id) is { } tab) CloseSession(tab);
     }
 
+    /// <summary>More connections than this at once is rarely meant: ask first.</summary>
+    internal const int ConnectAllLimit = 10;
+
+    /// <summary>
+    /// Opens every connection of the group that is not open yet, one after the other so password questions do not pile
+    /// up. Does not wait until they are connected. Stops when the user closes the panel or one of the new sessions.
+    /// </summary>
     [RelayCommand]
     private async Task ConnectGroupAsync()
     {
-        if (OpenGroup is not { } group || _document is not { } document) return;
-        var connecting = new List<Task>();
+        if (OpenGroup is not { } start || _document is not { } document) return;
+        var missing = start.Hosts.Where(h => SessionFor(start, h.Id) is null).Select(h => h.Id).ToList();
+        if (missing.Count > ConnectAllLimit && !_dialogs.Confirm(Loc.Get("Group_ConnectAll"),
+                Loc.Format("Group_ConnectMany", missing.Count, start.Name), Loc.Get("Group_ConnectAll"))) return;
+        if (!ReferenceEquals(document, _document)) return;
+
+        // Hosts without a stored password now. When an answer for another host fills their slot along the way, that
+        // password would go to an address the user has not seen in a question yet.
+        var unasked = missing.Where(id => NeedsPassword(document.Document, id)).ToHashSet();
         SessionTabViewModel? first = null;
-        foreach (var row in group.Hosts)
+        foreach (var id in missing)
         {
-            if (SessionFor(group, row.Id) is not null) continue;
-            connecting.Add(ConnectAsync(row.Node, group));   // returns at its first wait, after any password question
+            // Looked up again every time: the group can change while this runs.
+            if (OpenGroup is not { } group || group.Id != start.Id) break;
+            if (group.Hosts.FirstOrDefault(h => h.Id == id) is not { } row || SessionFor(group, id) is not null) continue;
+            if (unasked.Contains(id) && !NeedsPassword(document.Document, id) && !ConfirmNewDestination(document.Document, id)) break;
+            if (!ReferenceEquals(document, _document)) break;
+
+            var connecting = ConnectAsync(row.Node, group);   // returns at its first wait, after any password question
+            if (connecting.IsFaulted) await connecting;
             if (!ReferenceEquals(document, _document)) break;   // locked meanwhile
-            var opened = SessionFor(group, row.Id);
+            var opened = SessionFor(group, id);
             first ??= opened;
             // No address: the user has been told, go on. Otherwise the password question was cancelled: stop asking.
             if (opened is null && !string.IsNullOrWhiteSpace(row.Node.Address)) break;
             // The native window of a session is created while its tab is on screen, so let that happen first.
             await Dispatcher.Yield(DispatcherPriority.Background);
-            if (!ReferenceEquals(document, _document)) break;
+            if (!ReferenceEquals(document, _document) || (opened is not null && !Sessions.Contains(opened))) break;
         }
         if (first is not null && IsUnlocked && Sessions.Contains(first)) ActivateSession(first);
-        await Task.WhenAll(connecting);
+    }
+
+    private static bool NeedsPassword(ConnectionDocument doc, Guid hostId)
+    {
+        if (doc.FindHost(hostId) is null) return false;
+        var c = ConnectionResolver.Resolve(doc, hostId);
+        return c.Credentials.MustPrompt || c.Gateway is { Enabled: true, Credentials.MustPrompt: true };
+    }
+
+    private bool ConfirmNewDestination(ConnectionDocument doc, Guid hostId)
+    {
+        var c = ConnectionResolver.Resolve(doc, hostId);
+        var address = $"{c.Address}:{c.Port}";
+        if (c.Gateway.Enabled) address += $" ({c.Gateway.Host}:{c.Gateway.Port})";
+        return _dialogs.Confirm(Loc.Get("Connect_Title"),
+            Loc.Format("Group_UseSaved", DisplayText.Clean(c.Host.Name), DisplayText.Clean(address, 500)), Loc.Get("Tree_Connect"));
     }
 
     [RelayCommand]
