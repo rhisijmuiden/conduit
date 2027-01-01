@@ -120,7 +120,7 @@ While a VNC screen has the keyboard, these go to the remote computer, except Ctr
 
 - Conduit needs 64-bit Windows. SSH and VNC also need the Microsoft Edge WebView2 Runtime, which Windows 11 already has.
 - The installer is not signed yet, so Windows can show a SmartScreen warning.
-- Planned: an optional connection server to share folders with your team, with Entra ID sign-in. It is not part of Conduit yet.
+- In development: an optional [connection server](docs/SERVER.md) to share folders with your team, with Entra ID sign-in. You can try it, but it is not ready for daily use.
 
 ## For developers
 

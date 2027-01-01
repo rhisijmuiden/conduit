@@ -42,6 +42,7 @@ public static class MasterExport
         export.DocumentId = Guid.NewGuid();
         export.MasterDocumentId = source.MasterDocumentId ?? source.DocumentId;
         export.Settings = new DocumentSettings();
+        export.Server = null;
 
         if (options.FolderIds is { } folderIds)
             FilterFolders(export.Root, folderIds, includeAll: folderIds.Contains(export.Root.Id));
@@ -189,6 +190,8 @@ public static class MasterExport
             else
             {
                 localSlot.Name = masterSlot.Name;
+                // A filled credential is the user's: adding a domain would send its next sign-in somewhere else.
+                if (localSlot.HasSecret) continue;
                 localSlot.Kind ??= masterSlot.Kind;
                 localSlot.Username ??= masterSlot.Username;
                 localSlot.Domain ??= masterSlot.Domain;
@@ -223,9 +226,10 @@ public static class MasterExport
                 group.HostIds.AddRange(old.HostIds.Where(ownHosts.Contains));
             merged.Add(group);
         }
-        merged.AddRange(local.Groups.Where(g => localGroups.ContainsKey(g.Id) && !previousMasterIds.Contains(g.Id)));
-        foreach (var group in merged)
+        var own = local.Groups.Where(g => localGroups.ContainsKey(g.Id) && !previousMasterIds.Contains(g.Id)).ToList();
+        foreach (var group in local.Server is null ? merged.Concat(own) : merged)   // on a server, a host comes back with the access to it
             group.HostIds = group.HostIds.Where(known.Contains).Distinct().ToList();
+        merged.AddRange(own);
 
         local.Groups = merged;
         local.MasterGroupIds = master.Groups.Select(g => g.Id).ToList();
@@ -274,14 +278,23 @@ public static class MasterExport
         void Check(Folder folder)
         {
             CheckNode(folder.Id, folder.Credentials, folder.Gateway);
+            CheckAddress(folder.Gateway?.Host, folder.Name);
             foreach (var host in folder.Hosts ?? [])
             {
                 if (host is null || !Enum.IsDefined(host.Protocol))
                     throw new CorruptFileException("The master file contains an invalid host.");
                 CheckNode(host.Id, host.Credentials, host.Gateway);
+                CheckAddress(host.Address, host.Name);
+                CheckAddress(host.Gateway?.Host, host.Name);
             }
             foreach (var child in folder.Folders ?? [])
                 Check(child ?? throw new CorruptFileException("The master file contains an invalid folder."));
+        }
+
+        static void CheckAddress(string? address, string? name)
+        {
+            if (!HostAddress.IsReadable(address))
+                throw new CorruptFileException($"The address or gateway of \"{name}\" can be read as another one (spaces, invisible characters or an unusual IP notation).");
         }
 
         void CheckNode(Guid id, CredentialRef? credentials, GatewaySettings? gateway)

@@ -68,7 +68,7 @@ public sealed class GroupTests : IDisposable
     private MainViewModel Open()
     {
         WpfApp.Use(ThemeService.Dark, "en");
-        var vm = new MainViewModel(TestDocs.TempSettings(), new DialogService(), _sessions, new FakeUpdates());
+        var vm = new MainViewModel(TestDocs.TempSettings(), new DialogService(), _sessions, new FakeUpdates(), FakeServer.Services());
         vm.Unlock.ShowCreate(Path.Combine(_dir, "test.cdx"));
         using (var pw = Secure(Password)) Wait(vm.Unlock.CreateAsync(pw, pw));
         var doc = vm.CurrentDocument!;

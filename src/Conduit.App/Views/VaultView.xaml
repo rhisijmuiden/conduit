@@ -24,9 +24,10 @@
         <Grid Grid.ColumnSpan="3" Margin="0,0,0,20">
             <StackPanel>
                 <TextBlock Text="{l:Loc Vault_Title}" Style="{StaticResource TitleText}" />
-                <TextBlock Text="{l:Loc Vault_Body}" Style="{StaticResource MutedText}" Margin="0,4,0,0" MaxWidth="640" HorizontalAlignment="Left" />
+                <TextBlock Text="{Binding BodyText}" Style="{StaticResource MutedText}" Margin="0,4,0,0" MaxWidth="640" HorizontalAlignment="Left" />
             </StackPanel>
-            <Button Style="{StaticResource AccentButton}" HorizontalAlignment="Right" VerticalAlignment="Top" Command="{Binding AddCommand}">
+            <Button Style="{StaticResource AccentButton}" HorizontalAlignment="Right" VerticalAlignment="Top" Command="{Binding AddCommand}"
+                    Visibility="{Binding IsLinked, Converter={StaticResource BoolToVis}, ConverterParameter=invert}">
                 <StackPanel Orientation="Horizontal">
                     <c:Icon Data="{StaticResource Icon.Plus}" Width="14" Height="14" Margin="0,0,8,0" />
                     <TextBlock Text="{l:Loc Vault_Add}" />
@@ -67,7 +68,7 @@
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
-                <TextBlock Text="{l:Loc Vault_Empty}" Style="{StaticResource MutedText}" Margin="12"
+                <TextBlock Text="{Binding EmptyText}" Style="{StaticResource MutedText}" Margin="12"
                            Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}" />
             </Grid>
         </Border>
@@ -96,8 +97,9 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel DataContext="{Binding Selected}">
                             <TextBlock Text="{l:Loc Vault_FieldName}" Style="{StaticResource FieldLabel}" />
-                            <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{l:Loc Vault_FieldName}" />
-                            <TextBlock Text="{l:Loc Vault_NameHint}" Style="{StaticResource MutedText}" Margin="0,6,0,0" />
+                            <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="{Binding IsFromServer, Mode=OneWay}"
+                                     AutomationProperties.Name="{l:Loc Vault_FieldName}" />
+                            <TextBlock Text="{Binding NameHint}" Style="{StaticResource MutedText}" Margin="0,6,0,0" />
 
                             <TextBlock Text="{l:Loc Vault_FieldKind}" Style="{StaticResource FieldLabel}" Margin="0,18,0,6" />
                             <Border Style="{StaticResource SegmentHost}" Height="34" HorizontalAlignment="Left" AutomationProperties.Name="{l:Loc Vault_FieldKind}">
@@ -191,6 +193,7 @@
                                     <TextBlock Text="{Binding UsageText}" Style="{StaticResource MutedText}" VerticalAlignment="Center" />
                                 </StackPanel>
                                 <Button Style="{StaticResource DangerButton}" HorizontalAlignment="Right"
+                                        Visibility="{Binding CanDelete, Converter={StaticResource BoolToVis}}"
                                         Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}">
                                     <StackPanel Orientation="Horizontal">
                                         <c:Icon Data="{StaticResource Icon.Trash}" Width="14" Height="14" Margin="0,0,8,0" />

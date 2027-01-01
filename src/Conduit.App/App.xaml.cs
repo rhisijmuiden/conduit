@@ -1,6 +1,8 @@
 using System.Windows;
+using System.Windows.Interop;
 using System.Windows.Threading;
 using Conduit.App.Localization;
+using Conduit.App.Remote;
 using Conduit.App.Services;
 using Conduit.App.ViewModels;
 using Conduit.App.Views;
@@ -35,7 +37,10 @@ public partial class App : Application
         var hostKeys = new DocumentHostKeyStore(() => vm?.CurrentDocument, () => vm?.MarkDirty());
         ISessionFactory sessions = new SessionFactory(hostKeys);
 
-        vm = new MainViewModel(settings, new DialogService(), sessions, updates);
+        var signIn = new MsalSignIn(() => MainWindow is { } owner ? new WindowInteropHelper(owner).Handle : 0);
+        var server = new ServerServices(new ServerClient(), signIn, LinkedFiles.DefaultFolder, TimeProvider.System, new ApprovedServers(settings));
+
+        vm = new MainViewModel(settings, new DialogService(), sessions, updates, server);
         var window = new MainWindow(vm);
         MainWindow = window;
         window.Show();

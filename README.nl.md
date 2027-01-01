@@ -120,7 +120,7 @@ Zolang een VNC-scherm het toetsenbord heeft, gaan deze naar de computer op afsta
 
 - Conduit werkt op 64-bits Windows. SSH en VNC hebben ook de Microsoft Edge WebView2 Runtime nodig, die al in Windows 11 zit.
 - Het installatieprogramma is nog niet ondertekend, dus Windows kan een SmartScreen-waarschuwing tonen.
-- Gepland: een optionele verbindingsserver om mappen te delen met je team, met inloggen via Entra ID. Die zit nog niet in Conduit.
+- In ontwikkeling: een optionele [verbindingsserver](docs/SERVER.md) om mappen te delen met je team, met inloggen via Entra ID. Je kunt hem uitproberen, maar hij is nog niet klaar voor dagelijks gebruik.
 
 ## Voor ontwikkelaars
 

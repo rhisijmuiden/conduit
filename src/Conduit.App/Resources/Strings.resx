@@ -84,6 +84,7 @@
   <data name="HostKey_StoredFingerprint" xml:space="preserve"><value>Trusted before</value></data>
   <data name="HostKey_Trust" xml:space="preserve"><value>Trust and connect</value></data>
   <data name="HostKey_UnknownMessage" xml:space="preserve"><value>This is the first connection to {0}. Check that the fingerprint matches the server before you trust it.</value></data>
+  <data name="HostKey_VouchedMessage" xml:space="preserve"><value>This is the first connection to {0}. Your connection server knows the same key. If in doubt, check the fingerprint on the server itself.</value></data>
   <data name="HostKey_UnknownTitle" xml:space="preserve"><value>Unknown host key</value></data>
   <data name="Import_Apply" xml:space="preserve"><value>Update</value></data>
   <data name="Import_PasswordMessage" xml:space="preserve"><value>Enter the export password of {0}. Your colleague shares it separately.</value></data>
@@ -122,6 +123,7 @@
   <data name="Nav_Settings" xml:space="preserve"><value>Settings</value></data>
   <data name="Nav_Vault" xml:space="preserve"><value>Credential vault</value></data>
   <data name="Prompt_Address" xml:space="preserve"><value>Address: {0}</value></data>
+  <data name="Prompt_AlsoGateway" xml:space="preserve"><value>Also used for the gateway: {0}</value></data>
   <data name="Prompt_ConnectionTitle" xml:space="preserve"><value>Sign in to {0}</value></data>
   <data name="Prompt_GatewayTitle" xml:space="preserve"><value>Sign in to gateway {0}</value></data>
   <data name="Prompt_Message" xml:space="preserve"><value>Enter the account for this connection. It is used for this session only.</value></data>
@@ -303,7 +305,7 @@
   <data name="Update_Summary" xml:space="preserve"><value>{0} added, {1} updated, {2} removed</value></data>
   <data name="Update_Review_One" xml:space="preserve"><value>Check {0} change before you update</value></data>
   <data name="Update_Review_Other" xml:space="preserve"><value>Check {0} changes before you update</value></data>
-  <data name="Update_ReviewHint" xml:space="preserve"><value>These changes decide which server gets your saved password or can reach your local drives. If you do not recognize one, ask your colleague first.</value></data>
+  <data name="Update_ReviewHint" xml:space="preserve"><value>These changes decide which server gets your password or can reach your local drives. If you do not recognize one, ask your colleague first.</value></data>
   <data name="Update_Reviewed" xml:space="preserve"><value>I checked these changes and they are right</value></data>
   <data name="Update_KeepsCredentials" xml:space="preserve"><value>Your own credentials stay as they are.</value></data>
   <data name="Update_NoChanges" xml:space="preserve"><value>No changes in folders, hosts and groups.</value></data>
@@ -314,6 +316,8 @@
   <data name="Update_KindAffected" xml:space="preserve"><value>Changed by its folder</value></data>
   <data name="Update_WarnCredential" xml:space="preserve"><value>Uses your saved credential: {0}</value></data>
   <data name="Update_WarnDrives" xml:space="preserve"><value>This server can reach your local drives</value></data>
+  <data name="Update_WarnTyped" xml:space="preserve"><value>The account you fill in for this host goes to the new destination</value></data>
+  <data name="Update_WarnRenamed" xml:space="preserve"><value>Your password is stored here. From now on you see it under the new name</value></data>
   <data name="Update_FieldName" xml:space="preserve"><value>Name</value></data>
   <data name="Update_FieldFolder" xml:space="preserve"><value>Folder</value></data>
   <data name="Update_FieldDestination" xml:space="preserve"><value>Address</value></data>
@@ -440,6 +444,64 @@
   <data name="Count_FolderOrHost_Other" xml:space="preserve"><value>{0} folders or hosts</value></data>
   <data name="Props_InheritNotSet" xml:space="preserve"><value>not set in any folder</value></data>
   <data name="Info_StatusUnavailable" xml:space="preserve"><value>Updates are not available right now. Please try again later.</value></data>
+  <data name="Link_Connect" xml:space="preserve"><value>Connect to server</value></data>
+  <data name="Link_AddressBody" xml:space="preserve"><value>Your team's folders and hosts come from a Conduit server. Ask your administrator for the address.</value></data>
+  <data name="Link_Address" xml:space="preserve"><value>Server address</value></data>
+  <data name="Link_SignInBody" xml:space="preserve"><value>Sign in with your work account. You then see the folders that are shared with you. Your own accounts and passwords stay on this PC.</value></data>
+  <data name="Link_SignIn" xml:space="preserve"><value>Sign in with Microsoft</value></data>
+  <data name="Link_FileLabel" xml:space="preserve"><value>Your file</value></data>
+  <data name="Link_PasswordTitle" xml:space="preserve"><value>Choose a master password</value></data>
+  <data name="Link_PasswordBody" xml:space="preserve"><value>It protects the file with your own accounts for this server.</value></data>
+  <data name="Link_UseNewFile" xml:space="preserve"><value>Make a new file</value></data>
+  <data name="Link_FileExists" xml:space="preserve"><value>You already have a file for {0}. Enter its master password to go on.</value></data>
+  <data name="Link_FileOther" xml:space="preserve"><value>{0} is not linked to {1}. It stays as it is; Conduit makes a new file for you.</value></data>
+  <data name="Link_ErrorAddress" xml:space="preserve"><value>This is not a valid address. Use something like conduit.example.com. The connection is always encrypted (https).</value></data>
+  <data name="Link_ErrorNoAccess" xml:space="preserve"><value>You are signed in as {0}, but no folders are shared with you yet. Ask your administrator for access.</value></data>
+  <data name="Server_Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Server_SignIn" xml:space="preserve"><value>Sign in</value></data>
+  <data name="Server_StateUpToDate" xml:space="preserve"><value>Up to date</value></data>
+  <data name="Server_StateRefreshing" xml:space="preserve"><value>Refreshing…</value></data>
+  <data name="Server_StateOffline" xml:space="preserve"><value>Offline</value></data>
+  <data name="Server_StateSignIn" xml:space="preserve"><value>Sign-in needed</value></data>
+  <data name="Server_StateNoAccess" xml:space="preserve"><value>No access</value></data>
+  <data name="Server_StateWrongServer" xml:space="preserve"><value>Not the same server</value></data>
+  <data name="Server_StateChangesWaiting" xml:space="preserve"><value>Changes waiting</value></data>
+  <data name="Server_LastRefresh" xml:space="preserve"><value>Refreshed {0}</value></data>
+  <data name="Server_NeverRefreshed" xml:space="preserve"><value>Not refreshed yet</value></data>
+  <data name="Server_DetailUpToDate" xml:space="preserve"><value>You see the latest folders and hosts of {0}.</value></data>
+  <data name="Server_DetailRefreshing" xml:space="preserve"><value>Getting the latest folders and hosts from {0}. You can keep working.</value></data>
+  <data name="Server_DetailOffline" xml:space="preserve"><value>You see the folders and hosts of the last refresh and can connect with them.</value></data>
+  <data name="Server_DetailSignIn" xml:space="preserve"><value>Sign in again to get the latest folders and hosts. Until then you can keep using the ones you see.</value></data>
+  <data name="Server_DetailNoAccess" xml:space="preserve"><value>No folders are shared with you. Ask your administrator for access, or sign in with another account.</value></data>
+  <data name="Server_DetailChangesWaiting" xml:space="preserve"><value>The server has changes that are not applied yet. Click Refresh to look at them.</value></data>
+  <data name="Server_ErrorUnreachable" xml:space="preserve"><value>The server does not answer. Check your network or VPN.</value></data>
+  <data name="Server_ErrorUntrusted" xml:space="preserve"><value>The certificate of this server is not trusted, so Conduit does not connect to it. Ask your administrator.</value></data>
+  <data name="Server_ErrorUnavailable" xml:space="preserve"><value>The server cannot help right now. Try again later.</value></data>
+  <data name="Server_ErrorInvalidResponse" xml:space="preserve"><value>This address does not answer like a Conduit server.</value></data>
+  <data name="Server_ErrorVersion" xml:space="preserve"><value>This server and this version of Conduit do not fit together. Update Conduit, or ask your administrator to update the server.</value></data>
+  <data name="Server_ErrorNotSameServer" xml:space="preserve"><value>This address is no longer the server your file was linked to. Conduit did not change anything. Check with your administrator before you go on.</value></data>
+  <data name="Server_ErrorSignInUnavailable" xml:space="preserve"><value>Signing in with Microsoft does not work right now. Check your internet connection.</value></data>
+  <data name="Server_ErrorSignInFailed" xml:space="preserve"><value>Signing in did not work ({0}). Try again, or give this code to your administrator.</value></data>
+  <data name="Server_ErrorSignInCanceled" xml:space="preserve"><value>You closed the sign-in window. Sign in to go on.</value></data>
+  <data name="Server_NoAccessTitle" xml:space="preserve"><value>No access any more</value></data>
+  <data name="Server_NoAccess" xml:space="preserve"><value>{0} no longer has access to {1}. Its folders and hosts are removed from this file. Your own accounts stay in the vault, and open sessions keep running.</value></data>
+  <data name="Server_NewAddressTitle" xml:space="preserve"><value>New server address</value></data>
+  <data name="Server_NewAddress" xml:space="preserve"><value>This file gets its folders from {0}. You have not signed in to this address on this PC before. Only go on if you know it.</value></data>
+  <data name="Server_ReadOnly" xml:space="preserve"><value>Folders and hosts come from {0}. You can look at them here, not change them.</value></data>
+  <data name="Server_ReadOnlyTitle" xml:space="preserve"><value>Shared by the server</value></data>
+  <data name="Server_TreeEmpty" xml:space="preserve"><value>No folders are shared with you yet. Ask your administrator for access.</value></data>
+  <data name="Update_ServerTitle" xml:space="preserve"><value>Changes from the server</value></data>
+  <data name="Update_ServerChangesName" xml:space="preserve"><value>Changes on the server</value></data>
+  <data name="Vault_BodyLinked" xml:space="preserve"><value>Fill in your own accounts once. They stay in this file on your PC and never go to the server.</value></data>
+  <data name="Vault_EmptyLinked" xml:space="preserve"><value>The server does not ask for any accounts yet.</value></data>
+  <data name="Vault_NameHintLinked" xml:space="preserve"><value>This name comes from the server and is the same for everyone. Your username and password are only yours.</value></data>
+  <data name="Account_CheckTitle" xml:space="preserve"><value>First use of this account</value></data>
+  <data name="Account_CheckSummary" xml:space="preserve"><value>The server uses this account for {0}.</value></data>
+  <data name="Account_CheckHint" xml:space="preserve"><value>Your password goes to the addresses below. Do you see one you do not know? Then cancel and ask your administrator. You see this once for each account.</value></data>
+  <data name="Account_CheckGateways" xml:space="preserve"><value>Also goes to gateway: {0}</value></data>
+  <data name="Account_CheckGateway" xml:space="preserve"><value>Gateway: {0}</value></data>
+  <data name="Account_CheckListName" xml:space="preserve"><value>Hosts that use this account</value></data>
+  <data name="Account_CheckUse" xml:space="preserve"><value>Use account</value></data>
   <data name="Group_Header" xml:space="preserve"><value>Groups</value></data>
   <data name="Group_Empty" xml:space="preserve"><value>Put connections that belong together in a group, such as an application server and its database.</value></data>
   <data name="Group_New" xml:space="preserve"><value>New group</value></data>

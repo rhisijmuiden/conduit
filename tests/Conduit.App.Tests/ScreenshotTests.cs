@@ -81,7 +81,7 @@ public class ScreenshotTests
             settings.Current.Theme = theme;
             settings.Current.Language = language;
             var updates = new DemoUpdates();
-            var vm = new MainViewModel(settings, new DialogService(), new DemoSessions(), updates);
+            var vm = new MainViewModel(settings, new DialogService(), new DemoSessions(), updates, FakeServer.Services());
             vm.Unlock.ShowOpen(file);
             var window = new MainWindow(vm) { Width = Width, Height = Height, WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0 };
             TextOptions.SetTextFormattingMode(window, TextFormattingMode.Ideal);   // Display is for 100% scale

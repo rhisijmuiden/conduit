@@ -31,13 +31,14 @@ public sealed partial class PropertiesViewModel : ObservableObject
     private readonly bool _loading;
     private string? _newCustomPassword;
 
-    public PropertiesViewModel(ConnectionDocument doc, object model, Func<Guid, string?> folderName, bool isNew)
+    public PropertiesViewModel(ConnectionDocument doc, object model, Func<Guid, string?> folderName, bool isNew, string? readOnlyText = null)
     {
         _doc = doc;
         _folderName = folderName;
         _folder = model as Folder;
         _host = model as HostEntry;
         IsNew = isNew;
+        ReadOnlyText = readOnlyText;
         _loading = true;
 
         Sections.Add(new("General", "Props_SectionGeneral", "Icon.Info"));
@@ -47,7 +48,7 @@ public sealed partial class PropertiesViewModel : ObservableObject
             Sections.Add(new("Display", "Props_SectionDisplay", "Icon.Display"));
             Sections.Add(new("Resources", "Props_SectionResources", "Icon.Plug"));
         }
-        Sections.Add(new("Access", "Props_SectionAccess", "Icon.Users"));
+        if (!IsReadOnly) Sections.Add(new("Access", "Props_SectionAccess", "Icon.Users"));
         SelectedSection = Sections[0];
 
         foreach (var c in doc.Vault.OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase))
@@ -66,6 +67,11 @@ public sealed partial class PropertiesViewModel : ObservableObject
     // ---------------- identity ----------------
 
     public bool IsNew { get; }
+
+    /// <summary>Why nothing can be changed here (the settings come from a server); null = editable.</summary>
+    public string? ReadOnlyText { get; }
+
+    public bool IsReadOnly => ReadOnlyText is not null;
 
     public bool IsHost => _host is not null;
 
@@ -296,6 +302,7 @@ public sealed partial class PropertiesViewModel : ObservableObject
     /// <summary>Validates and writes to the model. False = stay in the dialog (see <see cref="ErrorText"/>).</summary>
     public bool Apply()
     {
+        if (IsReadOnly) return false;
         ErrorText = Validate(out var section);
         if (ErrorText is not null)
         {
@@ -498,7 +505,7 @@ public sealed partial class PropertiesViewModel : ObservableObject
     }
 
     private static string GatewayText(ResolvedConnection r) =>
-        r.Gateway.Enabled ? $"{r.Gateway.Host}:{r.Gateway.Port}" : Loc.Get("Props_InheritDirect");
+        r.Gateway.Enabled ? HostAddress.Display(r.Gateway.Host, r.Gateway.Port) : Loc.Get("Props_InheritDirect");
 
     private string SourceText(Guid? folderId, bool setOnHost) =>
         folderId is { } id

@@ -17,6 +17,7 @@ internal static class Cloner
         DocumentId = doc.DocumentId,
         MasterDocumentId = doc.MasterDocumentId,
         MasterNodeIds = doc.MasterNodeIds is { } ids ? [.. ids] : [],
+        Server = doc.Server is { } server ? Clone(server) : null,
         Root = doc.Root is { } root ? Clone(root) : new Folder(),
         Vault = CloneList(doc.Vault, Clone),
         Groups = CloneList(doc.Groups, Clone),
@@ -122,6 +123,19 @@ internal static class Cloner
         SelectedNodeId = s.SelectedNodeId,
     };
 
+    private static ServerLink Clone(ServerLink s) => new()
+    {
+        Url = s.Url ?? "",
+        Name = s.Name ?? "",
+        TenantId = s.TenantId ?? "",
+        ClientId = s.ClientId ?? "",
+        Scope = s.Scope ?? "",
+        Account = s.Account,
+        ETag = s.ETag,
+        LastRefreshUtc = s.LastRefreshUtc,
+        CheckedAccounts = s.CheckedAccounts is { } accounts ? [.. accounts] : [],
+    };
+
     private static KnownHost Clone(KnownHost k) => new()
     {
         Host = k.Host ?? "",
@@ -129,6 +143,7 @@ internal static class Cloner
         KeyType = k.KeyType ?? "",
         Fingerprint = k.Fingerprint ?? "",
         AddedUtc = k.AddedUtc,
+        FromServer = k.FromServer,
     };
 
     /// <summary>Null list -> empty (JSON omits it, the deserializer keeps the default). Null items stay null.</summary>

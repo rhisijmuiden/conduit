@@ -101,6 +101,27 @@ public static class ConnectionFile
             File.Delete(backup);
     }
 
+    /// <summary>
+    /// Throws when <paramref name="doc"/> could not be saved and opened again: nested too deep, or so large that
+    /// nothing is left for the user's own edits. For content from somebody else, before it gets into a file.
+    /// </summary>
+    /// <exception cref="CorruptFileException"/>
+    internal static void EnsureStorable(ConnectionDocument doc, long maxLength = MaxFileLength / 4)
+    {
+        try
+        {
+            using var buffer = new SensitiveBufferWriter(Volatile.Read(ref s_plaintextSizeHint) + 4096);
+            using (var writer = new Utf8JsonWriter(buffer))
+                JsonSerializer.Serialize(writer, doc, ConduitJsonContext.Default.ConnectionDocument);
+            if (buffer.WrittenCount > maxLength)
+                throw new CorruptFileException("The connection list is too large.");
+        }
+        catch (JsonException ex)
+        {
+            throw new CorruptFileException("The connection list is nested too deep.", ex);
+        }
+    }
+
     internal static byte[] Encrypt(ConnectionDocument doc, ReadOnlyMemory<char> masterPassword, KdfParameters kdf)
     {
         var salt = RandomNumberGenerator.GetBytes(SaltSize);
@@ -122,6 +143,9 @@ public static class ConnectionFile
         using (var writer = new Utf8JsonWriter(plaintextBuffer))
             JsonSerializer.Serialize(writer, doc, ConduitJsonContext.Default.ConnectionDocument);
         var plaintext = plaintextBuffer.WrittenSpan;
+        // LoadAsync would refuse it, and by then the good file is gone.
+        if (aad.Length + (long)plaintext.Length + TagSize > MaxFileLength)
+            throw new IOException("The connection file would be too large.");
         Volatile.Write(ref s_plaintextSizeHint, plaintext.Length);
 
         var key = DeriveKey(masterPassword, salt, kdf);

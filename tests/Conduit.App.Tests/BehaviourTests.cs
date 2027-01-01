@@ -98,7 +98,7 @@ public class BehaviourTests
         WpfApp.Run(() =>
         {
             WpfApp.Use(ThemeService.Dark, "en");
-            var vm = new MainViewModel(TestDocs.TempSettings(), new DialogService(), new NoSessions(), new FakeUpdates());
+            var vm = new MainViewModel(TestDocs.TempSettings(), new DialogService(), new NoSessions(), new FakeUpdates(), FakeServer.Services());
             var window = new MainWindow(vm);   // never shown
             try
             {
@@ -167,7 +167,7 @@ public class BehaviourTests
             try
             {
                 var path = Path.Combine(dir, "test.cdx");
-                var vm = new MainViewModel(TestDocs.TempSettings(), new DialogService(), new NoSessions(), new FakeUpdates());
+                var vm = new MainViewModel(TestDocs.TempSettings(), new DialogService(), new NoSessions(), new FakeUpdates(), FakeServer.Services());
                 var window = new MainWindow(vm);   // never shown
                 vm.Unlock.ShowCreate(path);
                 using var password = new SecureString();

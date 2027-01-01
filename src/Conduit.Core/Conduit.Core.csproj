@@ -14,6 +14,8 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Conduit.Core.Tests" />
+    <InternalsVisibleTo Include="Conduit.Server" />
+    <InternalsVisibleTo Include="Conduit.Server.Tests" />
   </ItemGroup>
 
 </Project>

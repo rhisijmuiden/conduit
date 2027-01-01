@@ -177,7 +177,7 @@ public sealed class VncSessionView : SessionViewBase
             var message = emptySlot ? Loc.Format("Prompt_SlotMessage", stored!.Name)
                 : Loc.Get(needsUsername ? "Prompt_Message" : mayAnswer ? "Vnc_PasswordPrompt" : "Vnc_PasswordPromptAccount");
             // The name of a host says nothing about where the password goes; the address does.
-            var address = DisplayText.Clean($"{request.Connection.Address}:{request.Connection.Port}", 500);
+            var address = DisplayText.Clean(HostAddress.Display(request.Connection.Address, request.Connection.Port), 500);
             message += $"\n\n{Loc.Format("Prompt_Address", address)}";
             var dialog = new CredentialPromptWindow(Loc.Format("Prompt_ConnectionTitle", Title), message, stored,
                 canSaveToVault: emptySlot, passwordOnly: !needsUsername);
@@ -218,7 +218,7 @@ public sealed class VncSessionView : SessionViewBase
         if (_hostKeys.Check(host, port, identity.KeyType, identity.Fingerprint, out var stored) is not { } status) return false;
         if (status == HostKeyStatus.Trusted) return true;
 
-        var prompt = new HostKeyPromptWindow($"{host}:{port}", identity.KeyType, identity.Fingerprint, stored);
+        var prompt = new HostKeyPromptWindow(HostAddress.Display(host, port), identity.KeyType, identity.Fingerprint, stored);
         ShowDialog(prompt, ct);
         if (prompt.Decision == HostKeyDecision.Trust) _hostKeys.Trust(host, port, identity.KeyType, identity.Fingerprint);
         return prompt.Decision != HostKeyDecision.Cancel;
@@ -523,11 +523,11 @@ public sealed class VncSessionView : SessionViewBase
         }, ct);
 
         public Task<bool> ConfirmExposedLoginAsync(CancellationToken ct) =>
-            AskAsync(token => ConfirmDanger("Vnc_ExposedTitle", Loc.Format("Vnc_ExposedMessage", $"{Host}:{Port}"), "Vnc_ExposedConfirm", token), ct);
+            AskAsync(token => ConfirmDanger("Vnc_ExposedTitle", Loc.Format("Vnc_ExposedMessage", HostAddress.Display(Host, Port)), "Vnc_ExposedConfirm", token), ct);
 
         public Task<bool> ConfirmNoIdentityAsync(CancellationToken ct) => AskAsync(token =>
             !HasKnownIdentity(_view._hostKeys, Host, Port) ||
-            ConfirmDanger("Vnc_NoIdentityTitle", Loc.Format("Vnc_NoIdentityMessage", $"{Host}:{Port}"), "Vnc_NoIdentityConfirm", token), ct);
+            ConfirmDanger("Vnc_NoIdentityTitle", Loc.Format("Vnc_NoIdentityMessage", HostAddress.Display(Host, Port)), "Vnc_NoIdentityConfirm", token), ct);
 
         /// <summary>Runs a question on the UI thread while the connect timeout stands still.</summary>
         private async Task<T> AskAsync<T>(Func<CancellationToken, T> question, CancellationToken ct)

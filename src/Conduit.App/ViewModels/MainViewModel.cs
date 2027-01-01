@@ -3,6 +3,7 @@ using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Conduit.App.Localization;
+using Conduit.App.Remote;
 using Conduit.App.Services;
 using Conduit.App.Views.Sessions;
 using Conduit.Core.Model;
@@ -24,14 +25,16 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly IUpdateService _updates;
     private DocumentSession? _document;
 
-    public MainViewModel(AppSettingsService settings, DialogService dialogs, ISessionFactory sessionFactory, IUpdateService updates)
+    public MainViewModel(AppSettingsService settings, DialogService dialogs, ISessionFactory sessionFactory, IUpdateService updates,
+        ServerServices server)
     {
         _settings = settings;
         _dialogs = dialogs;
         _sessionFactory = sessionFactory;
         _updates = updates;
+        _server = server;
 
-        Unlock = new UnlockViewModel(OnUnlockedAsync);
+        Unlock = new UnlockViewModel(OnUnlockedAsync, server, dialogs);
         Settings = new SettingsViewModel(settings, updates, OnPreferencesChanged);
         RefreshRecent();
 
@@ -49,6 +52,8 @@ public sealed partial class MainViewModel : ObservableObject
         {
             OnPropertyChanged(nameof(SaveStateText));
             OnPropertyChanged(nameof(DocumentSummaryText));
+            OnPropertyChanged(nameof(ReadOnlyText));
+            ServerStatus?.RefreshText();
             foreach (var group in Groups) group.RefreshText();
         };
     }
@@ -66,7 +71,7 @@ public sealed partial class MainViewModel : ObservableObject
     private VaultViewModel? _vault;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsLocked))]
+    [NotifyPropertyChangedFor(nameof(IsLocked), nameof(CanEditTree))]
     [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(SaveAndCloseVaultCommand), nameof(SaveAsCommand), nameof(ChangeMasterPasswordCommand), nameof(LockCommand),
         nameof(ExportCommand), nameof(ImportFromMasterCommand), nameof(NewFolderCommand), nameof(NewHostCommand),
         nameof(NewGroupCommand), nameof(EditGroupCommand), nameof(DeleteGroupCommand))]
@@ -241,6 +246,13 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void ShowWelcome() => Unlock.ShowWelcome();
 
+    [RelayCommand]
+    private async Task ConnectToServerAsync()
+    {
+        if (!await CloseDocumentAsync()) return;
+        Unlock.ShowConnect();
+    }
+
     [RelayCommand(CanExecute = nameof(IsUnlocked))]
     private async Task SaveAsync() => await SaveCoreAsync();
 
@@ -291,6 +303,7 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(IsUnlocked))]
     private async Task LockAsync()
     {
+        await WhenSavedAsync();
         if (_document is not { } document) return;
         var openSessions = Sessions.Count;
         if (openSessions > 0 &&
@@ -298,8 +311,12 @@ public sealed partial class MainViewModel : ObservableObject
             return;
 
         // Locking keeps your work: pending changes are saved first.
+        await WhenSavedAsync();   // a server refresh can have started a save while the question was open
         while (IsDirty && ReferenceEquals(document, _document))   // again when something changed during the save
+        {
             if (!await SaveCoreAsync()) return;
+            await WhenSavedAsync();
+        }
         if (!ReferenceEquals(document, _document)) return;   // auto-locked meanwhile
         var path = document.FilePath;
         CloseDocumentCore();
@@ -378,9 +395,10 @@ public sealed partial class MainViewModel : ObservableObject
         _dialogs.ShowExport(new ExportViewModel(_document.Document, _document.FileName, _dialogs));
     }
 
-    [RelayCommand(CanExecute = nameof(IsUnlocked))]
+    [RelayCommand(CanExecute = nameof(CanEditTree))]
     private async Task ImportFromMasterAsync()
     {
+        if (ExplainReadOnly()) return;
         if (_document is not { } document) return;
         var path = _dialogs.PickOpenFile("Dialog_ImportTitle");
         if (path is null) return;
@@ -445,9 +463,10 @@ public sealed partial class MainViewModel : ObservableObject
 
     // ---------------- tree ----------------
 
-    [RelayCommand(CanExecute = nameof(IsUnlocked))]
+    [RelayCommand(CanExecute = nameof(CanEditTree))]
     private void NewFolder()
     {
+        if (ExplainReadOnly()) return;
         if (_document is null) return;
         var (parentModel, parentNode) = InsertionPoint();
         var folder = new Folder { Name = Loc.Get("Tree_NewFolderName") };
@@ -459,9 +478,10 @@ public sealed partial class MainViewModel : ObservableObject
         BeginRename(node);
     }
 
-    [RelayCommand(CanExecute = nameof(IsUnlocked))]
+    [RelayCommand(CanExecute = nameof(CanEditTree))]
     private void NewHost()
     {
+        if (ExplainReadOnly()) return;
         if (_document is null) return;
         var (parentModel, parentNode) = InsertionPoint();
         var host = new HostEntry { Name = Loc.Get("Tree_NewHostName"), Protocol = Protocol.Rdp };
@@ -480,9 +500,10 @@ public sealed partial class MainViewModel : ObservableObject
         node.IsSelected = true;
     }
 
-    [RelayCommand(CanExecute = nameof(HasSelection))]
+    [RelayCommand(CanExecute = nameof(CanEditSelection))]
     private void Rename()
     {
+        if (ExplainReadOnly()) return;
         if (SelectedNode is { } node) BeginRename(node);
     }
 
@@ -504,9 +525,10 @@ public sealed partial class MainViewModel : ObservableObject
 
     public static void CancelRename(TreeNodeViewModel node) => node.IsEditing = false;
 
-    [RelayCommand(CanExecute = nameof(HasSelection))]
+    [RelayCommand(CanExecute = nameof(CanEditSelection))]
     private void Delete()
     {
+        if (ExplainReadOnly()) return;
         if (_document is null || SelectedNode is not { } node) return;
         var message = node.IsFolder
             ? Loc.Format("Delete_FolderMessage", node.Name, Loc.Plural("Count_Host", node.SelfAndDescendants().Count(n => n.IsHost)))
@@ -531,7 +553,7 @@ public sealed partial class MainViewModel : ObservableObject
     private void Properties()
     {
         if (_document is null || SelectedNode is not { } node) return;
-        var vm = new PropertiesViewModel(_document.Document, node.Model, FolderName, isNew: false);
+        var vm = new PropertiesViewModel(_document.Document, node.Model, FolderName, isNew: false, readOnlyText: ReadOnlyText);
         if (!_dialogs.ShowProperties(vm)) return;
         node.Refresh();
         MarkDirty();
@@ -569,33 +591,54 @@ public sealed partial class MainViewModel : ObservableObject
             _dialogs.Alert(Loc.Get("Connect_Title"), Loc.Format("Connect_NoAddress", host.Name));
             return;
         }
+        host = resolved.Host;
+
+        if (AccountDestinations.Unchecked(doc, resolved) is { Count: > 0 } accounts)
+        {
+            // Saving gives a server refresh room to change the host, so look everything up again.
+            if (await CheckAccountsAsync(_document, accounts)) await ConnectAsync(node, group);
+            return;
+        }
 
         var credential = resolved.Credentials.Credential;
         // VNC: many servers want no sign-in or only a password, so the session asks once it knows.
         var isVnc = host.Protocol == Protocol.Vnc;
+        var gatewayAddress = HostAddress.Display(resolved.Gateway.Host, resolved.Gateway.Port);
+        var gatewayUsesSame = resolved.Gateway is { Enabled: true, Credentials: { } g }
+            && (ReferenceEquals(g, resolved.Credentials) || SameSlot(g, resolved.Credentials));
         if (resolved.Credentials.MustPrompt && !isVnc)
         {
             credential = PromptCredential(Loc.Format("Prompt_ConnectionTitle", host.Name), resolved.Credentials,
-                address: $"{resolved.Address}:{resolved.Port}", askDomain: host.Protocol != Protocol.Ssh);
+                address: HostAddress.Display(resolved.Address, resolved.Port), askDomain: host.Protocol != Protocol.Ssh,
+                gateway: gatewayUsesSame ? gatewayAddress : null);
             if (credential is null) return;
         }
 
         Credential? gatewayCredential = null;
         if (resolved.Gateway is { Enabled: true, Credentials: { } gw })
         {
-            if (ReferenceEquals(gw, resolved.Credentials)) gatewayCredential = credential;
+            if (gatewayUsesSame) gatewayCredential = credential;
             else if (gw.MustPrompt)
             {
-                gatewayCredential = PromptCredential(Loc.Format("Prompt_GatewayTitle", resolved.Gateway.Host ?? string.Empty), gw);
+                gatewayCredential = PromptCredential(Loc.Format("Prompt_GatewayTitle", resolved.Gateway.Host ?? string.Empty), gw, gatewayAddress);
                 if (gatewayCredential is null) return;
             }
             else gatewayCredential = gw.Credential;
         }
 
-        var request = new SessionConnectRequest(resolved, credential, gatewayCredential)
+        // A session keeps its request for Reconnect. Not the empty account itself: filled in later, it would go out
+        // from here without the question where it goes.
+        var forSession = doc.Server is not null && credential is { HasSecret: false } empty
+            ? new Credential { Id = empty.Id, Name = empty.Name, Kind = empty.Kind, Username = empty.Username, Domain = empty.Domain }
+            : credential;
+        var request = new SessionConnectRequest(resolved, forSession, gatewayCredential)
         {
             SaveCredential = isVnc && credential is { } slot && doc.FindVaultCredential(slot.Id) is not null
-                ? answer => SaveToVault(slot.Id, answer)
+                ? answer =>
+                {
+                    // An open tab still thinks the account is empty: never write over one that was filled in since.
+                    if (_document?.Document.FindVaultCredential(slot.Id) is { HasSecret: false }) SaveToVault(slot.Id, answer);
+                }
                 : null,
         };
         var view = _sessionFactory.Create(request);
@@ -615,15 +658,20 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
+    /// <summary>The gateway names the same vault account as the connection: one question is enough.</summary>
+    private static bool SameSlot(ResolvedCredential a, ResolvedCredential b) =>
+        a.Credential is { } x && b.Credential is { } y && x.Id == y.Id;
+
     /// <summary>Asks for a credential. When it fills an empty vault slot, the user can keep it in the vault.</summary>
-    private Credential? PromptCredential(string title, ResolvedCredential resolved, string? address = null, bool askDomain = true)
+    private Credential? PromptCredential(string title, ResolvedCredential resolved, string address, bool askDomain = true, string? gateway = null)
     {
         var slot = resolved.Credential;
         var message = slot is not null && !string.IsNullOrEmpty(slot.Name)
             ? Loc.Format("Prompt_SlotMessage", slot.Name)
             : Loc.Get("Prompt_Message");
         // The name of a host says nothing about where the password goes; the address does.
-        if (address is not null) message += $"\n\n{Loc.Format("Prompt_Address", DisplayText.Clean(address, 500))}";
+        message += $"\n\n{Loc.Format("Prompt_Address", DisplayText.Clean(address, 500))}";
+        if (gateway is not null) message += $"\n{Loc.Format("Prompt_AlsoGateway", DisplayText.Clean(gateway, 500))}";
         var answer = _dialogs.AskCredential(title, message, slot, canSaveToVault: slot is not null && slot.Id != Guid.Empty, askDomain);
         if (answer is null) return null;
 
@@ -754,8 +802,10 @@ public sealed partial class MainViewModel : ObservableObject
             CloseAllSessions();
         _lockedWithSessions = null;
 
+        AccountDestinations.ForgetEmpty(session.Document);
         _document = session;
         FileName = session.FileName;
+        ServerStatus = session.Document.Server is { } link ? new ServerStatusViewModel(link, _server.Clock) : null;
         Vault = new VaultViewModel(session.Document, _dialogs, MarkDirty);
         RebuildTree();
         OpenGroup = FindGroup(_openGroupBeforeLock);
@@ -766,12 +816,14 @@ public sealed partial class MainViewModel : ObservableObject
         _settings.AddRecent(session.FilePath);
         RefreshRecent();
         OnPropertyChanged(nameof(WindowTitle));
+        RefreshAfterUnlock();
         await Task.CompletedTask;
     }
 
     /// <summary>Asks to save, closes all sessions and wipes the open document. False = user cancelled.</summary>
     private async Task<bool> CloseDocumentAsync()
     {
+        await WhenSavedAsync();
         if (_document is null) return true;
         while (IsDirty)
         {
@@ -813,6 +865,7 @@ public sealed partial class MainViewModel : ObservableObject
         SelectedGroup = null;
         SelectedNode = null;
         Vault = null;
+        CloseServerStatus();
         _document?.Dispose();
         _document = null;
         IsDirty = false;
@@ -826,23 +879,39 @@ public sealed partial class MainViewModel : ObservableObject
         if (_document is not { } document) return false;
         return await RunSavingAsync(async () =>
         {
+            if (!ReferenceEquals(document, _document)) return;   // closed while another save was running
             CaptureDocumentSettings();
             await document.SaveAsync();
         }, quiet);
     }
 
+    /// <summary>One save at a time: two would write the same temporary file.</summary>
     private readonly SemaphoreSlim _saveGate = new(1, 1);
     private int _runningSaves;
+
+    /// <summary>Counts edits, so an edit made while a save is running is not marked as saved.</summary>
     private int _changeVersion;
+
+    /// <summary>
+    /// A server refresh saves without being asked. Closing the file wipes the master password, so that has to wait for it.
+    /// </summary>
+    private async Task WhenSavedAsync()
+    {
+        await _saveGate.WaitAsync();
+        _saveGate.Release();
+    }
 
     /// <summary>Runs a save-like action. False when it failed (the user has been told, unless <paramref name="quiet"/>).</summary>
     private async Task<bool> RunSavingAsync(Func<Task> action, bool quiet = false)
     {
         var document = _document;
         _runningSaves++;
+        // One at a time: two saves of the same file would write over each other. In line before IsSaving is announced,
+        // so whoever locks or closes in answer to it waits behind this save.
+        var turn = _saveGate.WaitAsync();
         IsSaving = true;
         Exception error;
-        await _saveGate.WaitAsync();   // one at a time: two saves of the same file would write over each other
+        await turn;
         try
         {
             if (!ReferenceEquals(document, _document)) return false;   // closed or locked while waiting
@@ -851,7 +920,11 @@ public sealed partial class MainViewModel : ObservableObject
             if (_changeVersion == version) IsDirty = false;   // else something changed during the save
             return true;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (InvalidOperationException) when (quiet)   // the document changed while it was being written: try again later
+        {
+            return false;
+        }
+        catch (Exception ex) when (ex is not (OutOfMemoryException or WrongPasswordException))   // whatever it is, it must not stop auto-lock for good
         {
             error = ex;
         }

@@ -62,6 +62,13 @@
                                 </StackPanel>
                             </Button>
 
+                            <Button Command="{Binding ConnectToServerCommand}" Height="38" Margin="0,8,0,0" HorizontalAlignment="Stretch">
+                                <StackPanel Orientation="Horizontal">
+                                    <c:Icon Data="{StaticResource Icon.Server}" Width="14" Height="14" Margin="0,0,8,0" />
+                                    <TextBlock Text="{l:Loc Link_Connect}" />
+                                </StackPanel>
+                            </Button>
+
                             <StackPanel Margin="0,22,0,0" Visibility="{Binding Unlock.RecentFiles.Count, Converter={StaticResource NullToVis}}">
                                 <TextBlock Text="{l:Loc Unlock_Recent}" Style="{StaticResource SectionLabel}" Margin="0,0,0,6" />
                                 <ItemsControl ItemsSource="{Binding Unlock.RecentFiles}" Focusable="False">
@@ -112,14 +119,23 @@
                             <ProgressBar IsIndeterminate="True" Height="3" Margin="0,10,0,0"
                                          Visibility="{Binding Unlock.IsBusy, Converter={StaticResource BoolToVis}}" />
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,12,0,0">
-                                <Button Style="{StaticResource GhostButton}" Content="{l:Loc Unlock_OtherFile}" Command="{Binding OpenFileCommand}" />
+                                <Button Style="{StaticResource GhostButton}" Content="{l:Loc Link_UseNewFile}" Command="{Binding Unlock.UseNewFileCommand}"
+                                        Visibility="{Binding Unlock.CanUseNewFile, Converter={StaticResource BoolToVis}}" />
+                                <Button Style="{StaticResource GhostButton}" Content="{l:Loc Unlock_OtherFile}" Command="{Binding OpenFileCommand}"
+                                        Visibility="{Binding Unlock.CanUseNewFile, Converter={StaticResource BoolToVis}, ConverterParameter=invert}" />
                                 <Button Style="{StaticResource GhostButton}" Content="{l:Loc Unlock_Back}" Command="{Binding ShowWelcomeCommand}" />
                             </StackPanel>
                         </StackPanel>
 
                         <!-- ===== Create new file ===== -->
                         <StackPanel Visibility="{Binding Unlock.IsCreateMode, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="{l:Loc Unlock_CreateTitle}" Style="{StaticResource TitleText}" />
+                            <TextBlock Text="{l:Loc Unlock_CreateTitle}" Style="{StaticResource TitleText}"
+                                       Visibility="{Binding Unlock.IsNewLinked, Converter={StaticResource BoolToVis}, ConverterParameter=invert}" />
+                            <StackPanel Visibility="{Binding Unlock.IsNewLinked, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="{l:Loc Link_PasswordTitle}" Style="{StaticResource TitleText}" />
+                                <TextBlock Text="{Binding Unlock.NewServerName}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,8,0,0" />
+                                <TextBlock Text="{l:Loc Link_PasswordBody}" Style="{StaticResource BodyText}" Margin="0,4,0,0" />
+                            </StackPanel>
                             <TextBlock Text="{Binding Unlock.FilePath}" FontFamily="{StaticResource MonoFont}" FontSize="11"
                                        Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis" Margin="0,10,0,18"
                                        ToolTip="{Binding Unlock.FilePath}" />
@@ -141,6 +157,57 @@
                             </Button>
                             <Button Style="{StaticResource GhostButton}" Content="{l:Loc Unlock_Back}" Command="{Binding ShowWelcomeCommand}"
                                     HorizontalAlignment="Center" Margin="0,12,0,0" />
+                        </StackPanel>
+
+                        <!-- ===== Connect to a server ===== -->
+                        <StackPanel Visibility="{Binding Unlock.IsConnectMode, Converter={StaticResource BoolToVis}}">
+                            <StackPanel DataContext="{Binding Unlock.Connect}">
+                                <StackPanel Orientation="Horizontal">
+                                    <c:Icon Data="{StaticResource Icon.Server}" Width="18" Height="18" Foreground="{DynamicResource AccentTextBrush}" Margin="0,0,10,0" />
+                                    <TextBlock Text="{l:Loc Link_Connect}" Style="{StaticResource TitleText}" />
+                                </StackPanel>
+
+                                <!-- step 1: address -->
+                                <StackPanel Visibility="{Binding IsAddressStep, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="{l:Loc Link_AddressBody}" Style="{StaticResource BodyText}" Margin="0,8,0,18" />
+                                    <TextBlock Text="{l:Loc Link_Address}" Style="{StaticResource FieldLabel}" />
+                                    <TextBox x:Name="AddressInput" Style="{StaticResource MonoTextBox}" Tag="conduit.example.com"
+                                             Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" MaxLength="2000"
+                                             AutomationProperties.Name="{l:Loc Link_Address}" PreviewKeyDown="AddressInput_PreviewKeyDown" />
+                                </StackPanel>
+
+                                <!-- step 2: sign in -->
+                                <StackPanel Visibility="{Binding IsSignInStep, Converter={StaticResource BoolToVis}}">
+                                    <Border Background="{DynamicResource AccentTintBrush}" CornerRadius="{StaticResource RadiusMd}" Padding="12,10" Margin="0,14,0,0"
+                                            Visibility="{Binding NoticeText, Converter={StaticResource NullToVis}}">
+                                        <TextBlock Text="{Binding NoticeText}" Foreground="{DynamicResource AccentTextBrush}" FontSize="12" TextWrapping="Wrap"
+                                                   AutomationProperties.LiveSetting="Polite" />
+                                    </Border>
+                                    <TextBlock Text="{Binding ServerName}" Style="{StaticResource SubtitleText}" TextWrapping="Wrap" Margin="0,14,0,2" />
+                                    <TextBlock Text="{Binding ServerUrl}" FontFamily="{StaticResource MonoFont}" FontSize="12"
+                                               Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis" ToolTip="{Binding ServerUrl}" />
+                                    <TextBlock Text="{l:Loc Link_SignInBody}" Style="{StaticResource BodyText}" Margin="0,14,0,0" />
+                                    <TextBlock Text="{l:Loc Link_FileLabel}" Style="{StaticResource FieldLabel}" Margin="0,14,0,2" />
+                                    <TextBlock Text="{Binding TargetPath}" FontFamily="{StaticResource MonoFont}" FontSize="11" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource MutedBrush}" />
+                                </StackPanel>
+
+                                <TextBlock Text="{Binding ErrorText}" Foreground="{DynamicResource DangerBrush}" FontSize="12" Margin="0,8,0,0"
+                                           TextWrapping="Wrap" Visibility="{Binding ErrorText, Converter={StaticResource NullToVis}}"
+                                           AutomationProperties.LiveSetting="Assertive" />
+                                <Button Style="{StaticResource AccentButton}" Height="38" Margin="0,18,0,0" HorizontalAlignment="Stretch"
+                                        Command="{Binding CheckCommand}" Visibility="{Binding IsAddressStep, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="{l:Loc Common_Continue}" />
+                                </Button>
+                                <Button x:Name="SignInButton" Style="{StaticResource AccentButton}" Height="38" Margin="0,18,0,0" HorizontalAlignment="Stretch"
+                                        Command="{Binding SignInCommand}" Visibility="{Binding IsSignInStep, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="{l:Loc Link_SignIn}" />
+                                </Button>
+                                <ProgressBar IsIndeterminate="True" Height="3" Margin="0,10,0,0" AutomationProperties.Name="{l:Loc Server_StateRefreshing}"
+                                             Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
+                                <Button Style="{StaticResource GhostButton}" Content="{l:Loc Unlock_Back}" Command="{Binding BackCommand}"
+                                        HorizontalAlignment="Center" Margin="0,12,0,0" />
+                            </StackPanel>
                         </StackPanel>
                     </Grid>
                 </Border>

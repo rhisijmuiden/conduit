@@ -40,6 +40,9 @@ public sealed class ConnectionDocument
     /// </summary>
     public List<Guid> MasterNodeIds { get; set; } = [];
 
+    /// <summary>Set when the folders and hosts come from a connection server.</summary>
+    public ServerLink? Server { get; set; }
+
     /// <summary>Root folder "/" (name not shown).</summary>
     public Folder Root { get; set; } = new();
 

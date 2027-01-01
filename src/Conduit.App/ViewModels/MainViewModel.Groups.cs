@@ -201,10 +201,13 @@ public sealed partial class MainViewModel
         SessionTabViewModel? first = null;
         foreach (var id in missing)
         {
+            // First, because this waits and ConnectAsync below must not. It shows every address, so for a file from a
+            // server the question about a new destination has been answered here.
+            if (!await CheckAccountsAsync(document, id)) break;
             // Looked up again every time: the group can change while this runs.
             if (OpenGroup is not { } group || group.Id != start.Id) break;
             if (group.Hosts.FirstOrDefault(h => h.Id == id) is not { } row || SessionFor(group, id) is not null) continue;
-            if (unasked.Contains(id) && !NeedsPassword(document.Document, id) && !ConfirmNewDestination(document.Document, id)) break;
+            if (document.Document.Server is null && unasked.Contains(id) && !NeedsPassword(document.Document, id) && !ConfirmNewDestination(document.Document, id)) break;
             if (!ReferenceEquals(document, _document)) break;
 
             var connecting = ConnectAsync(row.Node, group);   // returns at its first wait, after any password question
@@ -231,8 +234,8 @@ public sealed partial class MainViewModel
     private bool ConfirmNewDestination(ConnectionDocument doc, Guid hostId)
     {
         var c = ConnectionResolver.Resolve(doc, hostId);
-        var address = $"{c.Address}:{c.Port}";
-        if (c.Gateway.Enabled) address += $" ({c.Gateway.Host}:{c.Gateway.Port})";
+        var address = HostAddress.Display(c.Address, c.Port);
+        if (c.Gateway.Enabled) address += $" ({HostAddress.Display(c.Gateway.Host, c.Gateway.Port)})";
         return _dialogs.Confirm(Loc.Get("Connect_Title"),
             Loc.Format("Group_UseSaved", DisplayText.Clean(c.Host.Name), DisplayText.Clean(address, 500)), Loc.Get("Tree_Connect"));
     }

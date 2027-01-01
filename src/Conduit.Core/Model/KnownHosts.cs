@@ -17,6 +17,9 @@ public sealed class KnownHost
     public string Fingerprint { get; set; } = "";
 
     public DateTimeOffset? AddedUtc { get; set; }
+
+    /// <summary>Only the connection server says so; the user has not accepted this key yet.</summary>
+    public bool FromServer { get; set; }
 }
 
 public enum HostKeyStatus
@@ -26,6 +29,12 @@ public enum HostKeyStatus
 
     /// <summary>Same key as stored.</summary>
     Trusted,
+
+    /// <summary>
+    /// Same key as the connection server gave. Still ask: whoever takes over that server must not be able to make a
+    /// machine in the middle look trusted.
+    /// </summary>
+    Vouched,
 
     /// <summary>
     /// Another key is stored for host:port, of the same or of a different type. Warn loudly: offering a key type the
@@ -50,7 +59,7 @@ public static class KnownHostQueries
             if (string.Equals(entry.Fingerprint, offered, StringComparison.Ordinal))
             {
                 stored = null;
-                return HostKeyStatus.Trusted;
+                return entry.FromServer ? HostKeyStatus.Vouched : HostKeyStatus.Trusted;
             }
             if (stored is null || string.Equals(entry.KeyType, keyType, StringComparison.Ordinal))
                 stored = entry;

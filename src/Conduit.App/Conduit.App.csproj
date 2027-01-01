@@ -24,6 +24,9 @@
     <PackageReference Include="SSH.NET" Version="2026.0.1" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
     <PackageReference Include="Velopack" Version="1.2.161" />
+    <!-- Sign-in to a connection server with Entra ID, through the Windows account broker (WAM). -->
+    <PackageReference Include="Microsoft.Identity.Client" Version="4.94.0" />
+    <PackageReference Include="Microsoft.Identity.Client.Broker" Version="4.94.0" />
   </ItemGroup>
 
   <!-- WinForms is only here for the RDP ActiveX host; keep WPF types unambiguous. -->
@@ -44,6 +47,10 @@
     <None Include="Assets/terminal/LICENSE.*.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="Assets/licenses/LICENSE.*.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <!-- noVNC page for VNC sessions, served from memory by VncSessionView. RecursiveDir has backslashes on a Windows build;
        the resource names must be the same everywhere. -->
   <ItemGroup>
@@ -51,10 +58,6 @@
                       LogicalName="vnc/$([System.String]::Copy('%(RecursiveDir)').Replace('\', '/'))%(Filename)%(Extension)" />
     <None Include="Assets/vnc/novnc/AUTHORS;Assets/vnc/novnc/LICENSE*;Assets/vnc/novnc/vendor/pako/LICENSE;Assets/vnc/novnc/vendor/pako/README.md"
           CopyToOutputDirectory="PreserveNewest" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <InternalsVisibleTo Include="Conduit.App.Tests" />
   </ItemGroup>
 
   <!-- The license travels with every build and installer. -->

@@ -46,17 +46,17 @@ public class UpdatePreviewTests
     public void Changed_address_with_a_stored_password_needs_review()
     {
         _s.Dc01.Address = "203.0.113.9";
-        _s.Lab01.Address = "lab01-new";   // no stored credential
+        _s.Lab01.Address = "lab01-new";   // no stored credential: the one the user types would go there
         var p = Preview();
 
-        Assert.Equal(1, p.ReviewCount);
-        Assert.Equal(_s.Dc01.Id, p.Changes[0].Id);   // review first
-        var dc = p.Changes[0];
-        Assert.Equal(["ADM Acme"], dc.StoredCredentials);
+        Assert.Equal(2, p.ReviewCount);
+        var dc = Of(p, _s.Dc01.Id);
+        Assert.Equal(["ADM Acme (adm-jan)"], dc.StoredCredentials);
         Assert.Equal(["Acme"], dc.Path);
         Assert.Equal(new FieldChange(ChangedField.Destination, ChangeValue.Of("dc01.acme.local:3389"), ChangeValue.Of("203.0.113.9:3389")),
             Assert.Single(dc.Fields));
-        Assert.False(Of(p, _s.Lab01.Id).NeedsReview);
+        Assert.True(Of(p, _s.Lab01.Id).NeedsReview);
+        Assert.Empty(Of(p, _s.Lab01.Id).StoredCredentials);
     }
 
     [Fact]
@@ -129,7 +129,7 @@ public class UpdatePreviewTests
     {
         _s.AdmAcme.Name = "Harmless";
         _s.Dc01.Address = "203.0.113.9";
-        Assert.Equal(["ADM Acme"], Of(Preview(), _s.Dc01.Id).StoredCredentials);
+        Assert.Equal(["ADM Acme (adm-jan)"], Of(Preview(), _s.Dc01.Id).StoredCredentials);
     }
 
     [Fact]
@@ -199,7 +199,7 @@ public class UpdatePreviewTests
         _s.Acme.Gateway.BypassForLocal = false;
         _s.App01.Rdp.RedirectClipboard = false;
         var p = Preview();
-        Assert.Equal(new CredentialRename(_s.AdmAcme.Id, "ADM Acme", "Lab test"), Assert.Single(p.RenamedCredentials));
+        Assert.Equal(new CredentialRename(_s.AdmAcme.Id, "ADM Acme", "Lab test", NeedsReview: true), Assert.Single(p.RenamedCredentials));
         Assert.Equal(ChangeValueKind.Off, Field(Of(p, _s.Dc01.Id), ChangedField.GatewayBypass).After!.Value.Kind);
         Assert.Equal(ChangeValueKind.Off, Field(Of(p, _s.App01.Id), ChangedField.Clipboard).After!.Value.Kind);
     }
