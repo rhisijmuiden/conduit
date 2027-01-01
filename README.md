@@ -61,7 +61,7 @@ Save an account under a name and use it in as many places as you like. When a pa
 
 ### Share connections without sharing passwords
 
-**Export without credentials** makes a master file for a colleague: folders, hosts and groups are in it, passwords and SSH keys never are. Your colleague fills in their own.
+**Export without credentials** makes a master file for a colleague: folders, hosts and groups are in it, passwords and SSH keys never are. Your colleague fills in their own. Notes are included unless you turn them off, so keep passwords out of them.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/rhisijmuiden/conduit/screenshots/en/light/export.png">

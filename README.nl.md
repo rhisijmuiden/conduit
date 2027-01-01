@@ -61,7 +61,7 @@ Bewaar een account onder een naam en gebruik het op zoveel plekken als je wilt. 
 
 ### Verbindingen delen zonder wachtwoorden te delen
 
-**Exporteren zonder credentials** maakt een masterbestand voor een collega: mappen, hosts en groepen zitten erin, wachtwoorden en SSH-sleutels nooit. Je collega vult de eigen gegevens in.
+**Exporteren zonder credentials** maakt een masterbestand voor een collega: mappen, hosts en groepen zitten erin, wachtwoorden en SSH-sleutels nooit. Je collega vult de eigen gegevens in. Notities gaan mee, tenzij je ze uitzet, dus zet daar geen wachtwoorden in.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/rhisijmuiden/conduit/screenshots/nl/light/export.png">
