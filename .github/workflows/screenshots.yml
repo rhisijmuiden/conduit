@@ -71,6 +71,19 @@ jobs:
           if ($result -ne 0) { throw "Could not change the screen size ($result)." }
           dotnet test tests/Conduit.App.Tests -c Release --filter "FullyQualifiedName~Make_screenshots"
 
+      - name: TEMP preview in log
+        if: github.event_name == 'push'
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          Get-ChildItem screenshots -Recurse -Filter *.png | ForEach-Object {
+            $i = [Drawing.Image]::FromFile($_.FullName)
+            $b = [Drawing.Bitmap]::new($i, 1280, 800); $m = [IO.MemoryStream]::new(); $b.Save($m, [Drawing.Imaging.ImageFormat]::Jpeg)
+            $t = [Convert]::ToBase64String($m.ToArray()); $n = "$($_.Directory.Parent.Name)-$($_.Directory.Name)-$($_.BaseName)"
+            Write-Output "SIZE $n $($i.Width)x$($i.Height) $($_.Length)"
+            for ($k = 0; $k -lt $t.Length; $k += 4000) { Write-Output "IMG $n $($t.Substring($k, [Math]::Min(4000, $t.Length - $k)))" }
+          }
+
       - uses: actions/upload-artifact@v4
         with:
           name: screenshots

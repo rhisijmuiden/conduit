@@ -20,7 +20,7 @@ Remote connection manager voor Windows. Bewaar al je RDP-, SSH- en VNC-verbindin
 ### Verbinden met RDP, SSH en VNC
 
 - **RDP** met het Microsoft-onderdeel dat in Windows zit: volgt de grootte van het tabblad, volledig scherm, gedeeld klembord, lokale schijven en printers, beheersessie.
-- **RD Gateway** met eigen inloggegevens, los van de server erachter.
+- **RD Gateway** met eigen credentials, los van de server erachter.
 - **SSH** met een moderne terminal. Inloggen met een wachtwoord of een privésleutel. Kopiëren en plakken met de gewone sneltoetsen.
 - **VNC** met alleen kijken, passend maken, gedeeld klembord en Ctrl+Alt+Del. Conduit laat zien of de verbinding versleuteld is.
 - Alle sessies openen als tabbladen, door elkaar. Met **Ctrl+K** vind je een host op naam of adres.
@@ -34,13 +34,13 @@ Zet een applicatieserver en de bijbehorende databaseserver in een groep. Dubbelk
   <img alt="De balk van de groep Webshop onder de tabbladen, met drie verbindingen" src="https://raw.githubusercontent.com/rhisijmuiden/conduit/screenshots/nl/dark/groups.png">
 </picture>
 
-### Inloggegevens één keer instellen, op de map
+### Credentials één keer instellen, op de map
 
-Alles in een map gebruikt de inloggegevens van die map. Een host kan ook eigen gegevens hebben, een andere kiezen uit de kluis, of er bij elke verbinding om vragen.
+Alles in een map gebruikt de credentials (inloggegevens) van die map. Een host kan ook eigen credentials hebben, andere kiezen uit de kluis, of er bij elke verbinding om vragen.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/rhisijmuiden/conduit/screenshots/nl/light/credentials.png">
-  <img alt="Inloggegevens van een host: overnemen van de map, kiezen uit de kluis, vragen bij verbinden of alleen voor deze host" src="https://raw.githubusercontent.com/rhisijmuiden/conduit/screenshots/nl/dark/credentials.png">
+  <img alt="Credentials van een host: overnemen van de map, kiezen uit de kluis, vragen bij verbinden of alleen voor deze host" src="https://raw.githubusercontent.com/rhisijmuiden/conduit/screenshots/nl/dark/credentials.png">
 </picture>
 
 Bij de eigenschappen van een map zie je wat elke host erin overneemt, voor het inloggen en voor de RD Gateway.
@@ -50,25 +50,25 @@ Bij de eigenschappen van een map zie je wat elke host erin overneemt, voor het i
   <img alt="Eigenschappen van een map met de RD Gateway en wat elke host overneemt" src="https://raw.githubusercontent.com/rhisijmuiden/conduit/screenshots/nl/dark/gateway.png">
 </picture>
 
-### Kluis voor inloggegevens
+### Credentialkluis
 
 Bewaar een account onder een naam en gebruik het op zoveel plekken als je wilt. Verandert een wachtwoord, dan pas je het op één plek aan.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/rhisijmuiden/conduit/screenshots/nl/light/vault.png">
-  <img alt="De kluis met een lijst inloggegevens en een bewerkvenster" src="https://raw.githubusercontent.com/rhisijmuiden/conduit/screenshots/nl/dark/vault.png">
+  <img alt="De credentialkluis met een lijst credentials en een bewerkvenster" src="https://raw.githubusercontent.com/rhisijmuiden/conduit/screenshots/nl/dark/vault.png">
 </picture>
 
 ### Verbindingen delen zonder wachtwoorden te delen
 
-**Exporteren zonder inloggegevens** maakt een masterbestand voor een collega: mappen, hosts en groepen zitten erin, wachtwoorden en SSH-sleutels nooit. Je collega vult de eigen gegevens in.
+**Exporteren zonder credentials** maakt een masterbestand voor een collega: mappen, hosts en groepen zitten erin, wachtwoorden en SSH-sleutels nooit. Je collega vult de eigen gegevens in.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/rhisijmuiden/conduit/screenshots/nl/light/export.png">
   <img alt="Exportvenster dat laat zien wat er in het masterbestand komt en wat nooit" src="https://raw.githubusercontent.com/rhisijmuiden/conduit/screenshots/nl/dark/export.png">
 </picture>
 
-Is het masterbestand veranderd? Bij het bijwerken zie je eerst wat er verandert, met een waarschuwing als een opgeslagen wachtwoord naar een andere server zou gaan. Je eigen inloggegevens blijven zoals ze zijn.
+Is het masterbestand veranderd? Bij het bijwerken zie je eerst wat er verandert, met een waarschuwing als een opgeslagen wachtwoord naar een andere server zou gaan. Je eigen credentials blijven staan.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/rhisijmuiden/conduit/screenshots/nl/light/update-overview.png">
