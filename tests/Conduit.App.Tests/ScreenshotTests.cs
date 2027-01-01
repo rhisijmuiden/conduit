@@ -1,10 +1,8 @@
 using System.IO;
-using System.Runtime.InteropServices;
 using System.Security;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Windows;
-using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Conduit.App.Localization;
@@ -87,9 +85,9 @@ public class ScreenshotTests
             vm.Unlock.ShowOpen(file);
             var window = new MainWindow(vm) { Width = Width, Height = Height, WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0 };
             TextOptions.SetTextFormattingMode(window, TextFormattingMode.Ideal);   // Display is for 100% scale
-            AllowLargerThanScreen(window);
             window.Show();
-            Assert.Equal((Width, Height), ((int)window.ActualWidth, (int)window.ActualHeight));
+            // Windows keeps a window within the screen.
+            Assert.True(window.ActualWidth == Width && window.ActualHeight == Height, $"The screen must be larger than {Width} x {Height} at 100%.");
 
             void Save(string scene, Window? dialog = null)
             {
@@ -365,21 +363,6 @@ public class ScreenshotTests
             yield return child;
             foreach (var nested in Descendants(child)) yield return nested;
         }
-    }
-
-    /// <summary>Windows keeps a window within the screen, and the screen of a build server is small.</summary>
-    private static void AllowLargerThanScreen(Window window)
-    {
-        const int getMinMaxInfo = 0x24, maxTrackSize = 32;   // MINMAXINFO.ptMaxTrackSize
-        HwndSource.FromHwnd(new WindowInteropHelper(window).EnsureHandle())!.AddHook((IntPtr _, int message, IntPtr _, IntPtr data, ref bool _) =>
-        {
-            if (message == getMinMaxInfo)
-            {
-                Marshal.WriteInt32(data, maxTrackSize, 8000);
-                Marshal.WriteInt32(data, maxTrackSize + 4, 8000);
-            }
-            return IntPtr.Zero;
-        });
     }
 
     private static SecureString Secure(string text)

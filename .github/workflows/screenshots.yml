@@ -43,7 +43,33 @@ jobs:
         env:
           CONDUIT_SCREENSHOTS: ${{ github.workspace }}\screenshots
           CONDUIT_VERSION: ${{ inputs.version }}
-        run: dotnet test tests/Conduit.App.Tests -c Release --filter "FullyQualifiedName~Make_screenshots"
+        shell: pwsh
+        run: |
+          # The screen of a runner is 1024 x 768, smaller than the window in the pictures.
+          Add-Type -TypeDefinition @'
+          using System;
+          using System.Runtime.InteropServices;
+          public static class Screen {
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool EnumDisplaySettingsW(string device, int mode, IntPtr settings);
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int ChangeDisplaySettingsW(IntPtr settings, int flags);
+            public static int Set(int width, int height) {
+              const int size = 220, sizeAt = 68, fieldsAt = 72, widthAt = 172, heightAt = 176;   // DEVMODEW
+              IntPtr mode = Marshal.AllocHGlobal(size);
+              try {
+                for (int i = 0; i < size; i++) Marshal.WriteByte(mode, i, 0);
+                Marshal.WriteInt16(mode, sizeAt, size);
+                if (!EnumDisplaySettingsW(null, -1, mode)) return -100;
+                Marshal.WriteInt32(mode, fieldsAt, 0x80000 | 0x100000);   // only width and height
+                Marshal.WriteInt32(mode, widthAt, width);
+                Marshal.WriteInt32(mode, heightAt, height);
+                return ChangeDisplaySettingsW(mode, 0);
+              } finally { Marshal.FreeHGlobal(mode); }
+            }
+          }
+          '@
+          $result = [Screen]::Set(1920, 1080)
+          if ($result -ne 0) { throw "Could not change the screen size ($result)." }
+          dotnet test tests/Conduit.App.Tests -c Release --filter "FullyQualifiedName~Make_screenshots"
 
       - uses: actions/upload-artifact@v4
         with:
