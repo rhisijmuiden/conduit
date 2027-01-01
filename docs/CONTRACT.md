@@ -163,6 +163,7 @@ Public additions on top of the contract above (contract API exists as written).
 - **Plurals**: `Loc.Plural(key, n)` formats `{key}_One` (n == 1) or `{key}_Other` with n as `{0}`. Count nouns are `Count_*` keys (`Count_Folder`, `Count_Host`, `Count_EmptyCredential`, `Count_NewCredential`, `Count_OpenSession`, `Count_FolderOrHost`); sentences take the formatted count as a placeholder (`Status_DocumentSummary` = `"{0}, {1}"`). No more `host(s)` / `map(pen)`. `check-strings.py` treats a literal passed to `Loc.Plural` as using both keys.
 - **Segmented controls**: RadioButtons bind `IsChecked` two-way (no `Command`), so keyboard, arrow keys and UI Automation `Select` act like a click. `MainViewModel.Language` has a setter; the side nav binds `CurrentPage` two-way (Vault falls back to Sessions while locked).
 - **Properties dialog**: after a failed OK, every edit re-validates (the message clears once fixed). The inheritance preview uses the unsaved name of the edited host/folder and says `Props_InheritNotSet` when a host inherits and no folder sets anything (instead of "set on the host").
+- **README pictures**: `ScreenshotTests` draws the real windows with made-up data when `CONDUIT_SCREENSHOTS` is set; the release workflow calls `screenshots.yml`, which puts the result on the branch `screenshots` (one commit, replaced every production release). Needs a screen larger than 1280 x 800 at 100%.
 - `AppSettingsService(string path)` for tests; the default constructor still uses `%AppData%\Conduit\settings.json`.
 
 ## App notes by DesignPiet

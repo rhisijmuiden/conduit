@@ -1,0 +1,107 @@
+name: Screenshots
+
+# Makes the pictures of README.md and README.nl.md from the app itself, with made-up connections
+# (tests/Conduit.App.Tests/ScreenshotTests.cs), and puts them on the branch "screenshots".
+# That branch always holds one commit, so the pictures do not pile up in the history.
+# Runs after every production release; can also be started by hand.
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version number shown in the pictures, e.g. 0.1.12
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Make screenshots
+        env:
+          CONDUIT_SCREENSHOTS: ${{ github.workspace }}\screenshots
+          CONDUIT_VERSION: ${{ inputs.version }}
+        shell: pwsh
+        run: |
+          # The screen of a runner is 1024 x 768, smaller than the window in the pictures.
+          Add-Type -TypeDefinition @'
+          using System;
+          using System.Runtime.InteropServices;
+          public static class Screen {
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool EnumDisplaySettingsW(string device, int mode, IntPtr settings);
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int ChangeDisplaySettingsW(IntPtr settings, int flags);
+            public static int Set(int width, int height) {
+              const int size = 220, sizeAt = 68, fieldsAt = 72, widthAt = 172, heightAt = 176;   // DEVMODEW
+              IntPtr mode = Marshal.AllocHGlobal(size);
+              try {
+                for (int i = 0; i < size; i++) Marshal.WriteByte(mode, i, 0);
+                Marshal.WriteInt16(mode, sizeAt, size);
+                if (!EnumDisplaySettingsW(null, -1, mode)) return -100;
+                Marshal.WriteInt32(mode, fieldsAt, 0x80000 | 0x100000);   // only width and height
+                Marshal.WriteInt32(mode, widthAt, width);
+                Marshal.WriteInt32(mode, heightAt, height);
+                return ChangeDisplaySettingsW(mode, 0);
+              } finally { Marshal.FreeHGlobal(mode); }
+            }
+          }
+          '@
+          $result = [Screen]::Set(1920, 1080)
+          if ($result -ne 0) { throw "Could not change the screen size ($result)." }
+          dotnet test tests/Conduit.App.Tests -c Release --filter "FullyQualifiedName~ScreenshotTests"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: screenshots
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: render
+    if: github.ref_name == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency: screenshots
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: screenshots
+          path: screenshots
+
+      - name: Replace the branch "screenshots"
+        working-directory: screenshots
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          echo "Pictures for the README, made by the Screenshots workflow. Do not edit: every release replaces them." > README.md
+          git init -q -b screenshots
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -q -m "Screenshots of Conduit $VERSION"
+          gh auth setup-git
+          git push --force "https://github.com/$GITHUB_REPOSITORY.git" screenshots
