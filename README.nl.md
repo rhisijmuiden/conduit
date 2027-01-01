@@ -27,7 +27,7 @@ Remote connection manager voor Windows. Bewaar al je RDP-, SSH- en VNC-verbindin
 
 ### Groepen: alles wat bij elkaar hoort, één klik verderop
 
-Zet een applicatieserver en de bijbehorende databaseserver in een groep. Dubbelklik op de groep en een balk onder de tabbladen toont de verbindingen: één klik verbindt of wisselt, en je kunt ze ook allemaal tegelijk verbinden. De tabbladen van een groep blijven naast elkaar staan. Een verbinding houdt haar plek in de mappen en mag in meer groepen zitten.
+Zet een applicatieserver en de bijbehorende databaseserver in een groep. Dubbelklik op de groep en een balk onder de tabbladen toont de verbindingen: één klik verbindt of wisselt, en **Alles verbinden** opent ze samen. De tabbladen van een groep blijven naast elkaar staan. Een verbinding houdt haar plek in de mappen en mag in meer groepen zitten.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/rhisijmuiden/conduit/screenshots/nl/light/groups.png">
@@ -47,7 +47,7 @@ Bij de eigenschappen van een map zie je wat elke host erin overneemt, voor het i
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/rhisijmuiden/conduit/screenshots/nl/light/gateway.png">
-  <img alt="Eigenschappen van een map met de RD Gateway en wat elke host overneemt" src="https://raw.githubusercontent.com/rhisijmuiden/conduit/screenshots/nl/dark/gateway.png">
+  <img alt="Eigenschappen van een map met credentials uit de kluis en de RD Gateway" src="https://raw.githubusercontent.com/rhisijmuiden/conduit/screenshots/nl/dark/gateway.png">
 </picture>
 
 ### Credentialkluis
@@ -77,13 +77,13 @@ Is het masterbestand veranderd? Bij het bijwerken zie je eerst wat er verandert,
 
 ### Standaard veilig
 
-- Het verbindingsbestand is versleuteld met AES-256-GCM. De sleutel komt via Argon2id uit je hoofdwachtwoord. Een vergeten hoofdwachtwoord kan niemand herstellen.
+- Het verbindingsbestand is versleuteld met AES-256-GCM. De sleutel komt via Argon2id uit je masterwachtwoord. Een vergeten masterwachtwoord kan niemand herstellen.
 - Conduit vergrendelt zichzelf als Windows vergrendelt of in slaapstand gaat, en na 15 minuten zonder activiteit. Na het ontgrendelen zijn je open sessies er weer.
 - Conduit onthoudt de SSH-hostsleutel en waarschuwt als die verandert.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/rhisijmuiden/conduit/screenshots/nl/light/lock.png">
-  <img alt="Vergrendelscherm dat om het hoofdwachtwoord vraagt" src="https://raw.githubusercontent.com/rhisijmuiden/conduit/screenshots/nl/dark/lock.png">
+  <img alt="Vergrendelscherm dat om het masterwachtwoord vraagt" src="https://raw.githubusercontent.com/rhisijmuiden/conduit/screenshots/nl/dark/lock.png">
 </picture>
 
 ### Naar je eigen smaak

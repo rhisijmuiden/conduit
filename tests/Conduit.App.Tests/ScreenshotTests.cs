@@ -69,7 +69,7 @@ public class ScreenshotTests
     private static void Shoot(string output, string theme, string language)
     {
         WpfApp.Use(theme, language);
-        // Shown on the lock screen, so not a temp path with the name of the computer's user in it.
+        // Shown on the lock screen and the settings page, so not a temp path with the name of the computer's user in it.
         var folder = Directory.CreateDirectory(Path.Combine(Path.GetPathRoot(Environment.SystemDirectory)!, "Conduit demo"));
         var file = Path.Combine(folder.FullName, "Northwind.cdx");
         try
@@ -77,7 +77,7 @@ public class ScreenshotTests
             var doc = DemoDocument();
             Wait(ConnectionFile.SaveAsync(file, doc, Password.ToCharArray()));
 
-            var settings = TestDocs.TempSettings();
+            var settings = new AppSettingsService(Path.Combine(folder.FullName, "settings.json"));
             settings.Current.Theme = theme;
             settings.Current.Language = language;
             var updates = new DemoUpdates();
@@ -146,7 +146,7 @@ public class ScreenshotTests
         }
         finally
         {
-            foreach (var mine in folder.GetFiles("Northwind.cdx*")) mine.Delete();
+            foreach (var mine in folder.GetFiles("Northwind.cdx*").Concat(folder.GetFiles("settings.json"))) mine.Delete();
             if (!folder.EnumerateFileSystemInfos().Any()) folder.Delete();
         }
     }
@@ -323,7 +323,7 @@ public class ScreenshotTests
             if (dialog is not null)
             {
                 var area = new Rect(Math.Round((Width - dialog.ActualWidth) / 2), Math.Round((Height - dialog.ActualHeight) / 2), dialog.ActualWidth, dialog.ActualHeight);
-                var shadow = new SolidColorBrush(Color.FromArgb(9, 0, 0, 0));
+                var shadow = new SolidColorBrush(Color.FromArgb(3, 0, 0, 0));
                 for (var i = 1; i <= 14; i++) dc.DrawRoundedRectangle(shadow, null, Rect.Inflate(area, i * 2, i * 2), i * 2, i * 2);
                 dc.DrawImage(Render(dialog, area.Width, area.Height), area);
             }

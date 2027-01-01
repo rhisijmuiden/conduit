@@ -69,7 +69,7 @@ jobs:
           '@
           $result = [Screen]::Set(1920, 1080)
           if ($result -ne 0) { throw "Could not change the screen size ($result)." }
-          dotnet test tests/Conduit.App.Tests -c Release --filter "FullyQualifiedName~Make_screenshots"
+          dotnet test tests/Conduit.App.Tests -c Release --filter "FullyQualifiedName~ScreenshotTests"
 
       - name: TEMP preview in log
         if: github.event_name == 'push'

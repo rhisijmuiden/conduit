@@ -47,7 +47,7 @@ The properties of a folder show what each host in it inherits, for the sign-in a
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/rhisijmuiden/conduit/screenshots/en/light/gateway.png">
-  <img alt="Folder properties with the RD Gateway and what each host inherits" src="https://raw.githubusercontent.com/rhisijmuiden/conduit/screenshots/en/dark/gateway.png">
+  <img alt="Folder properties with credentials from the vault and the RD Gateway" src="https://raw.githubusercontent.com/rhisijmuiden/conduit/screenshots/en/dark/gateway.png">
 </picture>
 
 ### Credential vault
